@@ -35,7 +35,9 @@
 #kbgate button{padding:13px;border-radius:999px;border:0;font:inherit;font-weight:600;cursor:pointer}
 #kbgate .p{background:#d83036;color:#fff}#kbgate .g{background:transparent;color:#a39b9b;padding:6px}
 #kbgate .err{color:#ff8a8f;font-size:14px;min-height:1em}`;
-  function showGate(msg) {
+  const domReady = () => new Promise(r => document.body ? r() : document.addEventListener("DOMContentLoaded", r, { once: true }));
+  async function showGate(msg) {
+    await domReady();
     if (!document.getElementById("kbgatecss")) { const st = document.createElement("style"); st.id = "kbgatecss"; st.textContent = gateCss; document.head.appendChild(st); }
     let g = document.getElementById("kbgate");
     if (!g) { g = document.createElement("div"); g.id = "kbgate"; document.body.appendChild(g); }
