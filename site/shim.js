@@ -324,7 +324,7 @@
   new MutationObserver(() => { const el = document.getElementById("npl"); if (el && sp.tok && sp.now !== undefined && !el.querySelector(".kbmini")) paintMini(); }).observe(document.documentElement, { childList: true, subtree: true });
 
   window.KBSP = {
-    hd: () => { miniCssOn(); return HD + `<div class="kbmini kbcon"><span class="ph"></span><div class="tt"><b>Not connected</b><span>Control your music here</span></div><div class="cx"><button class="btn p sm" data-a="spconnect" style="width:auto;height:auto;padding:8px 14px">Connect</button></div></div>`; },
+    hd: () => { miniCssOn(); return HD + `<div class="kbmini kbcon"><span class="ph"></span><div class="tt"><b>Not connected</b><span>Control your music here</span></div><div class="cx"><button class="kbc" data-a="spconnect">Connect</button></div></div>`; },
     mini: () => { miniCssOn(); setTimeout(tickMini, 0); return miniHTML(); },
     connected: () => !!sp.tok,
     controls: n => `<span class="spc" style="display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle">
