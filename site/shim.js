@@ -295,18 +295,75 @@
       toast(e.reason === "PREMIUM_REQUIRED" ? "Spotify Premium is needed to control playback" : e.message);
     }
   }, true);
-  // Playlist picker inside the "Workout playlist" sheet
-  new MutationObserver(async () => {
-    const u = document.getElementById("spu"); if (!u || u.dataset.kbPick) return; u.dataset.kbPick = "1";
-    const box = document.createElement("div"); box.style.cssText = "margin-top:12px";
-    if (!sp.tok) { box.innerHTML = `<button class="btn g sm" data-a="spconnect" type="button">Connect Spotify to pick from your playlists</button>`; u.closest("label").after(box); return; }
-    box.innerHTML = `<small class="mute">Your playlists</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:180px;overflow:auto">Loading…</div>`;
-    u.closest("label").after(box);
-    try {
-      const j = await spApi("GET", "/me/playlists?limit=50");
-      box.lastElementChild.innerHTML = (j.items || []).filter(Boolean).map(p => `<button type="button" class="btn g sm" data-a="sppick" data-u="https://open.spotify.com/playlist/${esc(p.id)}" data-n="${esc(p.name)}">${esc(p.name)}</button>`).join("") || `<span class="mute">No playlists found</span>`;
-    } catch (e) { box.lastElementChild.textContent = "Couldn't load playlists"; }
+  // Playlist picker: in the session's "Workout playlist" sheet (#spu/#spn) and the routine editor (#rpl/#rpn)
+  let plCache = null;
+  async function myPlaylists() {
+    if (plCache && plCache.at > Date.now() - 5 * 60e3) return plCache.items;
+    const items = [];
+    for (let off = 0; off < 300; off += 50) {
+      const j = await spApi("GET", `/me/playlists?limit=50&offset=${off}`);
+      (j.items || []).filter(Boolean).forEach(p => items.push({ id: p.id, name: p.name || "", img: (p.images && p.images.length ? (p.images[p.images.length - 1] || p.images[0]).url : ""), n: (p.items || p.tracks || {}).total }));
+      if (!j.next) break;
+    }
+    plCache = { at: Date.now(), items }; return items;
+  }
+  const pickCss = `.kbpick{margin-top:12px}.kbpick input[type=search]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:inherit;font:inherit;margin:6px 0}
+.kbpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:260px;overflow:auto;padding:2px}
+.kbpl button{display:grid;gap:4px;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:6px;color:inherit;font:inherit;font-size:12px;line-height:1.25;cursor:pointer}
+.kbpl button.on{border-color:#e2383f;background:rgba(226,56,63,.15)}.kbpl img,.kbpl .ph{width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;background:#2a2222}
+.kbpl b{font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.kbauto{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}`;
+  const setVal = (el, v) => { if (!el) return; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
+  async function mountPicker(urlEl, nameEl, withAuto) {
+    if (!document.getElementById("kbpickcss")) { const st = document.createElement("style"); st.id = "kbpickcss"; st.textContent = pickCss; document.head.appendChild(st); }
+    const box = document.createElement("div"); box.className = "kbpick";
+    const anchor = urlEl.closest(".grid2") || urlEl.closest("label"); anchor.after(box);
+    const auto = withAuto ? `<label class="kbauto"><input type="checkbox" id="kbauto" ${LS.get("kb-sp-auto", true) ? "checked" : ""}> Play automatically when I start a session, pause when I finish</label>` : "";
+    if (!sp.tok) { box.innerHTML = `<button class="btn g sm" data-a="spconnect" type="button">Connect Spotify to pick from your playlists</button>${auto}`; return; }
+    box.innerHTML = `<small class="mute">Or pick one of your playlists</small><input type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div class="kbpl"><span class="mute">Loading…</span></div>${auto}`;
+    const grid = box.querySelector(".kbpl"), q = box.querySelector("input[type=search]");
+    let items = [];
+    const cur = () => { const m = String(urlEl.value || "").match(/playlist\/([A-Za-z0-9]+)/); return m && m[1]; };
+    const paint = () => {
+      const t = q.value.trim().toLowerCase(), c = cur();
+      const list = items.filter(p => !t || p.name.toLowerCase().includes(t));
+      grid.innerHTML = list.map(p => `<button type="button" data-pid="${esc(p.id)}" class="${p.id === c ? "on" : ""}">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : `<span class="ph"></span>`}<b>${esc(p.name)}</b></button>`).join("") || `<span class="mute">${items.length ? "No match" : "No playlists found"}</span>`;
+    };
+    q.oninput = paint;
+    grid.onclick = ev => { const b = ev.target.closest("button[data-pid]"); if (!b) return; const p = items.find(x => x.id === b.dataset.pid); setVal(urlEl, "https://open.spotify.com/playlist/" + p.id); setVal(nameEl, p.name); paint(); };
+    try { items = await myPlaylists(); paint(); } catch (e) { grid.innerHTML = `<span class="mute">Couldn't load playlists${e.code === "approval_required" ? ". Reconnect Spotify." : ""}</span>`; }
+  }
+  document.addEventListener("change", ev => { if (ev.target && ev.target.id === "kbauto") LS.set("kb-sp-auto", ev.target.checked); }, true);
+  new MutationObserver(() => {
+    [["spu", "spn", true], ["rpl", "rpn", false]].forEach(([u, n, a]) => {
+      const el = document.getElementById(u); if (!el || el.dataset.kbPick) return; el.dataset.kbPick = "1";
+      mountPicker(el, document.getElementById(n), a);
+    });
   }).observe(document.documentElement, { childList: true, subtree: true });
+
+  // Auto-play the session's playlist at Start, pause at Finish
+  const plFor = act => {
+    const r = act && act.routineId && (cache.routines || {})[act.routineId];
+    const ok = u => /open\.spotify\.com\/|^spotify:/.test(String(u || ""));
+    if (r && ok(r.playlist)) return r.playlist;
+    try { const d = JSON.parse(localStorage.getItem("kb-pl") || "null"); if (d && ok(d.url)) return d.url; } catch (e) {}
+    return null;
+  };
+  const toUrl = u => { u = String(u); const m = u.match(/^spotify:(\w+):(\w+)/); return m ? `https://open.spotify.com/${m[1]}/${m[2]}` : u; };
+  const _set = localStorage.setItem.bind(localStorage), _rm = localStorage.removeItem.bind(localStorage);
+  localStorage.setItem = (k, v) => {
+    const was = k === "kb-active" ? localStorage.getItem(k) : "x";
+    _set(k, v);
+    if (k === "kb-active" && !was && sp.tok && LS.get("kb-sp-auto", true)) {
+      let act = null; try { act = JSON.parse(v); } catch (e) {}
+      const u = plFor(act);
+      if (u) spCmd.play(toUrl(u)).then(() => { toast("Playing your workout playlist"); setTimeout(pollAll, 1500); }).catch(e => toast(e.noDevice ? "Open Spotify on your phone to start the music" : "Couldn't start the music: " + e.message));
+    }
+  };
+  localStorage.removeItem = k => {
+    const was = k === "kb-active" && localStorage.getItem(k);
+    _rm(k);
+    if (was && sp.tok && LS.get("kb-sp-auto", true)) spApi("PUT", "/me/player/pause").catch(() => {});
+  };
 
   const mcp = {
     watchTool(server, tool, args, cb, opts) {
