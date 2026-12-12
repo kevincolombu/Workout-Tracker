@@ -27,7 +27,7 @@ PATCHES = [
     ('<button class="lnk" data-a="npask">Show what\'s playing</button>',
      '<button class="lnk" data-a="spconnect">Connect Spotify</button>'),
     ("const npHTML=()=>{const n=S.np;",
-     'const npHTML=()=>window.KBSP?.connected()?window.KBSP.mini():npInner();const npInner=()=>{const n=S.np;'),
+     'const npHTML=()=>window.KBSP?.connected()?window.KBSP.mini():window.KBSP?window.KBSP.hd():npInner();const npInner=()=>{const n=S.np;'),
     ('<a class="btn p sm" href="${esc(pl.url)}" target="_blank" rel="noopener">Open ↗</a>',
      '<button class="btn p sm" data-a="spplay" data-u="${esc(pl.url)}">▶ Play</button>'),
     ('<div id="npl" class="npl">${npHTML()}</div></div><button class="btn g sm" data-a="spl" aria-label="Change playlist">Change</button><button class="btn p sm" data-a="spplay" data-u="${esc(pl.url)}">▶ Play</button></div>',

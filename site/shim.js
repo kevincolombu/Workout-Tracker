@@ -271,10 +271,10 @@
   };
   /* Mini player, after Spotify's own: art, title, artist, device, controls, progress */
   const miniCss = `.mbar{flex-wrap:wrap}.mbar #npl{flex:1 0 100%;order:-1;margin:0}
-.mbar:has(#npl .kbmini){row-gap:8px;padding-top:4px;padding-bottom:8px}
-.mbar:has(#npl .kbmini) .mt small{display:none}.mbar:has(#npl .kbmini) .mt strong{font-size:14px}
-.mbar:has(#npl .kbmini) .mi svg{width:16px;height:16px}
-.mbar:has(#npl .kbmini) .btn.sm{padding:4px 12px;min-height:0;height:30px;font-size:13px;line-height:1}
+.mbar:has(#npl .kbhd){row-gap:8px;padding-top:4px;padding-bottom:8px}
+.mbar:has(#npl .kbhd) .mt small{display:none}.mbar:has(#npl .kbhd) .mt strong{font-size:14px}
+.mbar:has(#npl .kbhd) .mi svg{width:16px;height:16px}
+.mbar:has(#npl .kbhd) .btn.sm{padding:4px 12px;min-height:0;height:30px;font-size:13px;line-height:1}
 .kbhd{display:flex;align-items:center;gap:10px;margin:6px 0 8px}.kbhd img{height:22px;width:auto;display:block}.kbhd span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a39b9b;padding-left:10px;border-left:1px solid rgba(255,255,255,.14)}
 .kbmini{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;padding:10px 10px 14px;border-radius:16px;background:rgba(0,0,0,.35);position:relative;overflow:hidden;width:100%}
 .kbmini img,.kbmini .ph{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#2a2222}
@@ -312,6 +312,7 @@
     bar.style.width = (100 * pos / n.item.duration_ms).toFixed(2) + "%";
   }
   setInterval(tickMini, 1000);
+  domReady().then(miniCssOn);
   async function loadDevices() {
     const box = document.getElementById("kbdev"); if (!box) return;
     try {
@@ -323,6 +324,7 @@
   new MutationObserver(() => { const el = document.getElementById("npl"); if (el && sp.tok && sp.now !== undefined && !el.querySelector(".kbmini")) paintMini(); }).observe(document.documentElement, { childList: true, subtree: true });
 
   window.KBSP = {
+    hd: () => { miniCssOn(); return HD + `<div class="kbmini kbcon"><span class="ph"></span><div class="tt"><b>Spotify not connected</b><span>Connect to control your music here</span></div><div class="cx"><button class="btn p sm" data-a="spconnect" style="width:auto;height:auto;padding:8px 14px">Connect</button></div></div>`; },
     mini: () => { miniCssOn(); setTimeout(tickMini, 0); return miniHTML(); },
     connected: () => !!sp.tok,
     controls: n => `<span class="spc" style="display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle">
