@@ -245,7 +245,7 @@
   }
   const watchers = new Set();
   async function pollOne(w) {
-    try { const j = await spApi("GET", "/me/player/currently-playing"); w.last = j; w.cb({ type: "data", result: { payload: j } }); }
+    try { const j = await spApi("GET", "/me/player"); w.last = j; sp.now = j; sp.nowAt = Date.now(); paintMini(); w.cb({ type: "data", result: { payload: j } }); }
     catch (e) { w.cb({ type: "error", error: { code: e.code || "bad_request", message: e.message } }); }
   }
   const pollAll = () => watchers.forEach(pollOne);
@@ -269,7 +269,55 @@
       await withDevice(q => spApi("PUT", "/me/player/play" + q, body));
     },
   };
+  /* Mini player, after Spotify's own: art, title, artist, device, controls, progress */
+  const miniCss = `.kbmini{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;margin-top:8px;padding:8px;border-radius:16px;background:rgba(12,10,10,.55);border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden}
+.kbmini img,.kbmini .ph{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#2a2222}
+.kbmini .tt{min-width:0}.kbmini .tt b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbmini .tt span{display:block;color:#a39b9b;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbmini .cx{display:flex;gap:4px;align-items:center}.kbmini .cx button{width:40px;height:40px;border-radius:999px;border:0;background:transparent;color:#f4efee;display:grid;place-items:center;cursor:pointer;padding:0}
+.kbmini .cx button.pp svg{width:26px;height:26px}.kbmini .cx svg{width:22px;height:22px}
+.kbmini .pr{position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:3px;background:rgba(255,255,255,.12)}.kbmini .pr i{display:block;height:100%;border-radius:3px;background:#f4efee;width:0}
+.kbdev{margin-top:6px;display:grid;gap:4px}.kbdev button{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}.kbdev button.on{border-color:#e2383f;color:#e2383f}`;
+  const IC = {
+    prev: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+    dev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="12" y="3" width="9" height="18" rx="2"/><circle cx="16.5" cy="14" r="2.5"/><path d="M9 5H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h5M6 19h3"/></svg>',
+  };
+  let devOpen = false;
+  function miniHTML() {
+    const n = sp.now, it = n && n.item;
+    if (!it) return `<div class="kbmini"><span class="ph"></span><div class="tt"><b>Nothing playing</b><span>${n && n.device ? esc(n.device.name) : "Open Spotify on your phone"}</span></div><div class="cx"><button data-a="spdev" aria-label="Choose device">${IC.dev}</button><button class="pp" data-a="sptoggle" aria-label="Play">${IC.play}</button></div></div>`;
+    const imgs = (it.album && it.album.images) || (it.images) || [], img = imgs.length ? (imgs[imgs.length - 1] || imgs[0]).url : "";
+    const artist = (it.artists || []).map(a => a.name).join(", ") || (it.show && it.show.name) || "";
+    return `<div class="kbmini">${img ? `<img src="${esc(img)}" alt="">` : `<span class="ph"></span>`}<div class="tt"><b>${esc(it.name)}</b><span>${esc(artist)}${n.device ? ` · ${esc(n.device.name)}` : ""}</span></div>
+<div class="cx"><button data-a="spdev" aria-label="Choose device">${IC.dev}</button><button data-a="spprev" aria-label="Previous">${IC.prev}</button><button class="pp" data-a="sptoggle" aria-label="${n.is_playing ? "Pause" : "Play"}">${n.is_playing ? IC.pause : IC.play}</button><button data-a="spnext" aria-label="Next">${IC.next}</button></div><div class="pr"><i></i></div></div>${devOpen ? `<div class="kbdev" id="kbdev"><span class="mute">Loading devices…</span></div>` : ""}`;
+  }
+  function miniCssOn() { if (!document.getElementById("kbminicss")) { const st = document.createElement("style"); st.id = "kbminicss"; st.textContent = miniCss; document.head.appendChild(st); } }
+  function paintMini() {
+    miniCssOn();
+    const el = document.getElementById("npl"); if (!el || !sp.tok) return;
+    el.innerHTML = miniHTML(); tickMini(); if (devOpen) loadDevices();
+  }
+  function tickMini() {
+    const n = sp.now, bar = document.querySelector(".kbmini .pr i"); if (!bar || !n || !n.item) return;
+    const pos = Math.min(n.item.duration_ms, (n.progress_ms || 0) + (n.is_playing ? Date.now() - sp.nowAt : 0));
+    bar.style.width = (100 * pos / n.item.duration_ms).toFixed(2) + "%";
+  }
+  setInterval(tickMini, 1000);
+  async function loadDevices() {
+    const box = document.getElementById("kbdev"); if (!box) return;
+    try {
+      const d = await spApi("GET", "/me/player/devices"), list = (d && d.devices) || [];
+      box.innerHTML = list.length ? list.map(x => `<button type="button" data-a="spdevpick" data-id="${esc(x.id)}" class="${x.is_active ? "on" : ""}">${esc(x.name)} <span class="mute">· ${esc(x.type)}</span></button>`).join("") : `<span class="mute">No devices. Open Spotify on your phone or speaker.</span>`;
+    } catch (e) { box.innerHTML = `<span class="mute">Couldn't load devices</span>`; }
+  }
+  // keep the mini player in place when the page redraws the music bar
+  new MutationObserver(() => { const el = document.getElementById("npl"); if (el && sp.tok && sp.now !== undefined && !el.querySelector(".kbmini")) paintMini(); }).observe(document.documentElement, { childList: true, subtree: true });
+
   window.KBSP = {
+    mini: () => { miniCssOn(); setTimeout(tickMini, 0); return miniHTML(); },
     connected: () => !!sp.tok,
     controls: n => `<span class="spc" style="display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle">
 <button class="btn g sm" data-a="spprev" aria-label="Previous track">⏮</button><button class="btn g sm" data-a="sptoggle" aria-label="${n && n.paused ? "Play" : "Pause"}">${n && (n.paused || n.none) ? "▶" : "⏸"}</button><button class="btn g sm" data-a="spnext" aria-label="Next track">⏭</button></span>`,
@@ -278,13 +326,15 @@
     const b = ev.target.closest && ev.target.closest('[data-a^="sp"],[data-a="npask"]');
     if (!b) return;
     const a = b.dataset.a;
-    if (!["spconnect", "npask", "spprev", "spnext", "sptoggle", "spplay", "sppick"].includes(a)) return;
+    if (!["spconnect", "npask", "spprev", "spnext", "sptoggle", "spplay", "sppick", "spdev", "spdevpick"].includes(a)) return;
     ev.preventDefault(); ev.stopPropagation();
     if (a === "spconnect" || a === "npask") return spConnect();
     if (a === "sppick") { const u = document.getElementById("spu"), n = document.getElementById("spn"); if (u) u.value = b.dataset.u; if (n) n.value = b.dataset.n; return; }
     if (!sp.tok) return spConnect();
+    if (a === "spdev") { devOpen = !devOpen; paintMini(); return; }
     try {
-      if (a === "spplay") await spCmd.play(b.dataset.u);
+      if (a === "spdevpick") { await spApi("PUT", "/me/player", { device_ids: [b.dataset.id], play: true }); devOpen = false; }
+      else if (a === "spplay") await spCmd.play(b.dataset.u);
       else if (a === "sptoggle") await spCmd.toggle();
       else if (a === "spnext") await spCmd.next();
       else if (a === "spprev") await spCmd.prev();
