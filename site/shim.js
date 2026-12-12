@@ -270,8 +270,12 @@
     },
   };
   /* Mini player, after Spotify's own: art, title, artist, device, controls, progress */
-  const miniCss = `.mbar{flex-wrap:wrap}.mbar #npl{flex:1 0 100%;order:9;margin:0}
-.kbhd{display:flex;align-items:center;gap:10px;margin:10px 0 8px}.kbhd img{height:22px;width:auto;display:block}.kbhd span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a39b9b;padding-left:10px;border-left:1px solid rgba(255,255,255,.14)}
+  const miniCss = `.mbar{flex-wrap:wrap}.mbar #npl{flex:1 0 100%;order:-1;margin:0}
+.mbar:has(#npl .kbmini){row-gap:8px;padding-top:4px;padding-bottom:8px}
+.mbar:has(#npl .kbmini) .mt small{display:none}.mbar:has(#npl .kbmini) .mt strong{font-size:14px}
+.mbar:has(#npl .kbmini) .mi svg{width:16px;height:16px}
+.mbar:has(#npl .kbmini) .btn.sm{padding:4px 12px;min-height:0;height:30px;font-size:13px;line-height:1}
+.kbhd{display:flex;align-items:center;gap:10px;margin:6px 0 8px}.kbhd img{height:22px;width:auto;display:block}.kbhd span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a39b9b;padding-left:10px;border-left:1px solid rgba(255,255,255,.14)}
 .kbmini{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;padding:10px 10px 14px;border-radius:16px;background:rgba(0,0,0,.35);position:relative;overflow:hidden;width:100%}
 .kbmini img,.kbmini .ph{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#2a2222}
 .kbmini .tt{min-width:0}.kbmini .tt b{display:block;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
