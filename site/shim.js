@@ -1,0 +1,335 @@
+/* Web-host shim for the Kettlebell tracker.
+   The page was written for a claude.ai artifact, which provides window.claude.use("db" | "assets" | "mcp" | "sample").
+   This file provides the same interface backed by Supabase (data, login, files) and the Spotify Web API (music),
+   so the page code stays almost identical to the artifact version. */
+(function () {
+  "use strict";
+  const CFG = window.KB_CONFIG || {};
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const toast = m => {
+    let t = document.getElementById("toast");
+    if (!t) {
+      t = document.createElement("div"); t.id = "toast";
+      t.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:#1c1c1c;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:9999;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.4)";
+      document.body.appendChild(t);
+    }
+    t.textContent = m; t.style.opacity = "1"; clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = "0"; }, 3200);
+  };
+
+  /* ---------------- Supabase ---------------- */
+  const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "kb-auth" },
+  });
+
+  /* ---------------- Login gate ---------------- */
+  let ready; const readyP = new Promise(r => (ready = r));
+  const gateCss = `#kbgate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;background:radial-gradient(130% 55% at 50% -8%,#5a0d14 0%,#25090c 38%,#0c0a0a 70%) no-repeat,#0c0a0a;color:#f4efee;font:16px/1.5 "Inter Tight",system-ui,sans-serif}
+#kbgate form{width:min(380px,100%);display:grid;gap:12px;background:rgba(32,26,27,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:24px}
+#kbgate h1{margin:0 0 4px;font-size:28px;letter-spacing:-.02em}#kbgate p{margin:0;color:#a39b9b;font-size:14px}
+#kbgate input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35);color:inherit;font:inherit}
+#kbgate button{padding:13px;border-radius:999px;border:0;font:inherit;font-weight:600;cursor:pointer}
+#kbgate .p{background:#d83036;color:#fff}#kbgate .g{background:transparent;color:#a39b9b;padding:6px}
+#kbgate .err{color:#ff8a8f;font-size:14px;min-height:1em}`;
+  function showGate(msg) {
+    if (!document.getElementById("kbgatecss")) { const st = document.createElement("style"); st.id = "kbgatecss"; st.textContent = gateCss; document.head.appendChild(st); }
+    let g = document.getElementById("kbgate");
+    if (!g) { g = document.createElement("div"); g.id = "kbgate"; document.body.appendChild(g); }
+    let mode = LS.get("kb-has-account", false) ? "in" : "up";
+    const paint = (err) => {
+      g.innerHTML = `<form autocomplete="on"><h1>Kettlebell</h1><p>${mode === "in" ? "Sign in to your tracker." : "First time here: create your account. Only the first account can use this app."}</p>
+<input type="email" name="email" autocomplete="username" placeholder="Email" required>
+<input type="password" name="password" autocomplete="${mode === "in" ? "current-password" : "new-password"}" placeholder="Password${mode === "up" ? " (8+ characters)" : ""}" minlength="8" required>
+<div class="err">${esc(err || msg || "")}</div>
+<button class="p" type="submit">${mode === "in" ? "Sign in" : "Create account"}</button>
+<button class="g" type="button" data-sw>${mode === "in" ? "First time? Create account" : "Already set up? Sign in"}</button></form>`;
+      g.querySelector("[data-sw]").onclick = () => { mode = mode === "in" ? "up" : "in"; paint(); };
+      g.querySelector("form").onsubmit = async ev => {
+        ev.preventDefault();
+        const f = ev.target, email = f.email.value.trim(), password = f.password.value;
+        const btn = f.querySelector(".p"); btn.disabled = true; btn.textContent = "One moment…";
+        try {
+          if (mode === "up") {
+            const { error } = await sb.auth.signUp({ email, password });
+            if (error && !/registered/i.test(error.message)) throw error;
+          }
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          LS.set("kb-has-account", true);
+          await afterLogin();
+        } catch (e) { paint(e.message || String(e)); }
+      };
+    };
+    paint();
+  }
+  async function afterLogin() {
+    const { data, error } = await sb.rpc("claim_app");
+    if (error) { showGate("Couldn't check access: " + error.message); return; }
+    if (!data) { await sb.auth.signOut(); showGate("This tracker already belongs to another account."); return; }
+    const g = document.getElementById("kbgate"); if (g) g.remove();
+    ready();
+  }
+  (async () => {
+    const { data } = await sb.auth.getSession();
+    if (data.session) {
+      // Offline: trust the stored session so the app still opens in the gym.
+      if (!navigator.onLine) { ready(); return; }
+      await afterLogin();
+    } else showGate();
+  })();
+  window.KB_SIGNOUT = async () => { await sb.auth.signOut(); LS.del("kb-cache"); LS.del("kb-queue"); location.reload(); };
+
+  /* ---------------- Local-first document store ---------------- */
+  const cache = LS.get("kb-cache", {});       // {coll:{id:data}}
+  let queue = LS.get("kb-queue", []);         // [{op,c,id,data}]
+  const listeners = {};                        // coll -> [cb]
+  const saveCache = () => LS.set("kb-cache", cache);
+  const saveQueue = () => LS.set("kb-queue", queue);
+  const snap = c => ({ docs: Object.entries(cache[c] || {}).map(([id, d]) => ({ id, data: () => d })) });
+  const notify = c => (listeners[c] || []).forEach(l => { try { l.cb(snap(c)); } catch (e) { console.error(e); } });
+  const pendingKey = (c, id) => queue.some(q => q.c === c && q.id === id);
+  let flushing = false;
+  async function flush() {
+    if (flushing || !queue.length || !navigator.onLine) return;
+    flushing = true;
+    try {
+      while (queue.length) {
+        const q = queue[0];
+        const r = q.op === "set"
+          ? await sb.from("docs").upsert({ coll: q.c, id: q.id, data: q.data })
+          : await sb.from("docs").delete().eq("coll", q.c).eq("id", q.id);
+        if (r.error) { console.warn("sync failed", r.error); break; }
+        queue.shift(); saveQueue();
+      }
+    } finally { flushing = false; }
+  }
+  addEventListener("online", () => { flush(); refetchAll(); });
+  setInterval(flush, 15000);
+
+  async function fetchColl(c) {
+    const out = {}; let from = 0;
+    for (;;) {
+      const { data, error } = await sb.from("docs").select("id,data").eq("coll", c).range(from, from + 999);
+      if (error) throw error;
+      data.forEach(r => (out[r.id] = r.data));
+      if (data.length < 1000) break; from += 1000;
+    }
+    // keep local edits that haven't reached the server yet
+    queue.forEach(q => { if (q.c !== c) return; if (q.op === "set") out[q.id] = q.data; else delete out[q.id]; });
+    cache[c] = out; saveCache(); notify(c);
+  }
+  function refetchAll() { Object.keys(listeners).forEach(c => fetchColl(c).catch(() => {})); }
+  let channel = null;
+  function ensureRealtime() {
+    if (channel) return;
+    channel = sb.channel("docs").on("postgres_changes", { event: "*", schema: "public", table: "docs" }, p => {
+      const row = p.new && p.new.coll ? p.new : p.old;
+      if (!row || !row.coll || pendingKey(row.coll, row.id)) return;
+      cache[row.coll] = cache[row.coll] || {};
+      if (p.eventType === "DELETE") delete cache[row.coll][row.id]; else cache[row.coll][row.id] = p.new.data;
+      saveCache(); notify(row.coll);
+    }).subscribe();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { flush(); refetchAll(); } });
+  }
+
+  const db = {
+    doc(path) {
+      const [c, ...rest] = String(path).split("/"); const id = rest.join("/");
+      return {
+        async set(data) {
+          data = JSON.parse(JSON.stringify(data));
+          (cache[c] = cache[c] || {})[id] = data; saveCache();
+          queue = queue.filter(q => !(q.c === c && q.id === id)); queue.push({ op: "set", c, id, data }); saveQueue();
+          notify(c); flush();
+        },
+        async delete() {
+          if (cache[c]) delete cache[c][id]; saveCache();
+          queue = queue.filter(q => !(q.c === c && q.id === id)); queue.push({ op: "delete", c, id }); saveQueue();
+          notify(c); flush();
+        },
+        async get() { const d = (cache[c] || {})[id]; return { exists: d !== undefined, id, data: () => d }; },
+      };
+    },
+    collection(c) {
+      return {
+        onSnapshot(cb, errCb) {
+          const l = { cb }; (listeners[c] = listeners[c] || []).push(l);
+          if (cache[c]) setTimeout(() => cb(snap(c)), 0);
+          ensureRealtime();
+          fetchColl(c).catch(e => { if (!cache[c] && errCb) errCb(e); });
+          return () => { listeners[c] = listeners[c].filter(x => x !== l); };
+        },
+      };
+    },
+  };
+
+  /* ---------------- Files (scale photos, video loops) ---------------- */
+  const assets = {
+    async upload(blob) {
+      const ext = (blob.type || "").split("/")[1] || "bin";
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + "." + ext.replace(/[^a-z0-9]/gi, "");
+      const { error } = await sb.storage.from("media").upload(id, blob, { contentType: blob.type || undefined, upsert: false });
+      if (error) throw error;
+      return { id };
+    },
+  };
+  // The page stores files as "/_blob/<id>"; swap those for short-lived signed links when shown.
+  const signed = {};
+  async function signedUrl(id) {
+    const s = signed[id]; if (s && s.exp > Date.now()) return s.url;
+    const { data, error } = await sb.storage.from("media").createSignedUrl(id, 3600);
+    if (error) return null;
+    signed[id] = { url: data.signedUrl, exp: Date.now() + 3500e3 }; return data.signedUrl;
+  }
+  function fixBlobs(root) {
+    (root.querySelectorAll ? root.querySelectorAll('img[src^="/_blob/"],video[src^="/_blob/"],source[src^="/_blob/"],a[href^="/_blob/"]') : []).forEach(async el => {
+      const attr = el.tagName === "A" ? "href" : "src"; const v = el.getAttribute(attr);
+      if (!v || el.dataset.kbBlob === v) return; el.dataset.kbBlob = v;
+      const u = await signedUrl(v.slice(7)); if (u) el.setAttribute(attr, u);
+    });
+  }
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && fixBlobs(n.parentNode || n)))).observe(document.documentElement, { childList: true, subtree: true });
+
+  /* ---------------- Spotify (Web API, PKCE) ---------------- */
+  const SP_SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private";
+  const redirectUri = location.origin + "/";
+  const sp = { tok: LS.get("kb-sp", null) };
+  const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  async function spConnect() {
+    if (!CFG.spotifyClientId) { toast("Spotify isn't set up yet. Add the Client ID first."); return; }
+    const v = b64u(crypto.getRandomValues(new Uint8Array(48)));
+    const ch = b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)));
+    const st = b64u(crypto.getRandomValues(new Uint8Array(12)));
+    sessionStorage.setItem("kb-sp-v", v); sessionStorage.setItem("kb-sp-st", st);
+    LS.set("kb-sp-v", v); LS.set("kb-sp-st", st); // iOS home-screen apps may lose sessionStorage across the redirect
+    const q = new URLSearchParams({ client_id: CFG.spotifyClientId, response_type: "code", redirect_uri: redirectUri, code_challenge_method: "S256", code_challenge: ch, scope: SP_SCOPES, state: st });
+    location.href = "https://accounts.spotify.com/authorize?" + q;
+  }
+  async function spTokenReq(body) {
+    const r = await fetch("https://accounts.spotify.com/api/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error_description || j.error || "Spotify sign-in failed");
+    sp.tok = { access: j.access_token, refresh: j.refresh_token || (sp.tok && sp.tok.refresh), exp: Date.now() + (j.expires_in - 60) * 1000 };
+    LS.set("kb-sp", sp.tok);
+  }
+  (async () => { // finish the redirect
+    const u = new URL(location.href), code = u.searchParams.get("code"), st = u.searchParams.get("state"), err = u.searchParams.get("error");
+    if (!code && !err) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (err) { setTimeout(() => toast("Spotify wasn't connected"), 800); return; }
+    const want = sessionStorage.getItem("kb-sp-st") || LS.get("kb-sp-st"), v = sessionStorage.getItem("kb-sp-v") || LS.get("kb-sp-v");
+    if (!v || st !== want) { setTimeout(() => toast("Spotify sign-in expired, try again"), 800); return; }
+    try { await spTokenReq({ grant_type: "authorization_code", code, redirect_uri: redirectUri, client_id: CFG.spotifyClientId, code_verifier: v }); setTimeout(() => toast("Spotify connected"), 800); }
+    catch (e) { setTimeout(() => toast(e.message), 800); }
+    LS.del("kb-sp-v"); LS.del("kb-sp-st");
+  })();
+  async function spToken() {
+    if (!sp.tok) return null;
+    if (Date.now() < sp.tok.exp) return sp.tok.access;
+    try { await spTokenReq({ grant_type: "refresh_token", refresh_token: sp.tok.refresh, client_id: CFG.spotifyClientId }); return sp.tok.access; }
+    catch (e) { sp.tok = null; LS.del("kb-sp"); return null; }
+  }
+  async function spApi(method, path, body) {
+    const t = await spToken(); if (!t) { const e = new Error("not connected"); e.code = "approval_required"; throw e; }
+    const r = await fetch("https://api.spotify.com/v1" + path, { method, headers: { Authorization: "Bearer " + t, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 204) return null;
+    const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+    if (r.status === 401) { sp.tok = null; LS.del("kb-sp"); const e = new Error("reconnect"); e.code = "approval_required"; throw e; }
+    if (!r.ok) { const e = new Error((j && j.error && j.error.message) || ("Spotify error " + r.status)); e.status = r.status; e.reason = j && j.error && j.error.reason; throw e; }
+    return j;
+  }
+  const watchers = new Set();
+  async function pollOne(w) {
+    try { const j = await spApi("GET", "/me/player/currently-playing"); w.last = j; w.cb({ type: "data", result: { payload: j } }); }
+    catch (e) { w.cb({ type: "error", error: { code: e.code || "bad_request", message: e.message } }); }
+  }
+  const pollAll = () => watchers.forEach(pollOne);
+  async function withDevice(fn) {
+    try { return await fn(""); }
+    catch (e) {
+      if (e.status !== 404) throw e;
+      const d = await spApi("GET", "/me/player/devices"); const dev = (d && d.devices || []).find(x => x.is_active) || (d && d.devices || [])[0];
+      if (!dev) { const er = new Error("Open Spotify on your phone first, then try again."); er.noDevice = true; throw er; }
+      return fn("?device_id=" + encodeURIComponent(dev.id));
+    }
+  }
+  const spCmd = {
+    async toggle() { const s = await spApi("GET", "/me/player"); await withDevice(q => spApi("PUT", (s && s.is_playing ? "/me/player/pause" : "/me/player/play") + q)); },
+    async next() { await withDevice(q => spApi("POST", "/me/player/next" + q)); },
+    async prev() { await withDevice(q => spApi("POST", "/me/player/previous" + q)); },
+    async play(url) {
+      const m = String(url || "").match(/open\.spotify\.com\/(playlist|album|artist|show|track)\/([A-Za-z0-9]+)/);
+      if (!m) throw new Error("That isn't a Spotify link");
+      const body = m[1] === "track" ? { uris: ["spotify:track:" + m[2]] } : { context_uri: `spotify:${m[1]}:${m[2]}` };
+      await withDevice(q => spApi("PUT", "/me/player/play" + q, body));
+    },
+  };
+  window.KBSP = {
+    connected: () => !!sp.tok,
+    controls: n => `<span class="spc" style="display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle">
+<button class="btn g sm" data-a="spprev" aria-label="Previous track">⏮</button><button class="btn g sm" data-a="sptoggle" aria-label="${n && n.paused ? "Play" : "Pause"}">${n && (n.paused || n.none) ? "▶" : "⏸"}</button><button class="btn g sm" data-a="spnext" aria-label="Next track">⏭</button></span>`,
+  };
+  document.addEventListener("click", async ev => {
+    const b = ev.target.closest && ev.target.closest('[data-a^="sp"],[data-a="npask"]');
+    if (!b) return;
+    const a = b.dataset.a;
+    if (!["spconnect", "npask", "spprev", "spnext", "sptoggle", "spplay", "sppick"].includes(a)) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (a === "spconnect" || a === "npask") return spConnect();
+    if (a === "sppick") { const u = document.getElementById("spu"), n = document.getElementById("spn"); if (u) u.value = b.dataset.u; if (n) n.value = b.dataset.n; return; }
+    if (!sp.tok) return spConnect();
+    try {
+      if (a === "spplay") await spCmd.play(b.dataset.u);
+      else if (a === "sptoggle") await spCmd.toggle();
+      else if (a === "spnext") await spCmd.next();
+      else if (a === "spprev") await spCmd.prev();
+      setTimeout(pollAll, 600); setTimeout(pollAll, 2000);
+    } catch (e) {
+      if (e.code === "approval_required") return spConnect();
+      if (e.noDevice && a === "spplay") { toast(e.message); setTimeout(() => (location.href = b.dataset.u), 1200); return; }
+      toast(e.reason === "PREMIUM_REQUIRED" ? "Spotify Premium is needed to control playback" : e.message);
+    }
+  }, true);
+  // Playlist picker inside the "Workout playlist" sheet
+  new MutationObserver(async () => {
+    const u = document.getElementById("spu"); if (!u || u.dataset.kbPick) return; u.dataset.kbPick = "1";
+    const box = document.createElement("div"); box.style.cssText = "margin-top:12px";
+    if (!sp.tok) { box.innerHTML = `<button class="btn g sm" data-a="spconnect" type="button">Connect Spotify to pick from your playlists</button>`; u.closest("label").after(box); return; }
+    box.innerHTML = `<small class="mute">Your playlists</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:180px;overflow:auto">Loading…</div>`;
+    u.closest("label").after(box);
+    try {
+      const j = await spApi("GET", "/me/playlists?limit=50");
+      box.lastElementChild.innerHTML = (j.items || []).filter(Boolean).map(p => `<button type="button" class="btn g sm" data-a="sppick" data-u="https://open.spotify.com/playlist/${esc(p.id)}" data-n="${esc(p.name)}">${esc(p.name)}</button>`).join("") || `<span class="mute">No playlists found</span>`;
+    } catch (e) { box.lastElementChild.textContent = "Couldn't load playlists"; }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  const mcp = {
+    watchTool(server, tool, args, cb, opts) {
+      const w = { cb }; watchers.add(w); pollOne(w);
+      const iv = setInterval(() => pollOne(w), Math.min((opts && opts.refetchInterval) || 15000, 10000));
+      return () => { clearInterval(iv); watchers.delete(w); };
+    },
+  };
+
+  /* ---------------- Keep the screen awake during workouts ---------------- */
+  let lock = null;
+  async function wake() { try { if ("wakeLock" in navigator && !lock && localStorage.getItem("kb-active")) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => (lock = null)); } } catch (e) {} }
+  document.addEventListener("click", wake, true);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+
+  /* ---------------- The window.claude interface the page expects ---------------- */
+  window.claude = {
+    async use(name) {
+      await readyP;
+      if (name === "db") return db;
+      if (name === "assets") return assets;
+      if (name === "mcp") return mcp;
+      return null; // "sample" (AI reading of scale photos) isn't available outside claude.ai: weight is typed in
+    },
+  };
+
+  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+})();

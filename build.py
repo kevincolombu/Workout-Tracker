@@ -1,0 +1,47 @@
+"""Turn the claude.ai artifact page into the web-hosted page.
+Usage: python3 build.py src/artifact.html site/index.html
+Every patch must match exactly once, so a changed artifact fails loudly instead of half-patching."""
+import sys
+
+src, out = sys.argv[1], sys.argv[2]
+s = open(src, encoding="utf-8").read()
+
+HEAD = '''<title>Kettlebell</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kettlebell">
+<meta name="theme-color" content="#0c0a0a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script src="/config.js"></script>
+<script src="/vendor/supabase.js"></script>
+<script src="/shim.js"></script>'''
+
+PATCHES = [
+    ("<title>Kettlebell routines</title>", HEAD),
+    ('<span class="mute">Connect Spotify in claude.ai Settings, Connectors to see what\'s playing</span>',
+     '<button class="lnk" data-a="spconnect">Connect Spotify</button>'),
+    ('<span class="mute">Reconnect Spotify in claude.ai Settings, Connectors</span>',
+     '<button class="lnk" data-a="spconnect">Reconnect Spotify</button>'),
+    ('<button class="lnk" data-a="npask">Show what\'s playing</button>',
+     '<button class="lnk" data-a="spconnect">Connect Spotify</button>'),
+    ("const npHTML=()=>{const n=S.np;",
+     'const npHTML=()=>npInner()+(S.np&&(S.np.title||S.np.none)&&window.KBSP?.connected()?window.KBSP.controls(S.np):"");const npInner=()=>{const n=S.np;'),
+    ('<a class="btn p sm" href="${esc(pl.url)}" target="_blank" rel="noopener">Open ↗</a>',
+     '<button class="btn p sm" data-a="spplay" data-u="${esc(pl.url)}">▶ Play</button>'),
+]
+REPLACE_ALL = [
+    ("Open this page signed in to claude.ai.", "Check your connection and reload."),
+    ("or open this page signed in to claude.ai.", "and reload."),
+]
+
+for old, new in PATCHES:
+    n = s.count(old)
+    if n != 1:
+        sys.exit(f"patch matched {n} times: {old[:70]!r}")
+    s = s.replace(old, new)
+for old, new in REPLACE_ALL:
+    s = s.replace(old, new)
+open(out, "w", encoding="utf-8").write(s)
+print("ok", len(s))
