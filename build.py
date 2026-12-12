@@ -32,6 +32,11 @@ PATCHES = [
      '<button class="btn p sm" data-a="spplay" data-u="${esc(pl.url)}">▶ Play</button>'),
     ('<div id="npl" class="npl">${npHTML()}</div></div><button class="btn g sm" data-a="spl" aria-label="Change playlist">Change</button><button class="btn p sm" data-a="spplay" data-u="${esc(pl.url)}">▶ Play</button></div>',
      '</div><button class="btn g sm" data-a="spl" aria-label="Change playlist">Change</button><button class="btn p sm" data-a="spplay" data-u="${esc(pl.url)}">▶ Play</button><div id="npl" class="npl">${npHTML()}</div></div>'),
+    # carousel wobble: card scale/opacity transitions lagged behind the scroll, and scaled cards nudged a vertical scroll
+    ('.car>.sug{transition:transform .2s linear,opacity .2s linear;will-change:transform}',
+     '.car>.sug{transition:none;will-change:transform,opacity;transform-origin:50% 50%}.car{overflow-y:hidden;overscroll-behavior-y:none;touch-action:pan-x pan-y}'),
+    ('c.onscroll=()=>{edge();depth();',
+     'let rq=0;c.onscroll=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;edge();depth()});'),
 ]
 REPLACE_ALL = [
     ("Open this page signed in to claude.ai.", "Check your connection and reload."),
