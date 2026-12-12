@@ -314,6 +314,44 @@
   setInterval(tickMini, 1000);
   domReady().then(miniCssOn);
 
+  // ---- Training history: recovery-style muscle map ----
+  const mhCss = `.mhv .mhs{display:flex;justify-content:space-between;gap:12px;margin:12px 4px 12px}
+.mhv .mhs>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-width:0}
+.mhv .mhs b{font-size:40px;color:#fff;line-height:1}
+.mhv .mhs span{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.35;color:var(--ink)}
+.bm.heat .sil{filter:drop-shadow(0 0 1.2px rgba(255,255,255,.9)) drop-shadow(0 0 7px rgba(255,255,255,.28))}
+.bm.heat .sil path,.bm.heat .sil ellipse{fill:#141112}
+.bm.heat .mu path{fill:#c9c6c7;stroke:#141112;stroke-width:1.6;filter:none}
+.bm.heat .mu.ht path{fill:color-mix(in srgb,#e8605a calc(var(--h)*100%),#f8dcda);filter:none}
+.bm.heat .mu.sel path{stroke:#fff;stroke-width:1.8}
+.bm.heat .dc ellipse{stroke:#c9c6c7}
+.bm.heat .dc.ht ellipse{stroke:#e8605a}
+.bm.heat .hk i{background:linear-gradient(90deg,#c9c6c7 0 14%,#f8dcda 14%,#e8605a)}
+.mth{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:14px 2px 2px;margin:8px -4px 0;border-top:1px solid var(--line);scroll-snap-type:x proximity}
+.mth::-webkit-scrollbar{display:none}
+.mtb{flex:none;display:grid;justify-items:center;gap:3px;width:68px;border:0;background:none;color:var(--ink);padding:0;font:inherit;cursor:pointer;scroll-snap-align:start;animation:mtin .5s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k,0)*50ms)}
+@keyframes mtin{from{opacity:0;transform:translateY(6px)}}
+.mtb .mic{width:60px;height:60px;background:#141112;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 0 10px rgba(255,255,255,.12);transition:transform .2s}
+.mtb .mic svg{width:52px;height:52px}
+.mtb .mic .ms path,.mtb .mic .ms ellipse{fill:#2a2526}
+.mtb .mic .mo path{fill:#bdb9ba}
+.mtb .mic .mt path{fill:#e8605a;filter:none}
+.mtb:active .mic{transform:scale(.92)}
+.mtb b{font-size:13px;font-weight:600;margin-top:3px}
+.mtb small{font-size:10.5px;color:var(--mute);line-height:1.15;text-align:center}
+@media (prefers-reduced-motion:reduce){.mtb{animation:none}}`;
+  domReady().then(() => { if (!document.getElementById("kbmhcss")) { const st = document.createElement("style"); st.id = "kbmhcss"; st.textContent = mhCss; document.head.appendChild(st); } });
+  document.addEventListener("click", ev => {
+    const t = ev.target.closest(".mtb[data-mt]"); if (!t) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const card = t.closest(".card"), m = t.dataset.mt;
+    const g = card && [...card.querySelectorAll(".bm .mu,.bm .dc")].find(x => x.dataset.m === m); if (!g) return;
+    const pan = card.querySelector(".bpan"), face = g.closest(".bpan>div");
+    if (pan && face) { const idx = [...pan.children].indexOf(face); card.querySelectorAll(".bseg button")[idx]?.click(); }
+    g.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    setTimeout(() => card.querySelector(".mtp")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
+  }, true);
+
   // ---- Self-contained exercise library cards (tap to expand) ----
   const xcCss = `.xc{--kt:color-mix(in srgb,var(--kc) 13%,#151213);--kt2:color-mix(in srgb,var(--kc) 22%,#151213);--ka:color-mix(in srgb,var(--kc) 55%,#fff);--kb:color-mix(in srgb,var(--kc) 55%,#b3141f);background:var(--kt);border:1px solid color-mix(in srgb,var(--kc) 18%,transparent);border-radius:18px;overflow:hidden;margin-bottom:8px;transition:background .35s ease,transform .25s cubic-bezier(.2,.9,.3,1)}
 .xc.open{background:var(--kt2)}
