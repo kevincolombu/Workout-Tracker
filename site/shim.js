@@ -281,7 +281,7 @@
 .kbmini .tt{min-width:0}.kbmini .tt b{display:block;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kbmini .tt span{display:block;color:#a39b9b;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kbmini .cx{display:flex;gap:2px;align-items:center}.kbmini .cx button{width:42px;height:42px;border-radius:999px;border:0;background:transparent;color:#f4efee;display:grid;place-items:center;cursor:pointer;padding:0}
-.kbmini .cx button.pp{width:48px;height:48px;background:#d83036;color:#fff}.kbmini .cx svg{width:22px;height:22px}
+.kbmini .cx button.pp{width:48px;height:48px;background:#d83036;color:#fff}.kbmini .cx svg{width:22px;height:22px}.kbmini .cx button.kbc{width:auto;height:36px;padding:0 16px;background:#d83036;color:#fff;font:inherit;font-weight:600;font-size:14px}
 .kbmini .pr{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:3px;background:rgba(255,255,255,.12)}.kbmini .pr i{display:block;height:100%;border-radius:3px;background:#e2383f;width:0}`;
   const IC = {
     prev: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
@@ -324,7 +324,7 @@
   new MutationObserver(() => { const el = document.getElementById("npl"); if (el && sp.tok && sp.now !== undefined && !el.querySelector(".kbmini")) paintMini(); }).observe(document.documentElement, { childList: true, subtree: true });
 
   window.KBSP = {
-    hd: () => { miniCssOn(); return HD + `<div class="kbmini kbcon"><span class="ph"></span><div class="tt"><b>Spotify not connected</b><span>Connect to control your music here</span></div><div class="cx"><button class="btn p sm" data-a="spconnect" style="width:auto;height:auto;padding:8px 14px">Connect</button></div></div>`; },
+    hd: () => { miniCssOn(); return HD + `<div class="kbmini kbcon"><span class="ph"></span><div class="tt"><b>Not connected</b><span>Control your music here</span></div><div class="cx"><button class="btn p sm" data-a="spconnect" style="width:auto;height:auto;padding:8px 14px">Connect</button></div></div>`; },
     mini: () => { miniCssOn(); setTimeout(tickMini, 0); return miniHTML(); },
     connected: () => !!sp.tok,
     controls: n => `<span class="spc" style="display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle">
