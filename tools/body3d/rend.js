@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();p.on('pageerror',e=>console.log('E',e.message));
+await p.goto('http://localhost:8777/render.html');await p.waitForFunction(()=>window.R,null,{timeout:300000});
+const r=await p.evaluate(()=>window.R);for(const k of ['front','back','frontB','backB'])fs.writeFileSync(k+'.png',Buffer.from(r.out[k].split(',')[1],'base64'));delete r.out;fs.writeFileSync('meta.json',JSON.stringify(r));console.log(r.W,r.H,r.sc,r.ids.length);await b.close()})();

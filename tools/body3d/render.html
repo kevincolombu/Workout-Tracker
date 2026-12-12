@@ -1,0 +1,22 @@
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const L=new GLTFLoader();
+const g=await L.loadAsync('anatomy.glb');const s=await L.loadAsync('skeleton.glb');
+const scene=new THREE.Scene();scene.add(g.scene);scene.add(s.scene);scene.updateMatrixWorld(true);
+const ids=[];let i=0;
+g.scene.traverse(o=>{if(o.isMesh){i++;ids.push(o.name);o.material=new THREE.MeshBasicMaterial({color:new THREE.Color((i&255)/255,((i>>8)&255)/255,1/255),side:THREE.DoubleSide})}});
+s.scene.traverse(o=>{if(o.isMesh){o.material=new THREE.MeshBasicMaterial({color:new THREE.Color(0,0,2/255),side:THREE.DoubleSide})}});
+const B=new THREE.Box3().setFromObject(scene);
+const H=2400,pad=20,hz=B.max.z-B.min.z,wx=B.max.x-B.min.x,sc=(H-2*pad)/hz,W=Math.ceil(wx*sc+2*pad);
+const r=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H);r.outputColorSpace=THREE.LinearSRGBColorSpace;r.setClearColor(0x000000,1);
+document.body.appendChild(r.domElement);
+const cx=(B.max.x+B.min.x)/2,cz=(B.max.z+B.min.z)/2;
+const cam=new THREE.OrthographicCamera(-W/2/sc,W/2/sc,H/2/sc,-H/2/sc,1,5000);cam.up.set(0,0,1);
+const out={};
+for(const [k,y] of [['front',-2000],['back',2000]]){cam.position.set(cx,y,cz);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix();r.render(scene,cam);out[k]=r.domElement.toDataURL('image/png')}
+const hideRe=/external_oblique|internal_oblique|thoracolumbar|latissimus/;
+g.scene.traverse(o=>{if(o.isMesh&&hideRe.test(o.name))o.visible=false});
+for(const [k,y] of [['frontB',-2000],['backB',2000]]){cam.position.set(cx,y,cz);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix();r.render(scene,cam);out[k]=r.domElement.toDataURL('image/png')}
+window.R={ids,W,H,sc,box:[B.min.toArray(),B.max.toArray()],out};
+</script>

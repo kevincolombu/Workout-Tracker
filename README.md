@@ -7,3 +7,11 @@ Home-screen web app version of the claude.ai "Kettlebell routines" artifact.
 - `site/shim.js` – provides the artifact's `window.claude.use(...)` API on top of Supabase (login, data, files) and the Spotify Web API (PKCE).
 - `site/config.js` – Supabase URL + publishable key, Spotify Client ID.
 - Vercel serves the `site/` folder. Supabase project `kettlebell-tracker` (Sydney): table `docs(coll,id,data)`, bucket `media`, first account to sign up owns the app.
+
+## Body map artwork
+
+The muscle map shapes are traced from the BodyParts3D / Z-Anatomy 3D model, as packaged in BodyExplorer (github.com/JohanBellander/BodyExplorer):
+- BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan
+- Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0
+
+The derived shapes (src/body.js, tools/body3d/traced.json) are shared under CC BY-SA 4.0. To regenerate them, see tools/body3d/: render.html and rend.js render ID maps, trace.py traces them, and make_bodyjs.py writes src/body.js.

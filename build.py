@@ -68,19 +68,25 @@ REPLACE_ALL = [
 ]
 
 
-# Body figure (traced from Kevin's recovery-map reference): regenerate with tools/make_body.py
+# Body figure: traced from the BodyParts3D / Z-Anatomy 3D model (CC BY-SA). Regenerate with tools/body3d/.
 import os as _os, re as _re
 _body = open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "body.js"), encoding="utf-8").read()
 _i, _j = s.index("const BSIL="), s.index("const BM={")
 _j = s.index("]]};", _j) + 4
-s = s[:_i] + _body.split("const MICO=")[0].rstrip() + s[_j:]
+s = s[:_i] + _body.split("\nconst MICO=")[0].rstrip() + s[_j:]
 _m = s.index("const MICO=")
-s = s[:_m] + "const MICO=" + _body.split("const MICO=")[1].split("\n")[0] + s[s.index("};", _m) + 2:]
+s = s[:_m] + "const MICO=" + _body.split("\nconst MICO=")[1].split("\n")[0] + s[s.index("};", _m) + 2:]
 _dc = _re.search(r"//DC (.*)", _body).group(1)
+_vb = _re.search(r"//VB (.*)", _body).group(1)
 assert s.count('cx="100" cy="140" rx="22" ry="30"') == 2
 s = s.replace('cx="100" cy="140" rx="22" ry="30"', _dc)
-assert s.count('viewBox="20 0 160 400"') == 2 or s.count('viewBox="20 0 160 400"') == 1
-s = s.replace('class="body" viewBox="20 0 160 400"', 'class="body" viewBox="-6 0 212 400"')
+assert s.count('class="body" viewBox="20 0 160 400"') == 1
+s = s.replace('class="body" viewBox="20 0 160 400"', 'class="body" viewBox="' + _vb + '"')
+assert s.count("${BSIL}") == 2
+s = s.replace("${BSIL}", "${BSIL[f]}")
+_mir = '<path d="${dd}"/><path d="${dd}" transform="matrix(-1 0 0 1 200 0)"/>'
+assert s.count(_mir) == 2
+s = s.replace(_mir, '<path d="${dd}"/>')
 
 for old, new in PATCHES:
     n = s.count(old)
