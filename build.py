@@ -34,7 +34,9 @@ PATCHES = [
      '</div><button class="btn g sm" data-a="spl" aria-label="Change playlist">Change</button><button class="btn p sm" data-a="spplay" data-u="${esc(pl.url)}">▶ Play</button><div id="npl" class="npl">${npHTML()}</div></div>'),
     # carousel wobble: card scale/opacity transitions lagged behind the scroll, and scaled cards nudged a vertical scroll
     ('.car>.sug{transition:transform .2s linear,opacity .2s linear;will-change:transform}',
-     '.car>.sug{transition:none;will-change:transform,opacity;transform-origin:50% 50%}.car{overflow-y:hidden;overscroll-behavior-y:none;touch-action:pan-x pan-y}'),
+     '.car>.sug,.car>.sug.tap,.car>.sug.tap:active,.car>.card.tap:active{transition:none!important;transform:none!important;opacity:1!important}.car{overflow-y:hidden;overscroll-behavior-y:none;touch-action:pan-x pan-y;align-items:stretch}'),
+    # no scale/fade on the cards while swiping: with frosted-glass cards iOS redraws them every frame, which reads as a wobble
+    ('const depth=()=>{if(RM)return;', 'const depth=()=>{return;'),
     ('c.onscroll=()=>{edge();depth();',
      'let rq=0;c.onscroll=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;edge();depth()});'),
 ]

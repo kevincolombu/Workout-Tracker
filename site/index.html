@@ -690,7 +690,7 @@ body.dk .hsw .hcard{background:#232020;backdrop-filter:none;-webkit-backdrop-fil
 .dim{animation:fade-in .25s ease both}
 @keyframes fade-in{from{opacity:0}}
 /* carousel cards transition smoothly when snapped */
-.car>.sug{transition:none;will-change:transform,opacity;transform-origin:50% 50%}.car{overflow-y:hidden;overscroll-behavior-y:none;touch-action:pan-x pan-y}
+.car>.sug,.car>.sug.tap,.car>.sug.tap:active,.car>.card.tap:active{transition:none!important;transform:none!important;opacity:1!important}.car{overflow-y:hidden;overscroll-behavior-y:none;touch-action:pan-x pan-y;align-items:stretch}
 /* view switch: nav icon bounce */
 nav a.on svg{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 
@@ -1054,7 +1054,7 @@ const draw=()=>{
   after();
 };
 const carTo=j=>{const c=document.getElementById("car");if(!c)return;const n=c.children.length;j=Math.max(0,Math.min(n-1,j));c.children[j].scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest",inline:"start"})};
-const carSync=()=>{const c=document.getElementById("car");if(!c)return;if(S.car&&!c.dataset.init){c.dataset.init=1;c.scrollLeft=c.children[Math.min(S.car,c.children.length-1)].offsetLeft-c.offsetLeft}const edge=()=>{const w=document.getElementById("carw");if(!w)return;w.classList.toggle("st",c.scrollLeft<8);w.classList.toggle("en",c.scrollLeft+c.clientWidth>c.scrollWidth-8)};edge();const depth=()=>{if(RM)return;const cw=c.clientWidth;[...c.children].forEach(ch=>{const d=Math.min(1,Math.abs(ch.offsetLeft-c.offsetLeft-c.scrollLeft)/cw);ch.style.transform=`scale(${1-d*.06})`;ch.style.opacity=1-d*.35})};depth();let rq=0;c.onscroll=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;edge();depth()});const w=c.children[0]?.offsetWidth+12||1;const j=Math.round(c.scrollLeft/w);if(j!==S.car){S.car=j;document.querySelectorAll(".cdots i").forEach((d,k)=>d.classList.toggle("on",k===j))}}};
+const carSync=()=>{const c=document.getElementById("car");if(!c)return;if(S.car&&!c.dataset.init){c.dataset.init=1;c.scrollLeft=c.children[Math.min(S.car,c.children.length-1)].offsetLeft-c.offsetLeft}const edge=()=>{const w=document.getElementById("carw");if(!w)return;w.classList.toggle("st",c.scrollLeft<8);w.classList.toggle("en",c.scrollLeft+c.clientWidth>c.scrollWidth-8)};edge();const depth=()=>{return;const cw=c.clientWidth;[...c.children].forEach(ch=>{const d=Math.min(1,Math.abs(ch.offsetLeft-c.offsetLeft-c.scrollLeft)/cw);ch.style.transform=`scale(${1-d*.06})`;ch.style.opacity=1-d*.35})};depth();let rq=0;c.onscroll=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;edge();depth()});const w=c.children[0]?.offsetWidth+12||1;const j=Math.round(c.scrollLeft/w);if(j!==S.car){S.car=j;document.querySelectorAll(".cdots i").forEach((d,k)=>d.classList.toggle("on",k===j))}}};
 const pillMove=(box,key)=>{if(!box)return;const on=box.querySelector(".on");let p=box.querySelector(".pl");if(!p){p=document.createElement("span");p.className="pl";box.prepend(p)}if(!on){p.style.opacity=0;return}const to=[on.offsetLeft,on.offsetTop,on.offsetWidth,on.offsetHeight];const fr=S.pills[key];
   const set=v=>{p.style.transform=`translate(${v[0]}px,${v[1]}px)`;p.style.width=v[2]+"px";p.style.height=v[3]+"px"};p.style.opacity=1;
   if(fr&&fr.join()!==to.join()&&!RM){p.style.transition="none";set(fr);p.getBoundingClientRect();p.style.transition="";}set(to);S.pills[key]=to};
