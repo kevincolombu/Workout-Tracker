@@ -319,9 +319,11 @@
 .mhv .mhs>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-width:0}
 .mhv .mhs b{font-size:40px;color:#fff;line-height:1}
 .mhv .mhs span{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.35;color:var(--ink)}
-.bm.heat .sil{filter:drop-shadow(0 0 1.2px rgba(255,255,255,.9)) drop-shadow(0 0 7px rgba(255,255,255,.28))}
+.bm.heat .sil{filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px rgba(255,255,255,.9)) drop-shadow(0 0 9px rgba(255,255,255,.3))}
+.bm.heat .body{height:min(64vh,470px)}
+.bm.heat .dc:not(.ht):not(.sel) ellipse{stroke:none}
 .bm.heat .sil path,.bm.heat .sil ellipse{fill:#141112}
-.bm.heat .mu path{fill:#c9c6c7;stroke:#141112;stroke-width:1.6;filter:none}
+.bm.heat .mu path{fill:#c9c6c7;stroke:#141112;stroke-width:1.1;filter:none}
 .bm.heat .mu.ht path{fill:color-mix(in srgb,#e8605a calc(var(--h)*100%),#f8dcda);filter:none}
 .bm.heat .mu.sel path{stroke:#fff;stroke-width:1.8}
 .bm.heat .dc ellipse{stroke:#c9c6c7}
