@@ -270,14 +270,15 @@
     },
   };
   /* Mini player, after Spotify's own: art, title, artist, device, controls, progress */
-  const miniCss = `.kbmini{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;margin-top:8px;padding:8px;border-radius:16px;background:rgba(12,10,10,.55);border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden}
-.kbmini img,.kbmini .ph{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#2a2222}
-.kbmini .tt{min-width:0}.kbmini .tt b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  const miniCss = `.mbar{flex-wrap:wrap}.mbar #npl{flex:1 0 100%;order:9;margin:0}
+.kbhd{display:flex;align-items:center;gap:10px;margin:10px 0 8px}.kbhd img{height:22px;width:auto;display:block}.kbhd span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a39b9b;padding-left:10px;border-left:1px solid rgba(255,255,255,.14)}
+.kbmini{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;padding:10px 10px 14px;border-radius:16px;background:rgba(0,0,0,.35);position:relative;overflow:hidden;width:100%}
+.kbmini img,.kbmini .ph{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#2a2222}
+.kbmini .tt{min-width:0}.kbmini .tt b{display:block;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kbmini .tt span{display:block;color:#a39b9b;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kbmini .cx{display:flex;gap:4px;align-items:center}.kbmini .cx button{width:40px;height:40px;border-radius:999px;border:0;background:transparent;color:#f4efee;display:grid;place-items:center;cursor:pointer;padding:0}
-.kbmini .cx button.pp svg{width:26px;height:26px}.kbmini .cx svg{width:22px;height:22px}
-.kbmini .pr{position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:3px;background:rgba(255,255,255,.12)}.kbmini .pr i{display:block;height:100%;border-radius:3px;background:#f4efee;width:0}
-.kbdev{margin-top:6px;display:grid;gap:4px}.kbdev button{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}.kbdev button.on{border-color:#e2383f;color:#e2383f}`;
+.kbmini .cx{display:flex;gap:2px;align-items:center}.kbmini .cx button{width:42px;height:42px;border-radius:999px;border:0;background:transparent;color:#f4efee;display:grid;place-items:center;cursor:pointer;padding:0}
+.kbmini .cx button.pp{width:48px;height:48px;background:#d83036;color:#fff}.kbmini .cx svg{width:22px;height:22px}
+.kbmini .pr{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:3px;background:rgba(255,255,255,.12)}.kbmini .pr i{display:block;height:100%;border-radius:3px;background:#e2383f;width:0}`;
   const IC = {
     prev: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
     next: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
@@ -286,19 +287,20 @@
     dev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="12" y="3" width="9" height="18" rx="2"/><circle cx="16.5" cy="14" r="2.5"/><path d="M9 5H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h5M6 19h3"/></svg>',
   };
   let devOpen = false;
+  const HD = `<div class="kbhd"><img src="/spotify-logo.png" alt="Spotify"><span>Now Playing</span></div>`;
   function miniHTML() {
     const n = sp.now, it = n && n.item;
-    if (!it) return `<div class="kbmini"><span class="ph"></span><div class="tt"><b>Nothing playing</b><span>${n && n.device ? esc(n.device.name) : "Open Spotify on your phone"}</span></div><div class="cx"><button data-a="spdev" aria-label="Choose device">${IC.dev}</button><button class="pp" data-a="sptoggle" aria-label="Play">${IC.play}</button></div></div>`;
+    if (!it) return HD + `<div class="kbmini"><span class="ph"></span><div class="tt"><b>Nothing playing</b><span>Open Spotify on your phone, then press play</span></div><div class="cx"><button class="pp" data-a="sptoggle" aria-label="Play">${IC.play}</button></div></div>`;
     const imgs = (it.album && it.album.images) || (it.images) || [], img = imgs.length ? (imgs[imgs.length - 1] || imgs[0]).url : "";
     const artist = (it.artists || []).map(a => a.name).join(", ") || (it.show && it.show.name) || "";
-    return `<div class="kbmini">${img ? `<img src="${esc(img)}" alt="">` : `<span class="ph"></span>`}<div class="tt"><b>${esc(it.name)}</b><span>${esc(artist)}${n.device ? ` · ${esc(n.device.name)}` : ""}</span></div>
-<div class="cx"><button data-a="spdev" aria-label="Choose device">${IC.dev}</button><button data-a="spprev" aria-label="Previous">${IC.prev}</button><button class="pp" data-a="sptoggle" aria-label="${n.is_playing ? "Pause" : "Play"}">${n.is_playing ? IC.pause : IC.play}</button><button data-a="spnext" aria-label="Next">${IC.next}</button></div><div class="pr"><i></i></div></div>${devOpen ? `<div class="kbdev" id="kbdev"><span class="mute">Loading devices…</span></div>` : ""}`;
+    return HD + `<div class="kbmini">${img ? `<img src="${esc(img)}" alt="">` : `<span class="ph"></span>`}<div class="tt"><b>${esc(it.name)}</b><span>${esc(artist)}</span></div>
+<div class="cx"><button data-a="spprev" aria-label="Previous">${IC.prev}</button><button class="pp" data-a="sptoggle" aria-label="${n.is_playing ? "Pause" : "Play"}">${n.is_playing ? IC.pause : IC.play}</button><button data-a="spnext" aria-label="Next">${IC.next}</button></div><div class="pr"><i></i></div></div>`;
   }
   function miniCssOn() { if (!document.getElementById("kbminicss")) { const st = document.createElement("style"); st.id = "kbminicss"; st.textContent = miniCss; document.head.appendChild(st); } }
   function paintMini() {
     miniCssOn();
     const el = document.getElementById("npl"); if (!el || !sp.tok) return;
-    el.innerHTML = miniHTML(); tickMini(); if (devOpen) loadDevices();
+    el.innerHTML = miniHTML(); tickMini(); 
   }
   function tickMini() {
     const n = sp.now, bar = document.querySelector(".kbmini .pr i"); if (!bar || !n || !n.item) return;
