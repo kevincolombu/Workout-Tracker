@@ -313,6 +313,57 @@
   }
   setInterval(tickMini, 1000);
   domReady().then(miniCssOn);
+
+  // ---- Self-contained exercise library cards (tap to expand) ----
+  const xcCss = `.xc{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;overflow:hidden;transition:box-shadow .35s ease,border-color .35s ease,transform .35s cubic-bezier(.2,.9,.3,1)}
+.xc.open{border-color:rgba(216,48,54,.45);box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 1px rgba(216,48,54,.15) inset;transform:translateY(-2px)}
+.xh{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:12px 14px;color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.xh:active{opacity:.85}
+.xh .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.xh .t strong{font-weight:500;font-size:16px;line-height:1.2}
+.xm{font-size:13px;color:var(--mute)}
+.xmi{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);min-width:0}
+.xmi>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px}
+.xch{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink);transition:transform .35s cubic-bezier(.2,.9,.3,1),background .35s}
+.xch svg{width:14px;height:14px}
+.xc.open .xch{transform:rotate(180deg);background:var(--act);color:#fff}
+.xb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.9,.3,1)}
+.xc.open .xb{grid-template-rows:1fr}
+.xbi{overflow:hidden;min-height:0;padding:0 14px}
+.xc.open .xbi{padding-bottom:14px}
+.xbi>*{opacity:0;transform:translateY(-6px);transition:opacity .25s ease,transform .3s ease}
+.xc.open .xbi>*{opacity:1;transform:none;transition:opacity .35s ease .08s,transform .4s cubic-bezier(.2,.9,.3,1) .08s}
+.xc.open .xbi>*:nth-child(2){transition-delay:.12s}.xc.open .xbi>*:nth-child(3){transition-delay:.16s}.xc.open .xbi>*:nth-child(4){transition-delay:.2s}
+.xbi>:first-child{border-top:1px solid var(--line);padding-top:12px}
+.xn h4{margin:12px 0 4px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.xn p,.xn li{font-size:14px;line-height:1.45;margin:0}
+.xn ul{margin:0;padding-left:18px}.xn li+li{margin-top:3px}
+.xa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.xa .btn{width:100%;justify-content:center}
+.xc.noanim,.xc.noanim .xb,.xc.noanim .xbi>*,.xc.noanim .xch{transition:none!important}
+@media (prefers-reduced-motion:reduce){.xb,.xbi>*,.xc,.xch{transition:none!important}}`;
+  const xcOpen = new Set();
+  function xcCssOn() { if (!document.getElementById("kbxccss")) { const st = document.createElement("style"); st.id = "kbxccss"; st.textContent = xcCss; document.head.appendChild(st); } }
+  domReady().then(() => {
+    xcCssOn();
+    const reapply = () => document.querySelectorAll(".xc[data-xc]").forEach(c => {
+      const want = xcOpen.has(c.dataset.xc);
+      if (want !== c.classList.contains("open")) {
+        c.classList.add("noanim"); c.classList.toggle("open", want);
+        c.querySelector(".xh")?.setAttribute("aria-expanded", String(want));
+        setTimeout(() => c.classList.remove("noanim"), 60);
+      }
+    });
+    new MutationObserver(reapply).observe(document.body, { childList: true, subtree: true });
+  });
+  document.addEventListener("click", ev => {
+    const h = ev.target.closest('[data-a="lx"]'); if (!h) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const c = h.closest(".xc"); if (!c) return;
+    const id = c.dataset.xc, open = !c.classList.contains("open");
+    c.classList.remove("noanim"); c.classList.toggle("open", open); h.setAttribute("aria-expanded", String(open));
+    open ? xcOpen.add(id) : xcOpen.delete(id);
+    if (open) setTimeout(() => { const r = c.getBoundingClientRect(); if (r.bottom > innerHeight - 90) c.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 420);
+  }, true);
   async function loadDevices() {
     const box = document.getElementById("kbdev"); if (!box) return;
     try {
