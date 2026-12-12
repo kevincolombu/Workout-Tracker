@@ -181,12 +181,12 @@
   };
   // The page stores files as "/_blob/<id>"; swap those for short-lived signed links when shown.
   const signed = {};
-  async function signedUrl(id) {
+  let signedUrl = async function (id) {
     const s = signed[id]; if (s && s.exp > Date.now()) return s.url;
     const { data, error } = await sb.storage.from("media").createSignedUrl(id, 3600);
     if (error) return null;
     signed[id] = { url: data.signedUrl, exp: Date.now() + 3500e3 }; return data.signedUrl;
-  }
+  };
   function fixBlobs(root) {
     (root.querySelectorAll ? root.querySelectorAll('img[src^="/_blob/"],video[src^="/_blob/"],source[src^="/_blob/"],a[href^="/_blob/"]') : []).forEach(async el => {
       const attr = el.tagName === "A" ? "href" : "src"; const v = el.getAttribute(attr);
@@ -540,6 +540,99 @@
       return () => { clearInterval(iv); watchers.delete(w); };
     },
   };
+
+  /* ---------------- Offline: photos wait on the phone, sync status pill ---------------- */
+  const idbP = () => new Promise((res, rej) => { const r = indexedDB.open("kb-files", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const idbDo = (mode, fn) => idbP().then(d => new Promise((res, rej) => { const t = d.transaction("f", mode), st = t.objectStore("f"); let out; const q = fn(st); if (q) q.onsuccess = () => (out = q.result); t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }));
+  let pendingFiles = [];
+  const refreshPending = () => idbDo("readonly", st => st.getAllKeys()).then(k => { pendingFiles = k || []; }).catch(() => {});
+  refreshPending();
+  async function flushFiles() {
+    if (!navigator.onLine) return;
+    await refreshPending();
+    for (const id of pendingFiles.slice()) {
+      try {
+        const rec = await idbDo("readonly", st => st.get(id)); if (!rec) continue;
+        const { error } = await sb.storage.from("media").upload(id, rec.blob, { contentType: rec.type || undefined, upsert: true });
+        if (error) break;
+        await idbDo("readwrite", st => st.delete(id));
+      } catch (e) { break; }
+    }
+    refreshPending();
+  }
+  addEventListener("online", () => setTimeout(flushFiles, 1500));
+  setInterval(flushFiles, 30000); setTimeout(flushFiles, 4000);
+  assets.upload = async blob => {
+    const ext = ((blob.type || "").split("/")[1] || "bin").replace(/[^a-z0-9]/gi, "");
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + "." + ext;
+    if (navigator.onLine) {
+      try { const { error } = await sb.storage.from("media").upload(id, blob, { contentType: blob.type || undefined, upsert: false }); if (!error) return { id }; } catch (e) {}
+    }
+    await idbDo("readwrite", st => st.put({ blob, type: blob.type }, id)); refreshPending();
+    return { id };
+  };
+  const _signed = signedUrl;
+  signedUrl = async id => {
+    try { const rec = await idbDo("readonly", st => st.get(id)); if (rec) return URL.createObjectURL(rec.blob); } catch (e) {}
+    return _signed(id);
+  };
+  const pillCss = `#kbsync{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,-12px);z-index:9000;display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;background:rgba(28,24,25,.92);border:1px solid rgba(255,255,255,.1);color:#f4efee;font:500 12.5px/1.2 "Inter Tight",system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#kbsync.on{opacity:1;transform:translate(-50%,0)}#kbsync i{width:7px;height:7px;border-radius:50%;background:#a6a6a6}#kbsync.off i{background:#e2383f;box-shadow:0 0 8px #e2383f}`;
+  let pillShownAt = 0;
+  function paintPill() {
+    let el = document.getElementById("kbsync");
+    if (!el) { if (!document.body) return; const st = document.createElement("style"); st.textContent = pillCss; document.head.appendChild(st); el = document.createElement("div"); el.id = "kbsync"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+    const n = queue.length + pendingFiles.length, off = !navigator.onLine;
+    const txt = off ? (n ? `Offline · ${n} change${n === 1 ? "" : "s"} saved on this phone` : "Offline · everything still works") : n ? `Syncing ${n} change${n === 1 ? "" : "s"}…` : "";
+    if (txt) { if (!pillShownAt) pillShownAt = Date.now(); el.innerHTML = `<i></i>${esc(txt)}`; }
+    // only show "syncing" if it lasts a few seconds, so normal saves don't flash the pill
+    el.classList.toggle("on", !!txt && (off || Date.now() - pillShownAt > 4000));
+    el.classList.toggle("off", off);
+    if (!txt) pillShownAt = 0;
+  }
+  setInterval(paintPill, 1500); addEventListener("online", paintPill); addEventListener("offline", paintPill);
+
+  /* ---------------- Haptics: iPhone Safari has no navigator.vibrate, but toggling a hidden switch gives a tap (iOS 18+) ---------------- */
+  if (!("vibrate" in navigator)) {
+    let lab = null, lastTap = 0;
+    const tap = () => {
+      if (!lab) { if (!document.body) return; lab = document.createElement("label"); lab.setAttribute("aria-hidden", "true"); lab.style.display = "none"; const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); lab.appendChild(i); document.body.appendChild(lab); }
+      const t = Date.now(); if (t - lastTap < 50) return; lastTap = t; try { lab.click(); } catch (e) {}
+    };
+    try {
+      Object.defineProperty(navigator, "vibrate", { configurable: true, value: p => { const a = Array.isArray(p) ? p : [p]; for (let k = 0, at = 0; k < a.length; k += 2) { setTimeout(tap, at); at += (+a[k] || 0) + (+a[k + 1] || 0) + 40; } return true; } });
+    } catch (e) {}
+  }
+
+  /* ---------------- Swing tempo playlists ---------------- */
+  const tempoCache = {};
+  async function paintTempo(box) {
+    const bpm = +box.dataset.bpm || 128; if (box.dataset.done === String(bpm) + (sp.tok ? "c" : "")) return; box.dataset.done = String(bpm) + (sp.tok ? "c" : "");
+    if (!document.getElementById("kbpickcss")) { const st = document.createElement("style"); st.id = "kbpickcss"; st.textContent = pickCss; document.head.appendChild(st); }
+    if (!sp.tok) { box.innerHTML = `<button class="btn g sm" data-a="spconnect" type="button" style="width:100%">Connect Spotify to find ${bpm} BPM playlists</button>`; return; }
+    box.innerHTML = `<span class="mute sm">Finding ${bpm} BPM playlists…</span>`;
+    const row = (p, own) => `<button type="button" data-a="kbtpick" data-u="https://open.spotify.com/playlist/${esc(p.id)}" data-n="${esc(p.name)}" class="${own ? "on" : ""}">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : `<span class="ph"></span>`}<b>${esc(p.name)}</b></button>`;
+    try {
+      let mine = []; try { mine = (await myPlaylists()).filter(p => /bpm|tempo|swing|kettlebell/i.test(p.name)); } catch (e) {}
+      const key = String(bpm);
+      if (!tempoCache[key]) {
+        const j = await spApi("GET", `/search?type=playlist&limit=12&q=${encodeURIComponent(bpm + " bpm workout")}`);
+        tempoCache[key] = ((j && j.playlists && j.playlists.items) || []).filter(Boolean).map(p => ({ id: p.id, name: p.name || "", img: p.images && p.images.length ? (p.images[p.images.length - 1] || p.images[0]).url : "" }));
+      }
+      if (box.dataset.bpm !== key) return;
+      box.innerHTML = (mine.length ? `<small class="mute">Your tempo playlists</small><div class="kbpl" style="margin:6px 0 12px">${mine.map(p => row(p, true)).join("")}</div>` : "") +
+        `<small class="mute">Around ${bpm} BPM on Spotify. Tap one to play it and make it your workout playlist.</small><div class="kbpl" style="margin-top:6px">${tempoCache[key].map(p => row(p)).join("") || `<span class="mute">Nothing found. Try a different tempo.</span>`}</div>`;
+    } catch (e) { box.innerHTML = `<span class="mute">Couldn't search Spotify${e.code === "approval_required" ? ". Reconnect Spotify." : ""}</span>`; box.dataset.done = ""; }
+  }
+  new MutationObserver(() => { const b = document.getElementById("kbtempo"); if (b) paintTempo(b); }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("click", async ev => {
+    const b = ev.target.closest && ev.target.closest('[data-a="kbtpick"]'); if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    LS.set("kb-pl", { url: b.dataset.u, name: b.dataset.n });
+    b.closest(".kbpl")?.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    try { await spCmd.play(b.dataset.u); toast(`Playing ${b.dataset.n}. It's now your default workout playlist.`); setTimeout(pollAll, 1500); }
+    catch (e) { toast(e.noDevice ? "Saved as your workout playlist. Open Spotify on your phone to play it." : "Saved as your workout playlist"); }
+  }, true);
 
   /* ---------------- Keep the screen awake during workouts ---------------- */
   let lock = null;

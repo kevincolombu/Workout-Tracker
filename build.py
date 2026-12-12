@@ -88,6 +88,27 @@ _mir = '<path d="${dd}"/><path d="${dd}" transform="matrix(-1 0 0 1 200 0)"/>'
 assert s.count(_mir) == 2
 s = s.replace(_mir, '<path d="${dd}"/>')
 
+# ---- Training, insights and polish extras (src/extras.js holds the new code) ----
+NAV_INS = '<a href="#insights" data-v="insights" aria-label="Insights" title="Insights"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17.5l5-5.5 4 3.5 7.5-8.5"/><path d="M15.5 7h4.5v4.5"/></svg></a>'
+PATCHES += [
+    ('const heavier=(id,load)=>{const hs=exHist(id).slice(0,4);if(hs.length<4)return null;if(!hs.every(x=>x.full&&x.unit==="reps"&&x.min>=12&&x.load>=num(load)))return null;const nx=KBW.find(w=>w>num(load));return nx?{to:nx,from:num(load)}:null};',
+     'const heavier=(id,load)=>{const e=exFor(id);return prog(id,load,e.amount,e.unit)};'),
+    ('${hv?`<div class="hvy">Ready to go heavier: you\'ve hit 12+ reps on every round 4 times. Try <b>${hv.to} kg</b>.</div>`:""}',
+     '${hv?`<div class="hvy">${esc(hv.why)}. Try ${hv.to?`<b>${hv.to} kg</b>`:""}${hv.to&&hv.reps?" or ":""}${hv.reps?`<b>${hv.reps} ${esc(unitL(hv.unit))}</b>`:""}.</div>`:""}'),
+    ('+(hv?`<button class="hvyb" data-a="useh" data-k="${a.cur}" data-w="${hv.to}">↑ Ready to go heavier · use ${hv.to} kg</button>`:"")',
+     '+nudgeHTML(ci,a.cur)'),
+    ('${(()=>{const hv=heavier(i.ex,i.load);return hv?`<button class="hvyb" data-a="useh" data-k="${k}" data-w="${hv.to}">↑ Ready to go heavier · use ${hv.to} kg</button>`:""})()}',
+     '${nudgeHTML(i,k)}'),
+    ('["train","routines","library","history"].includes(h)', '["train","routines","library","history","insights"].includes(h)'),
+    ('{train:vTrain,routines:vRoutines,library:vLibrary,history:vHistory}[S.v]', '{train:vTrain,routines:vRoutines,library:vLibrary,history:vHistory,insights:vInsights}[S.v]'),
+    ('{routines:"Routines",library:"Library",history:"History"}[S.v]', '{routines:"Routines",library:"Library",history:"History",insights:"Insights"}[S.v]'),
+    ('const beep=n=>{const c=audio();', 'const beep=n=>{cue(n);const c=audio();'),
+    # no AI scale reading on the web: the photo is kept and the weight is typed in
+    ('else toast("Couldn\'t read the number. Type it in.")', 'else{toast("Photo saved. Type the weight in.");setTimeout(()=>document.querySelector(`[data-wk="${w}"]`)?.focus(),300)}'),
+    ('</svg></a></nav>', '</svg></a>' + NAV_INS + '</nav>'),
+    ('\n// ---------- data\nroute();', '\n' + open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "extras.js"), encoding="utf-8").read() + '\n// ---------- data\nroute();'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
