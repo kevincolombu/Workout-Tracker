@@ -315,32 +315,43 @@
   domReady().then(miniCssOn);
 
   // ---- Self-contained exercise library cards (tap to expand) ----
-  const xcCss = `.xc{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;overflow:hidden;transition:box-shadow .35s ease,border-color .35s ease,transform .35s cubic-bezier(.2,.9,.3,1)}
-.xc.open{border-color:rgba(216,48,54,.45);box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 1px rgba(216,48,54,.15) inset;transform:translateY(-2px)}
-.xh{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:12px 14px;color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.xh:active{opacity:.85}
-.xh .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.xh .t strong{font-weight:500;font-size:16px;line-height:1.2}
-.xm{font-size:13px;color:var(--mute)}
-.xmi{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);min-width:0}
-.xmi>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px}
-.xch{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink);transition:transform .35s cubic-bezier(.2,.9,.3,1),background .35s}
-.xch svg{width:14px;height:14px}
-.xc.open .xch{transform:rotate(180deg);background:var(--act);color:#fff}
-.xb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.9,.3,1)}
+  const xcCss = `.xc{--kt:color-mix(in srgb,var(--kc) 13%,#151213);--kt2:color-mix(in srgb,var(--kc) 22%,#151213);--ka:color-mix(in srgb,var(--kc) 55%,#fff);--kb:color-mix(in srgb,var(--kc) 55%,#b3141f);background:var(--kt);border:1px solid color-mix(in srgb,var(--kc) 18%,transparent);border-radius:18px;overflow:hidden;margin-bottom:8px;transition:background .35s ease,transform .25s cubic-bezier(.2,.9,.3,1)}
+.xc.open{background:var(--kt2)}
+.xc:has(.xh:active){transform:scale(.985)}
+.xh{display:flex;gap:12px;align-items:center;padding:10px 10px 10px 10px;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.xt{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--kc) 26%,#151213)}
+.xt svg{max-width:28px;max-height:30px}
+.xh .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.xh .t strong{font-weight:600;font-size:15px;line-height:1.2;color:var(--ka);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xh .flag{align-self:flex-start}
+.xm{font-size:12.5px;color:color-mix(in srgb,var(--ka) 55%,var(--mute))}
+.xp{flex:none;width:34px;height:34px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--kb);color:#fff;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.xp:active{transform:scale(.88)}
+.xp svg{grid-area:1/1;transition:opacity .2s ease,transform .3s cubic-bezier(.3,1.6,.5,1)}
+.xp .i2,.xc.open .xp .i1{opacity:0;transform:scale(.4) rotate(-90deg)}
+.xc.open .xp .i2{opacity:1;transform:none}
+.xb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s cubic-bezier(.2,.9,.3,1)}
 .xc.open .xb{grid-template-rows:1fr}
-.xbi{overflow:hidden;min-height:0;padding:0 14px}
-.xc.open .xbi{padding-bottom:14px}
-.xbi>*{opacity:0;transform:translateY(-6px);transition:opacity .25s ease,transform .3s ease}
-.xc.open .xbi>*{opacity:1;transform:none;transition:opacity .35s ease .08s,transform .4s cubic-bezier(.2,.9,.3,1) .08s}
-.xc.open .xbi>*:nth-child(2){transition-delay:.12s}.xc.open .xbi>*:nth-child(3){transition-delay:.16s}.xc.open .xbi>*:nth-child(4){transition-delay:.2s}
-.xbi>:first-child{border-top:1px solid var(--line);padding-top:12px}
-.xn h4{margin:12px 0 4px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.xbi{overflow:hidden;min-height:0;padding:0 12px}
+.xc.open .xbi{padding-bottom:12px}
+.xbi>*{opacity:0;transform:translateY(-8px);transition:opacity .18s ease,transform .25s ease}
+.xc.open .xbi>*{opacity:1;transform:none;transition:opacity .35s ease .12s,transform .45s cubic-bezier(.2,.9,.3,1) .12s}
+.xc.open .xbi>*:nth-child(2){transition-delay:.18s}.xc.open .xbi>*:nth-child(3){transition-delay:.22s}.xc.open .xbi>*:nth-child(n+4){transition-delay:.26s}
+.xs{display:flex;align-items:flex-end;gap:22px;padding:6px 2px 10px}
+.xv{display:flex;align-items:baseline;gap:5px;color:var(--ka)}
+.xv .dot{font-size:34px}
+.xv small{font-size:12px;color:color-mix(in srgb,var(--ka) 60%,var(--mute))}
+.xs .xmi{margin-left:auto;display:flex;gap:2px}
+.xin{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--kc) 30%,#151213);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.xin span{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ka)}
+.xin b{font-size:20px;color:var(--ka)}
+.xbi .mus{padding:2px 2px 4px}
+.xn h4{margin:12px 0 4px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--ka) 70%,var(--mute))}
 .xn p,.xn li{font-size:14px;line-height:1.45;margin:0}
 .xn ul{margin:0;padding-left:18px}.xn li+li{margin-top:3px}
 .xa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.xa .btn{width:100%;justify-content:center}
-.xc.noanim,.xc.noanim .xb,.xc.noanim .xbi>*,.xc.noanim .xch{transition:none!important}
-@media (prefers-reduced-motion:reduce){.xb,.xbi>*,.xc,.xch{transition:none!important}}`;
+.xc.noanim,.xc.noanim .xb,.xc.noanim .xbi>*,.xc.noanim .xp svg{transition:none!important}
+@media (prefers-reduced-motion:reduce){.xb,.xbi>*,.xc,.xp svg{transition:none!important}}`;
   const xcOpen = new Set();
   function xcCssOn() { if (!document.getElementById("kbxccss")) { const st = document.createElement("style"); st.id = "kbxccss"; st.textContent = xcCss; document.head.appendChild(st); } }
   domReady().then(() => {
@@ -360,10 +371,12 @@
     ev.preventDefault(); ev.stopPropagation();
     const c = h.closest(".xc"); if (!c) return;
     const id = c.dataset.xc, open = !c.classList.contains("open");
-    c.classList.remove("noanim"); c.classList.toggle("open", open); h.setAttribute("aria-expanded", String(open));
+    c.classList.remove("noanim"); c.classList.toggle("open", open); c.querySelector(".xh")?.setAttribute("aria-expanded", String(open));
+    c.querySelector(".xp")?.setAttribute("aria-label", open ? "Close" : "Open");
     open ? xcOpen.add(id) : xcOpen.delete(id);
     if (open) setTimeout(() => { const r = c.getBoundingClientRect(); if (r.bottom > innerHeight - 90) c.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 420);
   }, true);
+  document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches?.(".xh")) { ev.preventDefault(); ev.target.click(); } });
   async function loadDevices() {
     const box = document.getElementById("kbdev"); if (!box) return;
     try {
