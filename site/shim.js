@@ -68,9 +68,16 @@
     };
     paint();
   }
-  async function afterLogin() {
-    const { data, error } = await sb.rpc("claim_app");
-    if (error) { showGate("Couldn't check access: " + error.message); return; }
+  let serverDown = false;
+  async function afterLogin(trusted) {
+    // A stored session can open the app from this phone's copy when the server is down or slow.
+    const r = await Promise.race([sb.rpc("claim_app"), new Promise(res => setTimeout(() => res({ error: { message: "timed out" }, slow: true }), 7000))]).catch(e => ({ error: e }));
+    const { data, error } = r;
+    if (error) {
+      if (trusted) { serverDown = true; const g = document.getElementById("kbgate"); if (g) g.remove(); ready(); return; }
+      showGate("Couldn't reach the server: " + (error.message || error)); return;
+    }
+    serverDown = false;
     if (!data) { await sb.auth.signOut(); showGate("This tracker already belongs to another account."); return; }
     const g = document.getElementById("kbgate"); if (g) g.remove();
     ready();
@@ -80,7 +87,7 @@
     if (data.session) {
       // Offline: trust the stored session so the app still opens in the gym.
       if (!navigator.onLine) { ready(); return; }
-      await afterLogin();
+      await afterLogin(true);
     } else showGate();
   })();
   window.KB_SIGNOUT = async () => { await sb.auth.signOut(); LS.del("kb-cache"); LS.del("kb-queue"); location.reload(); };
@@ -111,6 +118,7 @@
   }
   addEventListener("online", () => { flush(); refetchAll(); });
   setInterval(flush, 15000);
+  setInterval(() => { if (serverDown && navigator.onLine) refetchAll(); }, 30000);
 
   async function fetchColl(c) {
     const out = {}; let from = 0;
@@ -122,7 +130,7 @@
     }
     // keep local edits that haven't reached the server yet
     queue.forEach(q => { if (q.c !== c) return; if (q.op === "set") out[q.id] = q.data; else delete out[q.id]; });
-    cache[c] = out; saveCache(); notify(c);
+    cache[c] = out; saveCache(); notify(c); serverDown = false;
   }
   function refetchAll() { Object.keys(listeners).forEach(c => fetchColl(c).catch(() => {})); }
   let channel = null;
@@ -582,8 +590,9 @@
   function paintPill() {
     let el = document.getElementById("kbsync");
     if (!el) { if (!document.body) return; const st = document.createElement("style"); st.textContent = pillCss; document.head.appendChild(st); el = document.createElement("div"); el.id = "kbsync"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-    const n = queue.length + pendingFiles.length, off = !navigator.onLine;
-    const txt = off ? (n ? `Offline · ${n} change${n === 1 ? "" : "s"} saved on this phone` : "Offline · everything still works") : n ? `Syncing ${n} change${n === 1 ? "" : "s"}…` : "";
+    const n = queue.length + pendingFiles.length; let off = !navigator.onLine;
+    let txt = off ? (n ? `Offline · ${n} change${n === 1 ? "" : "s"} saved on this phone` : "Offline · everything still works") : n ? `Syncing ${n} change${n === 1 ? "" : "s"}…` : "";
+    if (!off && serverDown) { off = true; txt = "Can't reach the server · saving on this phone"; }
     if (txt) { if (!pillShownAt) pillShownAt = Date.now(); el.innerHTML = `<i></i>${esc(txt)}`; }
     // only show "syncing" if it lasts a few seconds, so normal saves don't flash the pill
     el.classList.toggle("on", !!txt && (off || Date.now() - pillShownAt > 4000));
