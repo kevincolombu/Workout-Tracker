@@ -103,8 +103,9 @@ PATCHES += [
     ('{train:vTrain,routines:vRoutines,library:vLibrary,history:vHistory}[S.v]', '{train:vTrain,routines:vRoutines,library:vLibrary,history:vHistory,insights:vInsights}[S.v]'),
     ('{routines:"Routines",library:"Library",history:"History"}[S.v]', '{routines:"Routines",library:"Library",history:"History",insights:"Insights"}[S.v]'),
     ('const beep=n=>{const c=audio();', 'const beep=n=>{cue(n);const c=audio();'),
-    # no AI scale reading on the web: the photo is kept and the weight is typed in
-    ('else toast("Couldn\'t read the number. Type it in.")', 'else{toast("Photo saved. Type the weight in.");setTimeout(()=>document.querySelector(`[data-wk="${w}"]`)?.focus(),300)}'),
+    # scale photos are read by api/scale (window.kbScale in shim.js); if that fails the weight is typed in
+    ('const readScale=async b=>{try{', 'const readScale=async b=>{if(window.kbScale)return window.kbScale(b);try{'),
+    ('else toast("Couldn\'t read the number. Type it in.")', 'else{toast("Couldn\'t read the scale. Photo saved, type the weight in.");setTimeout(()=>document.querySelector(`[data-wk="${w}"]`)?.focus(),300)}'),
     ('</svg></a></nav>', '</svg></a>' + NAV_INS + '</nav>'),
     ('\n// ---------- data\nroute();', '\n' + open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "extras.js"), encoding="utf-8").read() + '\n// ---------- data\nroute();'),
 ]

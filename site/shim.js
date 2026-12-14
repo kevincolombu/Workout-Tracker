@@ -649,6 +649,19 @@
   document.addEventListener("click", wake, true);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
 
+  /* ---------------- Reading the weight from a scale photo (api/scale on Vercel) ---------------- */
+  window.kbScale = async blob => {
+    try {
+      if (!navigator.onLine) return null;
+      const { data } = await sb.auth.getSession(); const tok = data.session?.access_token; if (!tok) return null;
+      const image = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 45000);
+      const r = await fetch("/api/scale", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ image }), signal: ctl.signal }).finally(() => clearTimeout(t));
+      if (!r.ok) return null;
+      const j = await r.json(); return j.kg || null;
+    } catch (e) { return null; }
+  };
+
   /* ---------------- The window.claude interface the page expects ---------------- */
   window.claude = {
     async use(name) {
