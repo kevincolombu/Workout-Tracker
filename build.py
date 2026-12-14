@@ -109,6 +109,18 @@ PATCHES += [
     ('\n// ---------- data\nroute();', '\n' + open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "extras.js"), encoding="utf-8").read() + '\n// ---------- data\nroute();'),
 ]
 
+# ---- Lock in mode + editing finished sessions (src/lockin.js) ----
+LOCKB = '<button class="btn sm lockb" data-a="lockin" aria-label="Lock in mode"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Lock in</button>'
+PATCHES += [
+    ('<button class="btn sm fin ${state==="done"?"p":""}" data-a="finish">Finish</button>',
+     '<span style="display:flex;gap:8px">' + LOCKB + '<button class="btn sm fin ${state==="done"?"p":""}" data-a="finish">Finish</button></span>'),
+    ('s.k==="spl"?splForm(s):confirmForm(s)', 's.k==="spl"?splForm(s):s.k==="hedit"?heditForm(s):confirmForm(s)'),
+    ('  after();\n};', '  after();lockDraw();\n};'),
+    ('<button class="btn d sm" data-a="hdel" data-id="${esc(id)}">Delete session</button>',
+     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="hedit" data-id="${esc(id)}">Edit stats</button><button class="btn d sm" data-a="hdel" data-id="${esc(id)}">Delete session</button></div>'),
+    ('// ---------- data\nroute();', open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "lockin.js"), encoding="utf-8").read() + '\n// ---------- data\nroute();'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
