@@ -1,6 +1,7 @@
 // Reads the body weight from a photo of a scale (digital display, beam/balance, or dial).
 // POST { image: "data:image/jpeg;base64,..." } with the Supabase session as a Bearer token.
 // The model is called through Vercel AI Gateway, authenticated with the deployment's OIDC token.
+// Off by default: the app reads displays on the phone (src/weighin.js). Set aiScale: true in config.js to use this as a fallback.
 
 const SB_URL = "https://gjcprtcstuewzwjujttu.supabase.co";
 const SB_KEY = "sb_publishable__xZ0-Sgzic8V7yuKSFJy9Q_0LHqE2k0";
@@ -62,12 +63,6 @@ async function body(req) {
 
 module.exports = async (req, res) => {
   const oidc = req.headers["x-vercel-oidc-token"] || process.env.VERCEL_OIDC_TOKEN;
-
-  // Preview-only self test: decrypts sample photos bundled with a test branch and reads them.
-  if (req.method === "GET" && req.query?.selftest && process.env.VERCEL_ENV === "preview") {
-    try { return res.status(200).json(await require("./_selftest.js")(req.query, (img, m) => readScale(img, oidc, m))); }
-    catch (e) { return res.status(500).json({ error: String(e.message || e) }); }
-  }
 
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");

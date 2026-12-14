@@ -649,7 +649,7 @@
   document.addEventListener("click", wake, true);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
 
-  /* ---------------- Reading the weight from a scale photo (api/scale on Vercel) ---------------- */
+  /* ---------------- AI fallback for scale photos (api/scale; only used when KB_CONFIG.aiScale is true) ---------------- */
   window.kbScale = async blob => {
     try {
       if (!navigator.onLine) return null;

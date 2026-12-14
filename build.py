@@ -104,7 +104,9 @@ PATCHES += [
     ('{routines:"Routines",library:"Library",history:"History"}[S.v]', '{routines:"Routines",library:"Library",history:"History",insights:"Insights"}[S.v]'),
     ('const beep=n=>{const c=audio();', 'const beep=n=>{cue(n);const c=audio();'),
     # scale photos are read by api/scale (window.kbScale in shim.js); if that fails the weight is typed in
-    ('const readScale=async b=>{try{', 'const readScale=async b=>{if(window.kbScale)return window.kbScale(b);try{'),
+    ('const readScale=async b=>{try{', 'const readScale=async(b,f)=>{const dr=await window.kbReadDigits?.(f||b).catch(()=>null);if(dr&&dr.conf>=0.1)return dr.kg;if(window.KB_CONFIG?.aiScale&&window.kbScale)return window.kbScale(b);try{'),
+    ('const kg=await readScale(b);', 'const kg=await readScale(b,f);'),
+    ('<button data-a="wst" data-w="${w}" data-d="0.1" aria-label="More">+</button></div></div></div></div>`};', '<button data-a="wst" data-w="${w}" data-d="0.1" aria-label="More">+</button></div>${beamUI(w,x)}</div></div></div>`};'),
     ('else toast("Couldn\'t read the number. Type it in.")', 'else{toast("Couldn\'t read the scale. Photo saved, type the weight in.");setTimeout(()=>document.querySelector(`[data-wk="${w}"]`)?.focus(),300)}'),
     ('</svg></a></nav>', '</svg></a>' + NAV_INS + '</nav>'),
     ('\n// ---------- data\nroute();', '\n' + open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "extras.js"), encoding="utf-8").read() + '\n// ---------- data\nroute();'),
@@ -119,7 +121,7 @@ PATCHES += [
     ('  after();\n};', '  after();lockDraw();\n};'),
     ('<button class="btn d sm" data-a="hdel" data-id="${esc(id)}">Delete session</button>',
      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="hedit" data-id="${esc(id)}">Edit stats</button><button class="btn d sm" data-a="hdel" data-id="${esc(id)}">Delete session</button></div>'),
-    ('// ---------- data\nroute();', open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "lockin.js"), encoding="utf-8").read() + '\n// ---------- data\nroute();'),
+    ('// ---------- data\nroute();', open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "lockin.js"), encoding="utf-8").read() + '\n' + open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "weighin.js"), encoding="utf-8").read() + '\n// ---------- data\nroute();'),
 ]
 
 for old, new in PATCHES:
