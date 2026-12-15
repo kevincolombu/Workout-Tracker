@@ -8,24 +8,37 @@ const lkSave=()=>{try{localStorage.setItem("kb-lock",S.lock?"1":"")}catch(e){}};
 const lkState=a=>{const tot=a.items.length*a.rounds,dn=a.items.reduce((t,i)=>t+Object.keys(i.done).length,0);
   if(dn>=tot&&tot>0)return "done";const p=preStep(a,dn);if(p)return "pre:"+p;
   return !a.run?(a.acc?"paused":"ready"):a.curSince?"set":"rest"};
-const lkRest=ms=>{const s=ms/1000,f=Math.min(1,s/30),R=46,L=2*Math.PI*R;
-  return `<svg class="lkring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="lkr0"/><circle cx="50" cy="50" r="${R}" class="lkr1" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-f)}" transform="rotate(-90 50 50)"/><circle cx="50" cy="4" r="2.6" class="lkm ${s>=30?"on":""}"/><circle cx="50" cy="96" r="2.6" class="lkm ${s>=15?"on":""}"/></svg>`};
+// Sequence of sets in order (round by round), so the view can show the previous and next set around the current one.
+const lkSeq=a=>{const q=[];for(let r=1;r<=a.rounds;r++)a.items.forEach((_,k)=>q.push([r,k]));return q};
+const lkAround=a=>{const q=lkSeq(a),cr=curRound(a),pos=q.findIndex(([r,k])=>r===cr&&k===a.cur);
+  let prev=null;for(let j=pos-1;j>=0;j--){const[r,k]=q[j];if(a.items[k].done[r]){prev={r,k,d:a.items[k].done[r]};break}}
+  let next=null;for(let j=pos+1;j<q.length;j++){const[r,k]=q[j];if(!a.items[k].done[r]){next={r,k};break}}
+  return{pos,prev,next}};
+const LKR=44,LKL=2*Math.PI*LKR;
+const lkRing=(st,ms)=>{const f=st==="rest"?Math.min(1,ms/30000):st==="set"?1:0;
+  return `<svg class="lkring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${LKR}" class="lkr0"/><circle cx="50" cy="50" r="${LKR}" class="lkr1" stroke-dasharray="${LKL}" stroke-dashoffset="${LKL*(1-f)}" transform="rotate(-90 50 50)"/>${st==="rest"?`<circle cx="50" cy="6" r="2.4" class="lkm ${ms>=30000?"on":""}"/><circle cx="50" cy="94" r="2.4" class="lkm ${ms>=15000?"on":""}"/>`:""}</svg>`};
+const lkLine=(i,ce)=>`${esc(loadTxt(i.load,i.n,ce.equip))} × ${esc(i.amount)} ${esc(unitL(i.unit))}${i.perSide?" each side":""}${i.sets>1?" × "+i.sets:""}`;
+let LKK=null,LKP=-1;
 const lkMain=a=>{const st=lkState(a),cr=curRound(a),ci=a.items[a.cur],ce=ci?exOf(ci.ex):{};
   const top=`<div class="lkt"><button class="lkx" data-a="lunlock" aria-label="Leave lock in mode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="lkr">${st==="done"?"All rounds done":"Round "+cr+" of "+a.rounds}</span><span class="lke"><b id="lke" class="dot">${fmtEl(clk(a))}</b></span></div>`;
-  if(st==="done")return top+`<div class="lkz lkdone"><div class="lkl">Session complete</div><h1 class="lkn">All <em>done</em></h1><p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(clk(a))}</p><button class="btn p big" data-a="lfinish">Finish and save</button></div>`;
+  const back=(LKH.length?`<button class="btn g" data-a="lback">↶ Back</button>`:"");
+  if(st==="done")return top+`<div class="lkz lkdone"><div class="lkst">Done</div><h1 class="lkn">All <em>done</em></h1><p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(clk(a))}</p><button class="btn p big" data-a="lfinish">Finish and save</button>${back?`<div class="lkb">${back}</div>`:""}</div>`;
   if(st.startsWith("pre:")){const k=st.slice(4),P=a.pre;
-    if(k==="wpre")return top+`<div class="lkz"><div class="lkl">Before you start</div><h1 class="lkn">Weigh-in</h1><p class="mute">Weigh in on the normal screen first, or skip it.</p><div class="lkbr"><button class="btn p" data-a="lunlock">Weigh in</button><button class="btn" data-a="stepskip" data-p="wpre">Skip</button></div></div>`;
+    if(k==="wpre")return top+`<div class="lkz"><div class="lkl">Before you start</div><h1 class="lkn">Weigh-in</h1><p class="mute">Weigh in on the normal screen first, or skip it.</p><div class="lkbr"><button class="btn p" data-a="lunlock">Weigh in</button><button class="btn" data-a="lstep" data-p="wpre">Skip</button></div></div>`;
     const nm=k==="stretch"?"Stretching":"Warm-up",sub=k==="stretch"?P.stretch.min+" min full-body mobility":`Treadmill ${P.warm.speed} km/h · ${P.warm.incline}% incline · optional`;
-    return top+`<button class="lkz lktap" data-a="ltap"><div class="lkl">Before you start</div><h1 class="lkn">${nm}</h1><p class="lkd">${esc(sub)}</p><span class="lkh">Tap when done</span></button><div class="lkb"><button class="btn g" data-a="stepskip" data-p="${k}">Skip ${k==="stretch"?"stretch":"warm-up"}</button></div>`}
+    return top+`<button class="lkz lktap" data-a="ltap"><div class="lkl">Before you start</div><h1 class="lkn">${nm}</h1><p class="lkd">${esc(sub)}</p><span class="lkh">Tap when done</span></button><div class="lkb">${back}<button class="btn g" data-a="lstep" data-p="${k}">Skip ${k==="stretch"?"stretch":"warm-up"}</button></div>`}
   if(!ci)return top;
-  const rest=st==="rest",tm=rest?restT(a):setT(a),hv=heavier(ci.ex,ci.load);
-  const lbl=st==="set"?"Now · set in progress":rest?"Up next":st==="paused"?"Paused":"First up";
+  const rest=st==="rest",tm=rest?restT(a):setT(a),{pos,prev,next}=lkAround(a),key=cr+":"+a.cur,adv=LKK!==null&&LKK!==key&&!RM?(pos<LKP?"rev":"adv"):"";LKK=key;LKP=pos;
+  const big=st==="set"?"In set":rest?"Resting":st==="paused"?"Paused":"Ready";
   const hint=st==="set"?"Tap to finish the set":rest?"Tap to start the set":st==="paused"?"Tap to resume":"Tap to start";
-  return top+`<button class="lkz lktap ${st}" data-a="ltap" aria-label="${hint}"><div class="lkl">${lbl}</div><h1 class="lkn">${esc(ci.name)}</h1>
-  <p class="lkd">${esc(loadTxt(ci.load,ci.n,ce.equip))} × ${esc(ci.amount)} ${esc(unitL(ci.unit))}${ci.perSide?" each side":""}${ci.sets>1?" × "+ci.sets:""}</p>
-  <div class="lkc">${rest?lkRest(tm):""}<b id="lkt" class="dot">${fmtEl(tm)}</b><small id="lks">${rest?(tm>=30000?"Go when ready":tm>=15000?"15 s up":"Resting"):st==="set"?"This set":""}</small></div>
+  const pi=prev&&a.items[prev.k],ni=next&&a.items[next.k];
+  return top+`<button class="lkz lktap ${st} ${adv}" data-a="ltap" aria-label="${hint}">
+  <div class="lkst">${big}</div>
+  <div class="lkprev lks1">${pi?`<span class="lkck">${ICO.chk}</span><span><b>${esc(pi.name)}</b><small>${esc(prev.d.load?prev.d.load+" kg × ":"")}${esc(prev.d.amount)}${prev.r!==cr?" · round "+prev.r:""}</small></span>`:`<span class="lkfirst">First set</span>`}</div>
+  <div class="lkc"><div class="lkcb">${lkRing(st,tm)}</div><div class="lkci lks1"><h1 class="lkn">${esc(ci.name)}</h1><p class="lkd">${lkLine(ci,ce)}</p><b id="lkt" class="dot">${fmtEl(tm)}</b><small id="lks">${rest?(tm>=30000?"Go when ready":tm>=15000?"15 s up":""):""}</small></div></div>
+  <div class="lknext lks1">${ni?`<small>Next${next.r!==cr?" · round "+next.r:""}</small><b>${esc(ni.name)}</b><span>${lkLine(ni,exOf(ni.ex))}</span>`:`<small>Last set</small>`}</div>
   <span class="lkh">${hint}</span></button>
-  <div class="lkb">${a.run?`<button class="btn g" data-a="spause">Pause</button>`:""}<button class="btn g" data-a="sskip">Skip</button>${hv?`<span class="lkhv">↑ Ready for ${hv.to?hv.to+" kg":"more"}</span>`:""}<span class="lksw">Swipe for list ›</span></div>`};
+  <div class="lkb">${back}${a.run?`<button class="btn g" data-a="lpause">Pause</button>`:`<button class="btn g" data-a="ltap">Resume</button>`}<button class="btn g" data-a="lskip">Skip</button><span class="lksw">Swipe for list ›</span></div>`};
 const lkList=a=>{const cr=curRound(a),st=lkState(a);
   return `<div class="lkt"><span class="lkr">Exercises</span><span class="lke mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} / ${a.items.length*a.rounds} sets</span></div><div class="lkls">${a.items.map((i,k)=>{const n=Object.keys(i.done).length,all=n>=a.rounds,cur=k===a.cur&&st!=="done",doneR=!!i.done[cr];
     return `<button class="lki ${all?"fin":""} ${cur?"cur":""}" data-a="lpick" data-k="${k}"><span class="ckc ${all||doneR?"on":""}">${all||doneR?ICO.chk:""}</span><span class="t"><b>${esc(i.name)}</b><small>${esc(loadTxt(i.load,i.n,exOf(i.ex).equip))} × ${esc(i.amount)}${cur?" · now":all?" · done":doneR?" · done this round":" · to do"}</small></span><span class="rd">${Array.from({length:a.rounds},(_,r)=>`<i class="${i.done[r+1]?"on":""}"></i>`).join("")}</span></button>`}).join("")}</div><p class="sm mute" style="text-align:center;margin:14px 0 0">Tap an exercise to do it now · swipe right to go back</p>`};
@@ -34,18 +47,23 @@ const lockDraw=()=>{const on=!!(S.lock&&S.act&&S.v==="train"&&!S.sheet);document
   if(!LK){LK=document.createElement("div");LK.id="lock";LK.setAttribute("role","dialog");LK.setAttribute("aria-label","Lock in mode");LK.innerHTML=`<div class="lkp" id="lkp"><section class="lkpg" id="lk0"></section><section class="lkpg" id="lk1"></section></div><div class="lkdt"><i class="on"></i><i></i></div>`;document.body.appendChild(LK);
     const p=LK.querySelector(".lkp");p.addEventListener("scroll",()=>{const j=Math.round(p.scrollLeft/(p.clientWidth||1));LK.querySelectorAll(".lkdt i").forEach((d,k)=>d.classList.toggle("on",k===j))},{passive:true})}
   if(LK.hidden){LK.hidden=false;LK.querySelector(".lkp").scrollLeft=0}
-  const a=normAct(S.act);LK.querySelector("#lk0").innerHTML=lkMain(a);LK.querySelector("#lk1").innerHTML=lkList(a)};
+  const a=normAct(S.act),st=lkState(a);LK.classList.toggle("rest",st==="rest");LK.classList.toggle("set",st==="set");LK.querySelector("#lk0").innerHTML=lkMain(a);LK.querySelector("#lk1").innerHTML=lkList(a)};
 setInterval(()=>{if(!LK||LK.hidden||!S.act)return;const a=S.act,e=document.getElementById("lke");if(e)e.textContent=fmtEl(clk(a));
   const t=document.getElementById("lkt");if(!t)return;const rest=a.run&&!a.curSince&&a.restSince,ms=rest?restT(a):setT(a);t.textContent=fmtEl(ms);
-  if(rest){const r=LK.querySelector(".lkring");if(r)r.outerHTML=lkRest(ms);const s=document.getElementById("lks");if(s)s.textContent=ms>=30000?"Go when ready":ms>=15000?"15 s up":"Resting";LK.querySelector(".lktap")?.classList.toggle("r15",ms>=15000);LK.querySelector(".lktap")?.classList.toggle("r30",ms>=30000)}},250);
+  if(rest){const r=LK.querySelector(".lkring .lkr1");if(r)r.setAttribute("stroke-dashoffset",LKL*(1-Math.min(1,ms/30000)));LK.querySelectorAll(".lkm").forEach((m,j)=>m.classList.toggle("on",ms>=(j?15000:30000)));const s=document.getElementById("lks");if(s)s.textContent=ms>=30000?"Go when ready":ms>=15000?"15 s up":"";const z=LK.querySelector(".lktap");z?.classList.toggle("r15",ms>=15000);z?.classList.toggle("r30",ms>=30000)}},250);
+const LKH=[];const lkPush=()=>{LKH.push(JSON.stringify(S.act));if(LKH.length>40)LKH.shift()};
 Object.assign(acts,{
   lockin:()=>{S.lock=true;lkSave();S.hold=null;S.exp=null;draw()},
   lunlock:()=>{S.lock=false;lkSave();draw()},
-  ltap:()=>{const now=Date.now();if(now-LKT<600)return;LKT=now;const a=normAct(S.act),st=lkState(a);
+  ltap:()=>{const now=Date.now();if(now-LKT<600)return;LKT=now;const a=normAct(S.act),st=lkState(a);lkPush();
     if(st.startsWith("pre:")){acts.pretick({p:st.slice(4)});return}
     if(st==="ready"||st==="paused")acts.sgo();else if(st==="set")acts.sdone();else if(st==="rest")acts.sset();
-    const z=LK&&LK.querySelector(".lktap");if(z&&!RM){z.classList.remove("flash");void z.offsetWidth;z.classList.add("flash")}},
-  lpick:d=>{acts.scur(d);LK?.querySelector(".lkp")?.scrollTo({left:0,behavior:RM?"auto":"smooth"})},
+    },
+  lstep:d=>{lkPush();acts.stepskip(d)},
+  lpause:()=>{lkPush();acts.spause()},
+  lskip:()=>{lkPush();acts.sskip()},
+  lback:()=>{const x=LKH.pop();if(!x)return;S.act=JSON.parse(x);S.anim=null;saveDraft();try{navigator.vibrate?.(10)}catch(e){}draw()},
+  lpick:d=>{lkPush();acts.scur(d);LK?.querySelector(".lkp")?.scrollTo({left:0,behavior:RM?"auto":"smooth"})},
   lfinish:()=>{S.lock=false;lkSave();acts.finish()},
 });
 
@@ -139,6 +157,48 @@ body.locked #nav,body.locked .np,body.locked #kbsync{visibility:hidden}
 .her{display:grid;gap:6px}
 .hec{display:grid;grid-template-columns:28px 1fr 14px 1fr;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
 .hec input{width:100%;min-height:38px;text-align:center}
-body.restcue #lock .lktap{animation:lkf 1.2s ease}
+
+/* lock in v2: state word, prev / circle / next stack, grey rest, slide-up */
+#lk0 .lkz{justify-content:flex-start;gap:0;padding-top:4px}
+.lkst{font-size:clamp(44px,13vw,64px);font-weight:800;letter-spacing:-.035em;line-height:1;color:var(--act2);transition:color .3s}
+.lkprev{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:14px;min-height:44px;opacity:.42;filter:grayscale(1);text-align:left}
+.lkprev b{display:block;font-size:15px;font-weight:600}.lkprev small{display:block;font-size:13px;color:var(--mute)}
+.lkck{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}.lkck svg{width:14px;height:14px}
+.lkfirst{font-size:13px;color:var(--mute)}
+#lk0 .lkc{position:relative;width:min(80vw,40svh,340px);aspect-ratio:1;margin:12px 0;display:grid;place-items:center}
+.lkcb{position:absolute;inset:0}
+.lkci{position:relative;display:flex;flex-direction:column;align-items:center;padding:0 15%;gap:2px}
+#lk0 .lkci .lkn{font-size:clamp(21px,6.2vw,30px);line-height:1.08;max-width:none}
+#lk0 .lkci .lkd{font-size:15px;margin:2px 0 4px}
+#lk0 .lkci>b{font-size:clamp(50px,16vw,80px);line-height:1}
+#lk0 .lkci>small{font-size:14px;font-weight:600;color:var(--mute);min-height:18px}
+.lkr0{stroke:rgba(255,255,255,.09);stroke-width:3.5}
+.lkr1{stroke-width:5}
+#lock.set .lkr1{stroke:var(--act2)}
+#lock.set .lkcb{animation:lkbr 2.4s ease-in-out infinite}
+@keyframes lkbr{50%{filter:drop-shadow(0 0 14px rgba(226,56,63,.55))}}
+.lknext{display:flex;flex-direction:column;align-items:center;gap:1px;opacity:.85}
+.lknext small{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.lknext b{font-size:19px;font-weight:600}.lknext span{font-size:14px;color:var(--mute)}
+#lock.rest{background:radial-gradient(120% 60% at 50% 0%,#2a2828 0%,#161515 55%,#0d0d0d 100%)}
+#lock.rest #lk0{color:#8d8888}
+#lock.rest #lk0 .lkst{color:#b9b3b3}
+#lock.rest #lk0 .lkci>b{color:#e7e2e2}
+#lock.rest #lk0 .lkd,#lock.rest .lknext span{color:#777}
+#lock.rest .lkr1{stroke:#7d7878}
+#lock.rest .r15 .lkr1{stroke:#c9a3a5}#lock.rest .r30 .lkr1{stroke:var(--act2)}#lock.rest .r30 .lkci>small{color:var(--act2)}
+#lock.rest .lkb .btn{color:#a9a3a3}
+#lock.rest .lkdt i.on{background:#aaa}
+.adv .lks1{animation:lkup .55s cubic-bezier(.2,.85,.25,1) both}
+.adv .lkci{animation-delay:.05s}.adv .lknext{animation-delay:.1s}
+.rev .lks1{animation:lkdn .55s cubic-bezier(.2,.85,.25,1) both}
+.adv .lkcb,.rev .lkcb{animation:lkreset .55s cubic-bezier(.2,.85,.25,1) both}
+.adv .lkr1,.rev .lkr1{transition:none}
+#lk0 .lksw{flex-basis:100%;text-align:center;margin:2px 0 0}
+@keyframes lkup{from{transform:translateY(90px);opacity:0}to{transform:none}}
+@keyframes lkdn{from{transform:translateY(-90px);opacity:0}to{transform:none}}
+@keyframes lkreset{0%{transform:scale(.9) rotate(-90deg);opacity:.3}100%{transform:none;opacity:1}}
+body.restcue #lock .lkcb{animation:lkf2 1.2s ease}
+@keyframes lkf2{30%{transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){#lock{animation:none}}
 `;document.head.appendChild(st)}
