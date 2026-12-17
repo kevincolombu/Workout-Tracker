@@ -3,8 +3,8 @@
 // The model is called through Vercel AI Gateway, authenticated with the deployment's OIDC token.
 // Off by default: the app reads displays on the phone (src/weighin.js). Set aiScale: true in config.js to use this as a fallback.
 
-const SB_URL = "https://gjcprtcstuewzwjujttu.supabase.co";
-const SB_KEY = "sb_publishable__xZ0-Sgzic8V7yuKSFJy9Q_0LHqE2k0";
+const SB_URL = "https://zhjloknhvohklfnouefy.supabase.co";
+const SB_KEY = "sb_publishable_MZYZVsiU8V_QqE4vkg__vw_jMC3kQ-X";
 const MODEL = process.env.SCALE_MODEL || "anthropic/claude-opus-5.5";
 
 const PROMPT = `This photo was taken to log someone's body weight. Read the weight the scale shows.
@@ -25,7 +25,7 @@ For a beam scale, put the two readings in detail, like "90 + 0.4".`;
 async function isOwner(token) {
   if (!token) return false;
   // claim_app() returns true only for the account that owns the tracker (it is already claimed).
-  const r = await fetch(`${SB_URL}/rest/v1/rpc/claim_app`, {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/kb_claim_app`, {
     method: "POST",
     headers: { apikey: SB_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: "{}",
