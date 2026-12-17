@@ -41,9 +41,9 @@
     if (!document.getElementById("kbgatecss")) { const st = document.createElement("style"); st.id = "kbgatecss"; st.textContent = gateCss; document.head.appendChild(st); }
     let g = document.getElementById("kbgate");
     if (!g) { g = document.createElement("div"); g.id = "kbgate"; document.body.appendChild(g); }
-    let mode = "in";
+    let mode = LS.get("kb-has-account", false) ? "in" : "up";
     const paint = (err) => {
-      g.innerHTML = `<form autocomplete="on"><h1>Kettlebell</h1><p>${mode === "in" ? "Sign in to your tracker." : "Sign in with your account."}</p>
+      g.innerHTML = `<form autocomplete="on"><h1>Kettlebell</h1><p>${mode === "in" ? "Sign in to your tracker." : "First time here: create your account. Only the first account can use this app."}</p>
 <input type="email" name="email" autocomplete="username" placeholder="Email" required>
 <input type="password" name="password" autocomplete="${mode === "in" ? "current-password" : "new-password"}" placeholder="Password${mode === "up" ? " (8+ characters)" : ""}" minlength="8" required>
 <div class="err">${esc(err || msg || "")}</div>
@@ -69,9 +69,9 @@
     paint();
   }
   async function afterLogin() {
-    const { data, error } = await sb.rpc("kb_claim_app");
+    const { data, error } = await sb.rpc("claim_app");
     if (error) { showGate("Couldn't check access: " + error.message); return; }
-    if (!data) { await sb.auth.signOut(); showGate("This account doesn't have access to this tracker."); return; }
+    if (!data) { await sb.auth.signOut(); showGate("This tracker already belongs to another account."); return; }
     const g = document.getElementById("kbgate"); if (g) g.remove();
     ready();
   }
@@ -102,8 +102,8 @@
       while (queue.length) {
         const q = queue[0];
         const r = q.op === "set"
-          ? await sb.from("kb_docs").upsert({ coll: q.c, id: q.id, data: q.data })
-          : await sb.from("kb_docs").delete().eq("coll", q.c).eq("id", q.id);
+          ? await sb.from("docs").upsert({ coll: q.c, id: q.id, data: q.data })
+          : await sb.from("docs").delete().eq("coll", q.c).eq("id", q.id);
         if (r.error) { console.warn("sync failed", r.error); break; }
         queue.shift(); saveQueue();
       }
@@ -115,7 +115,7 @@
   async function fetchColl(c) {
     const out = {}; let from = 0;
     for (;;) {
-      const { data, error } = await sb.from("kb_docs").select("id,data").eq("coll", c).range(from, from + 999);
+      const { data, error } = await sb.from("docs").select("id,data").eq("coll", c).range(from, from + 999);
       if (error) throw error;
       data.forEach(r => (out[r.id] = r.data));
       if (data.length < 1000) break; from += 1000;
@@ -128,7 +128,7 @@
   let channel = null;
   function ensureRealtime() {
     if (channel) return;
-    channel = sb.channel("docs").on("postgres_changes", { event: "*", schema: "public", table: "kb_docs" }, p => {
+    channel = sb.channel("docs").on("postgres_changes", { event: "*", schema: "public", table: "docs" }, p => {
       const row = p.new && p.new.coll ? p.new : p.old;
       if (!row || !row.coll || pendingKey(row.coll, row.id)) return;
       cache[row.coll] = cache[row.coll] || {};
@@ -170,35 +170,11 @@
   };
 
   /* ---------------- Files (scale photos, video loops) ---------------- */
-  // Condenser: scale photos only need the readout, so stored images are cut to
-  // 800px on the long edge, greyscale, JPEG q0.6 (~30-60 KB instead of ~280 KB).
-  // Videos and anything that fails to decode are stored as they are.
-  const COND = { max: 800, q: 0.6 };
-  async function condense(blob) {
-    if (!/^image\//.test(blob.type || "")) return blob;
-    try {
-      let src, w, h;
-      if (window.createImageBitmap) { src = await createImageBitmap(blob); w = src.width; h = src.height; }
-      else {
-        src = await new Promise((ok, no) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u; });
-        w = src.naturalWidth; h = src.naturalHeight;
-      }
-      const k = Math.min(1, COND.max / Math.max(w, h)), c = document.createElement("canvas");
-      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-      const g = c.getContext("2d"); g.drawImage(src, 0, 0, c.width, c.height); if (src.close) src.close();
-      const px = g.getImageData(0, 0, c.width, c.height), d = px.data;
-      for (let i = 0; i < d.length; i += 4) { const y = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8; d[i] = d[i + 1] = d[i + 2] = y; }
-      g.putImageData(px, 0, 0);
-      const out = await new Promise(r => c.toBlob(r, "image/jpeg", COND.q));
-      return out && out.size < blob.size ? out : blob;
-    } catch (e) { return blob; }
-  }
   const assets = {
     async upload(blob) {
-      blob = await condense(blob);
       const ext = (blob.type || "").split("/")[1] || "bin";
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + "." + ext.replace(/[^a-z0-9]/gi, "");
-      const { error } = await sb.storage.from("kb-media").upload(id, blob, { contentType: blob.type || undefined, upsert: false });
+      const { error } = await sb.storage.from("media").upload(id, blob, { contentType: blob.type || undefined, upsert: false });
       if (error) throw error;
       return { id };
     },
@@ -207,7 +183,7 @@
   const signed = {};
   async function signedUrl(id) {
     const s = signed[id]; if (s && s.exp > Date.now()) return s.url;
-    const { data, error } = await sb.storage.from("kb-media").createSignedUrl(id, 3600);
+    const { data, error } = await sb.storage.from("media").createSignedUrl(id, 3600);
     if (error) return null;
     signed[id] = { url: data.signedUrl, exp: Date.now() + 3500e3 }; return data.signedUrl;
   }
@@ -215,9 +191,7 @@
     (root.querySelectorAll ? root.querySelectorAll('img[src^="/_blob/"],video[src^="/_blob/"],source[src^="/_blob/"],a[href^="/_blob/"]') : []).forEach(async el => {
       const attr = el.tagName === "A" ? "href" : "src"; const v = el.getAttribute(attr);
       if (!v || el.dataset.kbBlob === v) return; el.dataset.kbBlob = v;
-      const u = await signedUrl(v.slice(7));
-      if (u) el.setAttribute(attr, u);
-      else if (el.tagName === "IMG") el.style.display = "none"; // e.g. photos left behind in the old project
+      const u = await signedUrl(v.slice(7)); if (u) el.setAttribute(attr, u);
     });
   }
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && fixBlobs(n.parentNode || n)))).observe(document.documentElement, { childList: true, subtree: true });
