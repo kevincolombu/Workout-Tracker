@@ -68,28 +68,27 @@
     };
     paint();
   }
-  let serverDown = false;
-  async function afterLogin(trusted) {
-    // A stored session can open the app from this phone's copy when the server is down or slow.
-    const r = await Promise.race([sb.rpc("kb_claim_app"), new Promise(res => setTimeout(() => res({ error: { message: "timed out" }, slow: true }), 7000))]).catch(e => ({ error: e }));
-    const { data, error } = r;
-    if (error) {
-      if (trusted) { serverDown = true; const g = document.getElementById("kbgate"); if (g) g.remove(); ready(); return; }
-      showGate("Couldn't reach the server: " + (error.message || error)); return;
-    }
-    serverDown = false;
-    if (!data) { await sb.auth.signOut(); showGate("This account doesn't have access to this tracker."); return; }
+  /* No login (Kevin, 2026-12-18): the app always opens straight away.
+     - A sign-in already stored on this phone keeps syncing as before.
+     - Without one, data syncs only when KB_CONFIG.openAccess is on (the database lets the app in without a login);
+       otherwise everything is kept on this phone and goes up once a sign-in exists (KB_SIGNIN() shows the old form). */
+  let serverDown = false, signedIn = false;
+  const canSync = () => signedIn || !!CFG.openAccess;
+  async function afterLogin() {
+    signedIn = true;
     const g = document.getElementById("kbgate"); if (g) g.remove();
-    ready();
+    ready(); flush(); refetchAll(); ensureRealtime();
   }
   (async () => {
-    const { data } = await sb.auth.getSession();
-    if (data.session) {
-      // Offline: trust the stored session so the app still opens in the gym.
-      if (!navigator.onLine) { ready(); return; }
-      await afterLogin(true);
-    } else showGate();
+    try { const { data } = await sb.auth.getSession(); signedIn = !!data.session; } catch (e) {}
+    ready();
+    if (signedIn && navigator.onLine) {
+      const r = await Promise.race([sb.rpc("kb_claim_app"), new Promise(res => setTimeout(() => res({ error: { message: "timed out" } }), 7000))]).catch(e => ({ error: e }));
+      if (r.error) serverDown = true;
+      else if (!r.data) { signedIn = false; await sb.auth.signOut(); }
+    }
   })();
+  window.KB_SIGNIN = () => showGate();
   window.KB_SIGNOUT = async () => { await sb.auth.signOut(); LS.del("kb-cache"); LS.del("kb-queue"); location.reload(); };
 
   /* ---------------- Local-first document store ---------------- */
@@ -103,7 +102,7 @@
   const pendingKey = (c, id) => queue.some(q => q.c === c && q.id === id);
   let flushing = false;
   async function flush() {
-    if (flushing || !queue.length || !navigator.onLine) return;
+    if (flushing || !queue.length || !navigator.onLine || !canSync()) return;
     flushing = true;
     try {
       while (queue.length) {
@@ -121,6 +120,7 @@
   setInterval(() => { if (serverDown && navigator.onLine) refetchAll(); }, 30000);
 
   async function fetchColl(c) {
+    if (!canSync()) { notify(c); return; }
     const out = {}; let from = 0;
     for (;;) {
       const { data, error } = await sb.from("kb_docs").select("id,data").eq("coll", c).range(from, from + 999);
@@ -135,7 +135,7 @@
   function refetchAll() { Object.keys(listeners).forEach(c => fetchColl(c).catch(() => {})); }
   let channel = null;
   function ensureRealtime() {
-    if (channel) return;
+    if (channel || !canSync()) return;
     channel = sb.channel("docs").on("postgres_changes", { event: "*", schema: "public", table: "kb_docs" }, p => {
       const row = p.new && p.new.coll ? p.new : p.old;
       if (!row || !row.coll || pendingKey(row.coll, row.id)) return;
@@ -170,7 +170,7 @@
           const l = { cb }; (listeners[c] = listeners[c] || []).push(l);
           if (cache[c]) setTimeout(() => cb(snap(c)), 0);
           ensureRealtime();
-          fetchColl(c).catch(e => { if (!cache[c] && errCb) errCb(e); });
+          fetchColl(c).catch(e => { serverDown = true; if (!cache[c] && errCb) errCb(e); });
           return () => { listeners[c] = listeners[c].filter(x => x !== l); };
         },
       };
@@ -581,7 +581,7 @@
   const refreshPending = () => idbDo("readonly", st => st.getAllKeys()).then(k => { pendingFiles = k || []; }).catch(() => {});
   refreshPending();
   async function flushFiles() {
-    if (!navigator.onLine) return;
+    if (!navigator.onLine || !canSync()) return;
     await refreshPending();
     for (const id of pendingFiles.slice()) {
       try {
@@ -599,7 +599,7 @@
     blob = await condense(blob);
     const ext = ((blob.type || "").split("/")[1] || "bin").replace(/[^a-z0-9]/gi, "");
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + "." + ext;
-    if (navigator.onLine) {
+    if (navigator.onLine && canSync()) {
       try { const { error } = await sb.storage.from("kb-media").upload(id, blob, { contentType: blob.type || undefined, upsert: false }); if (!error) return { id }; } catch (e) {}
     }
     await idbDo("readwrite", st => st.put({ blob, type: blob.type }, id)); refreshPending();
@@ -619,6 +619,7 @@
     const n = queue.length + pendingFiles.length; let off = !navigator.onLine;
     let txt = off ? (n ? `Offline · ${n} change${n === 1 ? "" : "s"} saved on this phone` : "Offline · everything still works") : n ? `Syncing ${n} change${n === 1 ? "" : "s"}…` : "";
     if (!off && serverDown) { off = true; txt = "Can't reach the server · saving on this phone"; }
+    if (!off && !canSync()) txt = ""; // no login and no open access: saving on this phone is the normal state
     if (txt) { if (!pillShownAt) pillShownAt = Date.now(); el.innerHTML = `<i></i>${esc(txt)}`; }
     // only show "syncing" if it lasts a few seconds, so normal saves don't flash the pill
     el.classList.toggle("on", !!txt && (off || Date.now() - pillShownAt > 4000));
