@@ -107,3 +107,32 @@ Object.assign(acts,{
 .strn .bm.heat .mu.ht path{fill:color-mix(in srgb,#8e1218 calc(var(--h)*100%),#e88a8d)}
 .slow{border:1px dashed rgba(255,255,255,.2);border-radius:18px;padding:12px 14px;font-size:13px;color:var(--mute);line-height:1.45;margin-top:4px}.slow b{color:var(--ink);font-weight:500}
 `;document.head.appendChild(c)})();
+
+// ---- Round break: a full card between rounds, with its own sound, until the next set starts ----
+const rbStats=(a,r)=>{let kg=0,sec=0,n=0;a.items.forEach(i=>{const d=i.done[r];if(!d)return;n++;sec+=d.sec||0;kg+=i.unit==="reps"?num(d.load)*(i.n||1)*num(d.amount)*(i.perSide?2:1)*(i.sets||1):0});
+  const rest=(a.rests||[]).filter(x=>x.round===r).reduce((t,x)=>t+x.ms,0);return{kg,sec,n,rest}};
+const roundCue=()=>{setTimeout(()=>document.querySelector(".rbc")?.scrollIntoView({block:"center",behavior:RM?"auto":"smooth"}),80);try{beep(3);setTimeout(()=>beep(3),900)}catch(e){}try{navigator.vibrate?.([120,80,120,80,260])}catch(e){}};
+const rbBody=(a,lk)=>{const b=a.rbrk,st=rbStats(a,b.r),nr=b.r+1,ci=a.items[a.cur],t=restT(a);
+  return `<div class="rbk${lk?" rbklk":""}"><div class="rbl">Round ${b.r} of ${a.rounds} done</div><div class="rbn"><span>Round</span><b class="dot">${nr}</b><em>of ${a.rounds}</em></div>
+  <div class="rbs"><div><b class="dot">${st.n}</b><small>sets</small></div><div><b class="dot">${fmtEl(st.sec*1000+st.rest)}</b><small>round time</small></div><div><b class="dot">${Math.round(st.kg).toLocaleString()}</b><small>kg moved</small></div></div>
+  <div class="rbr"><small>Resting</small><b id="${lk?"lkt":"xt"}" class="dot">${fmtEl(t)}</b></div>
+  ${ci?`<div class="rbu"><small>Up first</small><strong>${esc(ci.name)}</strong><span>${esc(loadTxt(ci.load,ci.n,exOf(ci.ex).equip))} × ${esc(ci.amount)} ${esc(unitL(ci.unit))}${ci.perSide?" each side":""}</span></div>`:""}
+  ${lk?`<span class="lkh">Tap to start round ${nr}</span>`:`<button class="btn p big rbgo" data-a="sset">▶ Start round ${nr}</button>`}</div>`};
+const roundBreak=a=>`<div class="card now rbc ${S.anim==="now"?"slide":""}">${rbBody(a)}</div>`;
+(()=>{const c=document.createElement("style");c.textContent=`
+.rbc{background:radial-gradient(120% 80% at 50% 0%,rgba(216,48,54,.55),rgba(216,48,54,.12) 70%),var(--card);border:1.5px solid rgba(216,48,54,.7)}
+.rbk{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.rbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ffb3b5;font-weight:600}
+.rbn{display:flex;align-items:baseline;gap:10px}.rbn span,.rbn em{font-size:20px;font-style:normal;color:var(--mute)}.rbn b{font-size:88px;line-height:.9;color:#fff}
+.rbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.rbs>div{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 6px}.rbs b{display:block;font-size:20px}.rbs small{font-size:11px;color:var(--mute)}
+.rbr{display:flex;flex-direction:column;align-items:center}.rbr small{font-size:12px;color:var(--mute)}.rbr b{font-size:44px;line-height:1.05}
+.rbu{display:flex;flex-direction:column;gap:2px;width:100%;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}.rbu small{font-size:12px;color:var(--mute)}.rbu strong{font-size:22px;font-weight:500}.rbu span{color:var(--mute);font-size:14px}
+.rbgo{width:100%}
+.lktap .rbk{padding:12px 4px}.lktap .rbn b{font-size:120px}
+#lock .lktap.rbz{background:radial-gradient(90% 60% at 50% 30%,rgba(216,48,54,.45),transparent 75%);color:#fff}
+#lock.rest #lk0 .rbk,#lock .rbk b,#lock .rbk strong{color:#fff}#lock .rbk small,#lock .rbk span,#lock .rbn em{color:#cfc8c8}#lock .rbl{color:#ffb3b5}
+@keyframes rbpulse{0%{box-shadow:0 0 0 0 rgba(216,48,54,.6)}100%{box-shadow:0 0 0 18px rgba(216,48,54,0)}}
+.rbc{animation:rbpulse 1.4s ease-out 3}
+@media (prefers-reduced-motion: reduce){.rbc{animation:none}}
+`;document.head.appendChild(c)})();

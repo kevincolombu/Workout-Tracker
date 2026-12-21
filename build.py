@@ -153,6 +153,15 @@ PATCHES += [
     ('<p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(clk(a))}</p><button class="btn p big" data-a="lfinish">Finish and save</button>',
      '<p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(segsOf(a).wo)}${postStep(a)?" · warm-down running":""}</p>${postStep(a)?`<button class="btn p big" data-a="lunlock">Warm-down: weigh out, steam</button><button class="btn" data-a="lfinish">Finish and save</button>`:`<button class="btn p big" data-a="lfinish">Finish and save</button>`}'),
 ]
+PATCHES += [
+    # round break: a full card (and lock-in view) between rounds until the next set starts
+    ('if(nx<=a.items.indexOf(i)&&curRound(a)>cr)toast("Round "+cr+" done. Round "+curRound(a)+" next.")', 'if(curRound(a)>cr){a.rbrk={r:cr,at:now};roundCue()}'),
+    ('sset:()=>{const a=S.act,now=Date.now();', 'sset:()=>{const a=S.act,now=Date.now();if(a)a.rbrk=null;'),
+    ('sskip:()=>{const a=S.act,', 'sskip:()=>{if(S.act)S.act.rbrk=null;const a=S.act,'),
+    ('scur:d=>{const a=S.act,', 'scur:d=>{if(S.act)S.act.rbrk=null;const a=S.act,'),
+    (':!allDone&&ci?`<div class="card now', ':!allDone&&ci&&a.rbrk&&!a.curSince?roundBreak(a):!allDone&&ci?`<div class="card now'),
+    ('  if(!ci)return top;\n', '  if(!ci)return top;\n  if(a.rbrk&&!a.curSince&&a.run)return top+`<button class="lkz lktap rbz" data-a="ltap" aria-label="Start the next round">${rbBody(a,1)}</button>`;\n'),
+]
 REPLACE_ALL += [
     ('S.wprev={};S.act={acc:0,run:false,cur:0,', 'S.wprev={};S.tprev=null;S.tmRead=null;S.act={acc:0,run:true,since:Date.now(),curSince:null,ph:[{p:"wu",at:0}],cur:0,'),
     ('full-body mobility. Not counted in session time.', 'full-body mobility. Counts as warm-up.'),
