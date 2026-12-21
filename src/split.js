@@ -1,4 +1,4 @@
-// ===== Split session timer, treadmill photo, Strain tab =====
+// ===== Split session timer, treadmill photo =====
 // Injected by build.py inside the page's main block (after lockin.js and weighin.js), so it uses the page's helpers.
 
 // ---- Split timer: one clock from Start, broken into warm-up / workout / warm-down ----
@@ -42,36 +42,10 @@ document.addEventListener("change",ev=>{const t=ev.target;if(!t.dataset||!t.data
   else if(f==="incline"||f==="dist")w[f]=v===""?null:Math.max(0,+v);else w[f]=v===""?null:Math.max(0,Math.round(+v));
   if(S.tmRead)delete S.tmRead[f];tmSync(w);saveDraft();draw()});
 
-// ---- Strain tab: weekly muscle strain from kg × reps × effort ----
-// A set's strain is its kilos moved (bells × load × reps, both sides, sets) times the session's effort (6 when not given), ÷ 1000.
-// Carries and holds have no reps: 10 m or 3 s counts as one rep. Main muscles take the full strain, "also works" half.
-S.sw=0;
+// ---- Kilos moved by a set (bells × load × reps, both sides, sets). Carries and holds have no reps: 10 m or 3 s counts as one rep. ----
 const setKg=(i,d)=>{const L=num(d.load)||0,n=i.n||1,k=(i.perSide?2:1)*(i.sets||1),a=num(d.amount)||0;return L*n*k*(i.unit==="m"?a/10:i.unit==="s"?a/3:a)};
-const sesStrain=s=>{const ef=+s.effort||6,mus={};let tot=0;
-  (s.items||[]).forEach(i=>{const e=exFor(i.ex);Object.values(i.done||{}).forEach(d=>{const v=setKg(i,d)*ef;tot+=v;(e.m1||[]).forEach(m=>mus[m]=(mus[m]||0)+v);(e.m2||[]).forEach(m=>mus[m]=(mus[m]||0)+v/2)})});
-  return{tot:tot/1000,mus}}; // points = kg × effort ÷ 1000
-const wkStrain=from=>{const l=sesList().map(x=>x[1]).filter(s=>wkOf(s.start)===from),days=[0,0,0,0,0,0,0],mus={},ex={},cnt={};let tot=0,min=0;
-  l.forEach(s=>{const r=sesStrain(s);tot+=r.tot;min+=sMin(s);days[(new Date(s.start).getDay()+6)%7]+=r.tot;Object.entries(r.mus).forEach(([m,v])=>{mus[m]=(mus[m]||0)+v;cnt[m]=(cnt[m]||0)+1});
-    (s.items||[]).forEach(i=>{const e=exFor(i.ex);if(!Object.keys(i.done||{}).length)return;[...(e.m1||[])].forEach(m=>{(ex[m]=ex[m]||{})[e.name||i.name]=1})})});
-  return{n:l.length,tot,min,days,mus,ex,cnt}};
 const pts=v=>v>=10?Math.round(v):Math.round(v*10)/10;
-const vStrain=()=>{const cw=weekStart(),from=wkOf(cw+S.sw*WK+3*3600000),w=wkStrain(from),lw=wkStrain(prevWk(from));
-  const avg4=(()=>{let t=0,k=0,x=from;for(let j=0;j<4;j++){x=prevWk(x);const s=wkStrain(x);if(s.n){t+=s.tot;k++}}return k?t/k:null})();
-  const d0=new Date(from),d1=new Date(from+6*DAY),fd=d=>d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
-  const rows=Object.entries(w.mus).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]),mx=rows[0]?.[1]||1,heat={};rows.forEach(([m,v])=>heat[m]=v);
-  const low=ALLM.filter(m=>!(w.mus[m]>mx*0.1)),dmx=Math.max(...w.days,0.001);
-  const pc=lw.tot?Math.round((w.tot-lw.tot)/lw.tot*100):null;
-  return `<div class="bar"><h2>Muscle <em>strain</em></h2></div>
-  <div class="swk"><button class="cbtn" data-a="swk" data-d="-1" aria-label="Previous week"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div><b>${esc(fd(d0))} – ${esc(fd(d1))}</b><small>${S.sw===0?"This week · ":""}${w.n} session${w.n===1?"":"s"}${w.min?` · ${Math.floor(w.min/60)?Math.floor(w.min/60)+" h ":""}${w.min%60} min`:""}</small></div><button class="cbtn" data-a="swk" data-d="1" aria-label="Next week" ${S.sw>=0?"disabled":""}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
-  <div class="card stc2"><div class="sth"><div><small>Weekly strain</small><b class="dot">${pts(w.tot)}</b></div><div class="r">${pc!=null?`<span class="${pc>=0?"up":"dn"}">${pc>=0?"+":""}${pc}% on last week</span>`:lw.n?"":`<span class="mute">No sessions the week before</span>`}${avg4!=null?`<small>4-week average ${pts(avg4)}</small>`:""}</div></div>
-  <div class="sdays" role="img" aria-label="Strain by day">${w.days.map((v,j)=>`<div><i style="height:${v?Math.max(8,v/dmx*100):4}%" class="${v?"on":""}"></i><span>${"MTWTFSS"[j]}</span></div>`).join("")}</div></div>
-  ${rows.length?`<div class="card mhv strn">${bodyMap({},{heat,ctx:"heat"})}</div>
-  <h3 class="sh3">Most strained</h3>${rows.slice(0,5).map(([m,v])=>`<div class="srow2"><span class="sd" style="background:color-mix(in srgb,#8e1218 ${Math.round((.18+.82*v/mx)*100)}%,#e88a8d)"></span>${micon(m,32)}<span class="sn">${esc(cap(m))}<small>${esc(Object.keys(w.ex[m]||{}).slice(0,2).join(", ")||`${w.cnt[m]} session${w.cnt[m]===1?"":"s"}`)}</small></span><b class="dot">${Math.round(v/mx*100)}</b></div>`).join("")}
-  ${low.length?`<div class="slow">Barely touched${S.sw===0?" this week":""}: <b>${esc(low.join(", "))}</b>.${S.sw===0?(()=>{const sug=low.flatMap(m=>exForMus(m).slice(0,1)).filter((x,i,arr)=>arr.findIndex(y=>y[0]===x[0])===i).slice(0,3);return sug.length?`<div class="mbx">${sug.map(([id,e])=>`<button class="nch" data-a="lquick" data-id="${esc(id)}">${esc(e.name)} ▸</button>`).join("")}</div>`:""})():""}</div>`:""}
-  <p class="sm mute" style="margin:14px 2px 0">Strain = kilos moved × how hard it felt (your 1–10 effort, 6 if you didn't score it) ÷ 1,000. A muscle gets the full strain when it's a main muscle and half when it's “also works”. Carries count 10 m and holds 3 s as one rep.</p>`
-  :`<div class="empty">${S.sw===0?"No sessions logged this week yet. Finish one and your strain shows here.":"No sessions logged that week."}</div>`}`};
 Object.assign(acts,{
-  swk:d=>{S.sw=Math.min(0,S.sw+(+d.d));draw()},
   tphoto:()=>{let f=document.getElementById("tfile");if(!f){f=document.createElement("input");f.type="file";f.accept="image/*";f.id="tfile";f.hidden=true;document.body.appendChild(f);f.addEventListener("change",()=>{const x=f.files[0];f.value="";tmFile(x)})}f.click()},
 });
 // ---- styles for the parts above ----
@@ -98,8 +72,6 @@ Object.assign(acts,{
 .sdays>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
 .sdays i{width:100%;border-radius:6px;background:rgba(255,255,255,.16);max-height:64px}.sdays i.on{background:#D83036}
 .sdays span{font-size:11px;color:var(--mute)}
-.strn .slg{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mute);margin-top:8px}
-.strn .slg i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#c9c6c7,#e88a8d 40%,#D83036 72%,#8e1218)}
 .sh3{margin:18px 2px 10px;font-weight:500}
 .srow2{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:18px;background:rgba(255,255,255,.06);margin-bottom:8px}
 .srow2 .sd{width:10px;height:10px;border-radius:5px;flex:none}.srow2 .sn{flex:1;min-width:0}.srow2 .sn small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

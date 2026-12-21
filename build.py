@@ -125,8 +125,7 @@ PATCHES += [
 ]
 
 
-# ---- Split session timer, treadmill photo, Strain tab (src/split.js, src/treadmill.js) ----
-NAV_STRAIN = '<a href="#strain" data-v="strain" aria-label="Strain" title="Strain"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v6M7.5 9.5l4.5-1 4.5 1M9.5 21l2.5-8 2.5 8"/></svg></a>'
+# ---- Split session timer, treadmill photo (src/split.js, src/treadmill.js) ----
 _src = lambda f: open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", f), encoding="utf-8").read()
 _wb = s.index(':k==="warm"?`<h2 style="font-size:26px">Warm-up · treadmill</h2>')
 _we = s.index(':`<h2 style="font-size:26px">Steam room</h2>', _wb)
@@ -142,11 +141,6 @@ PATCHES += [
     ('${Math.round((s.active||s.end-s.start)/60000)} min${s.effort', '${Math.round((s.active||s.end-s.start)/60000)} min${segTxt(s)}${s.effort'),
     ('${s.pre.warm?.done?` · treadmill ${Math.round(s.pre.warm.speed*s.pre.warm.min/60*100)/100} km @ ${s.pre.warm.incline}%`:""}', '${s.pre.warm?.done?` · treadmill ${tmTxt(s.pre.warm)}`:""}'),
     ('${s.notes?`<p class="hnote">', '${s.pre?.warm?.photo?`<div class="hw"><figure><img src="${esc(s.pre.warm.photo)}" alt="Treadmill console"><figcaption>Treadmill · ${esc(tmTxt(s.pre.warm))}</figcaption></figure></div>`:""}${s.notes?`<p class="hnote">'),
-    # Strain tab
-    ('["train","routines","library","history","insights"].includes(h)', '["train","routines","library","history","insights","strain"].includes(h)'),
-    ('history:vHistory,insights:vInsights}[S.v]', 'history:vHistory,insights:vInsights,strain:vStrain}[S.v]'),
-    ('history:"History",insights:"Insights"}[S.v]', 'history:"History",insights:"Insights",strain:"Strain"}[S.v]'),
-    (NAV_INS + '</nav>', NAV_INS + NAV_STRAIN + '</nav>'),
     ('// ---------- data\nroute();', _src("treadmill.js") + '\n' + _src("split.js") + '\n// ---------- data\nroute();'),
 ]
 PATCHES += [
@@ -177,6 +171,13 @@ PATCHES += [
     ('<small id="today"></small></div></div>', '<small id="today"></small></div>' + PASSB + '</div>'),
     ('if(t)t.textContent=d.toLocaleDateString(', 'document.getElementById("passb").hidden=S.v!=="train";if(t)t.textContent=d.toLocaleDateString('),
     ('// ---------- data\nroute();', _src("pass.js") + '\n// ---------- data\nroute();'),
+]
+
+# ---- Combined History (src/hist.js): replaces the Strain tab, the History map and the Insights muscle balance card ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("hist.js") + '\n// ---------- data\nroute();'),
+    ('history:vHistory,insights:vInsights}[S.v]', 'history:vHist,insights:vInsights}[S.v]'),
+    ('const h=location.hash.slice(1);const nv=["train","routines","library","history","insights"]', 'let h=location.hash.slice(1);if(h==="strain")h="history";const nv=["train","routines","library","history","insights"]'),
 ]
 
 for old, new in PATCHES:
