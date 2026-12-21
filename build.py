@@ -171,6 +171,14 @@ REPLACE_ALL += [
     ('Optional · not counted in session time', 'Optional · part of warm-down'),
 ]
 
+# ---- Gym pass icon beside the greeting (src/pass.js) ----
+PASSB = '<button class="passb" id="passb" data-a="pass" aria-label="Gym pass" title="Gym pass"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7"/></svg></button>'
+PATCHES += [
+    ('<small id="today"></small></div></div>', '<small id="today"></small></div>' + PASSB + '</div>'),
+    ('if(t)t.textContent=d.toLocaleDateString(', 'document.getElementById("passb").hidden=S.v!=="train";if(t)t.textContent=d.toLocaleDateString('),
+    ('// ---------- data\nroute();', _src("pass.js") + '\n// ---------- data\nroute();'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:

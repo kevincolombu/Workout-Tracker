@@ -732,7 +732,7 @@ body.insess main{padding-top:calc(14px + env(safe-area-inset-top,0px))}
 </head>
 <body class="dk">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4a4f"/><stop offset="1" stop-color="#a3111b"/></linearGradient><symbol id="kb" viewBox="0 0 24 28"><path d="M6.5 13V7.5a5.5 5.5 0 0 1 11 0V13" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="12" cy="18.5" r="9" fill="currentColor"/><ellipse cx="9" cy="15.5" rx="2.6" ry="1.6" fill="#fff" opacity=".35"/></symbol></defs></svg>
-<header class="top"><div class="in"><div class="hello"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8.5 9.5V8a3.5 3.5 0 0 1 7 0v1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="6" fill="currentColor"/></svg></span><div><h1 id="greet">Kettlebell routines</h1><small id="today"></small></div></div>
+<header class="top"><div class="in"><div class="hello"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8.5 9.5V8a3.5 3.5 0 0 1 7 0v1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="6" fill="currentColor"/></svg></span><div><h1 id="greet">Kettlebell routines</h1><small id="today"></small></div><button class="passb" id="passb" data-a="pass" aria-label="Gym pass" title="Gym pass"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7"/></svg></button></div>
 <nav id="nav"><a href="#train" data-v="train" aria-label="Train" title="Train"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 16.5h5"/></svg></a><a href="#routines" data-v="routines" aria-label="Routines" title="Routines"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.6" cy="6.5" r=".9"/><circle cx="4.6" cy="12" r=".9"/><circle cx="4.6" cy="17.5" r=".9"/></svg></a><a href="#library" data-v="library" aria-label="Library" title="Library"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 10V8.2a3.4 3.4 0 0 1 6.8 0V10"/><circle cx="12" cy="15" r="5.6"/></svg></a><a href="#history" data-v="history" aria-label="History" title="History"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8.5 16v-3M12 16V8.5M15.5 16v-5"/></svg></a><a href="#insights" data-v="insights" aria-label="Insights" title="Insights"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17.5l5-5.5 4 3.5 7.5-8.5"/><path d="M15.5 7h4.5v4.5"/></svg></a><a href="#strain" data-v="strain" aria-label="Strain" title="Strain"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v6M7.5 9.5l4.5-1 4.5 1M9.5 21l2.5-8 2.5 8"/></svg></a></nav></div></header>
 <main id="app"><p class="empty">Loading your library…</p></main>
 <div id="sheet"></div>
@@ -1054,7 +1054,7 @@ const confirmForm=c=>`<h2>${esc(c.t)}</h2><p class="mute">${esc(c.m)}</p>${c.kee
 
 const draw=()=>{
   npSync();
-  document.body.classList.add("dk");document.body.classList.toggle("insess",!!S.act&&S.v==="train");{const g=document.getElementById("greet"),t=document.getElementById("today"),d=new Date(),hr=d.getHours();if(g)g.textContent=S.v==="train"?(hr<12?"Good morning":hr<17?"Good afternoon":"Good evening")+", Kevin":{routines:"Routines",library:"Library",history:"History",insights:"Insights",strain:"Strain"}[S.v]||"Kettlebell routines";if(t)t.textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}
+  document.body.classList.add("dk");document.body.classList.toggle("insess",!!S.act&&S.v==="train");{const g=document.getElementById("greet"),t=document.getElementById("today"),d=new Date(),hr=d.getHours();if(g)g.textContent=S.v==="train"?(hr<12?"Good morning":hr<17?"Good afternoon":"Good evening")+", Kevin":{routines:"Routines",library:"Library",history:"History",insights:"Insights",strain:"Strain"}[S.v]||"Kettlebell routines";document.getElementById("passb").hidden=S.v!=="train";if(t)t.textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===S.v));
   if(S.got<3){app.innerHTML=S.err?`<div class="empty">${esc(S.err)}</div>`:`<p class="empty">Loading your library…</p>`}
   else app.innerHTML=({train:vTrain,routines:vRoutines,library:vLibrary,history:vHistory,insights:vInsights,strain:vStrain}[S.v]||vTrain)();
@@ -2150,6 +2150,52 @@ const addRoundBtn=a=>`<button class="btn addr" data-a="addround">＋ Add another
 acts.addround=()=>{const a=S.act;if(!a)return;const now=Date.now();a.rounds++;a.cur=0;a.curSince=null;a.restSince=a.run?now:null;a.rbrk={r:a.rounds-1,at:now};S.anim="now";saveDraft();draw();
   setTimeout(()=>document.querySelector(".rbc")?.scrollIntoView({block:"center",behavior:RM?"auto":"smooth"}),80);toast(`Round ${a.rounds} added`)};
 (()=>{const c=document.createElement("style");c.textContent=`.addr{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px;margin:0 0 12px;border:1.5px dashed rgba(216,48,54,.7);background:rgba(216,48,54,.1);border-radius:22px;font-size:16px}.addr small{font-size:12px;color:var(--mute);font-weight:400}#lock .addr{margin:10px 0 0}`;document.head.appendChild(c)})();
+
+// ===== Gym pass: an icon beside the greeting opens the pass photo full screen =====
+// Injected by build.py after split.js. The pass is a working entry barcode, so the photo is kept only in this
+// phone's own IndexedDB ("kb-pass"). It must never go through assets/db: kb_docs and kb-media are open to anyone
+// with the site's key, and the repo and site files are readable too.
+const passDb=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open("kb-pass",1);r.onupgradeneeded=()=>r.result.createObjectStore("p");r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const d=r.result,t=d.transaction("p",mode),q=fn(t.objectStore("p"));t.oncomplete=()=>{d.close();res(q.result)};t.onabort=t.onerror=()=>{d.close();rej(t.error)}}});
+// Redrawn as a JPEG: drops the photo's location data, and keeps more detail than shrink() so the bars stay sharp.
+const passImg=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("not an image"))};
+  im.onload=()=>{const k=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    c.toBlob(b=>b?b.arrayBuffer().then(res,rej):rej(new Error("no image")),"image/jpeg",.92)};im.src=u});
+let passEl=null,passUrl="",passLock=null,passFrom=null;
+const passWake=async()=>{try{const l=await navigator.wakeLock?.request("screen");if(passEl)passLock=l;else l?.release()}catch(e){}};
+const passShow=buf=>{
+  if(!passEl){passFrom=document.activeElement;passEl=document.createElement("div");passEl.id="pass";passEl.setAttribute("role","dialog");passEl.setAttribute("aria-modal","true");passEl.setAttribute("aria-label","Gym pass");document.body.appendChild(passEl);passWake()}
+  if(passUrl)URL.revokeObjectURL(passUrl);passUrl=buf?URL.createObjectURL(new Blob([buf],{type:"image/jpeg"})):"";
+  passEl.innerHTML=(buf?`<button class="pimg" data-a="passx" aria-label="Close gym pass"><img src="${passUrl}" alt="Gym pass"></button>`
+    :`<div class="pnew"><h2>Add your gym pass</h2><p>Choose the photo once. It stays on this phone and isn't uploaded.</p><button class="btn p big" data-a="passpick">Choose photo</button></div>`)
+    +`<div class="pbar">${buf?`<button data-a="passpick">Change photo</button>`:""}<button data-a="passx">Close</button></div>`;
+  passEl.querySelector(".pbar button:last-child").focus({preventScroll:true})};
+const passClose=()=>{if(!passEl)return;passEl.remove();passEl=null;if(passUrl)URL.revokeObjectURL(passUrl);passUrl="";passLock?.release().catch(()=>{});passLock=null;passFrom?.focus?.({preventScroll:true});passFrom=null};
+const passFile=async f=>{if(!f)return;let buf;
+  try{buf=await passImg(f)}catch(e){toast("Couldn't open that photo. Try another one.");return}
+  try{await passDb("readwrite",st=>st.put(buf,"pass"))}catch(e){toast("Couldn't save the pass on this phone.");return}
+  navigator.storage?.persist?.().catch(()=>{});passShow(buf)};
+Object.assign(acts,{
+  pass:async()=>{let b=null;try{b=await passDb("readonly",st=>st.get("pass"))}catch(e){}passShow(b)},
+  passx:passClose,
+  passpick:()=>{let f=document.getElementById("pfile");if(!f){f=document.createElement("input");f.type="file";f.accept="image/*";f.id="pfile";f.hidden=true;document.body.appendChild(f);f.addEventListener("change",()=>{const x=f.files[0];f.value="";passFile(x)})}f.click()},
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&passEl)passClose()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&passEl)passWake()});
+(()=>{const c=document.createElement("style");c.textContent=`
+.passb{flex:none;width:44px;height:44px;margin-left:auto;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:var(--ink)}
+@media (max-width:600px){.hello{width:100%}}
+.passb[hidden]{display:none}
+#toast{z-index:1001!important}
+.passb:active{transform:scale(.94)}
+#pass{position:fixed;inset:0;z-index:1000;background:#fff;color:#1c1c1c;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#pass .pimg{flex:1;min-height:0;border:0;background:none;padding:16px;display:block;width:100%}
+#pass .pimg img{width:100%;height:100%;object-fit:contain;display:block}
+#pass .pnew{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;max-width:420px;width:100%;margin:0 auto;box-sizing:border-box}
+#pass .pnew h2,#pass .pnew p{margin:0;color:inherit}#pass .pnew .btn{margin-top:8px}
+#pass .pbar{display:flex;justify-content:center;gap:12px;padding:12px 16px 20px}
+#pass .pbar button{min-height:44px;padding:0 20px;border:0;border-radius:22px;background:#ececec;color:#1c1c1c;font:inherit;font-weight:500}
+`;document.head.appendChild(c)})();
 
 // ---------- data
 route();
