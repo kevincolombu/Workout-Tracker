@@ -179,6 +179,16 @@ PATCHES += [
     ('// ---------- data\nroute();', _src("pass.js") + '\n// ---------- data\nroute();'),
 ]
 
+# ---- Combined History (src/hist.js): replaces the Strain tab, the History map and the Insights muscle balance card ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("hist.js") + '\n// ---------- data\nroute();'),
+    ('history:vHistory,insights:vInsights,strain:vStrain}[S.v]', 'history:vHist,insights:vInsights}[S.v]'),
+    ('history:"History",insights:"Insights",strain:"Strain"}[S.v]', 'history:"History",insights:"Insights"}[S.v]'),
+    ('const h=location.hash.slice(1);const nv=["train","routines","library","history","insights","strain"]', 'let h=location.hash.slice(1);if(h==="strain")h="history";const nv=["train","routines","library","history","insights"]'),
+    (NAV_INS + NAV_STRAIN + '</nav>', NAV_INS + '</nav>'),
+    ('${vProg()}${vBalance()}${vWeigh()}', '${vProg()}${vWeigh()}'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
