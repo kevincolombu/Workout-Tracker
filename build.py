@@ -124,6 +124,53 @@ PATCHES += [
     ('// ---------- data\nroute();', open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "lockin.js"), encoding="utf-8").read() + '\n' + open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", "weighin.js"), encoding="utf-8").read() + '\n// ---------- data\nroute();'),
 ]
 
+
+# ---- Split session timer, treadmill photo, Strain tab (src/split.js, src/treadmill.js) ----
+NAV_STRAIN = '<a href="#strain" data-v="strain" aria-label="Strain" title="Strain"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v6M7.5 9.5l4.5-1 4.5 1M9.5 21l2.5-8 2.5 8"/></svg></a>'
+_src = lambda f: open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "src", f), encoding="utf-8").read()
+_wb = s.index(':k==="warm"?`<h2 style="font-size:26px">Warm-up · treadmill</h2>')
+_we = s.index(':`<h2 style="font-size:26px">Steam room</h2>', _wb)
+s = s[:_wb] + ':k==="warm"?tmBody(a,sk)\n  ' + s[_we:]
+PATCHES += [
+    # the clock starts with the session; phases are stamped on every save
+    ('const saveDraft=()=>{try{', 'const saveDraft=()=>{try{if(S.act&&window.phTick)window.phTick(S.act);'),
+    ('${musicBar(a)}${!allDone&&ci&&preStep(a,dn)', '${segBar(a)}${musicBar(a)}${!allDone&&ci&&preStep(a,dn)'),
+    ('acts.spause(null,null,true);toast("All rounds done. Tap Finish to save.")', 'a.curSince=null;a.restSince=null;toast("All rounds done. Warm-down: weigh out, then the steam room.")'),
+    ('${state==="done"?"":`<button class="bigplay', '${state==="done"&&!a.run&&!a.acc?"":`<button class="bigplay'),
+    ('{a.curSince=null;a.restSince=now}a.wasSet=false', '{a.curSince=null;a.restSince=phNow(a)==="wo"?now:null}a.wasSet=false'),
+    ('active:a.acc||0,', 'active:a.acc||0,seg:segsOf(a),'),
+    ('${Math.round((s.active||s.end-s.start)/60000)} min${s.effort', '${Math.round((s.active||s.end-s.start)/60000)} min${segTxt(s)}${s.effort'),
+    ('${s.pre.warm?.done?` · treadmill ${Math.round(s.pre.warm.speed*s.pre.warm.min/60*100)/100} km @ ${s.pre.warm.incline}%`:""}', '${s.pre.warm?.done?` · treadmill ${tmTxt(s.pre.warm)}`:""}'),
+    ('${s.notes?`<p class="hnote">', '${s.pre?.warm?.photo?`<div class="hw"><figure><img src="${esc(s.pre.warm.photo)}" alt="Treadmill console"><figcaption>Treadmill · ${esc(tmTxt(s.pre.warm))}</figcaption></figure></div>`:""}${s.notes?`<p class="hnote">'),
+    # Strain tab
+    ('["train","routines","library","history","insights"].includes(h)', '["train","routines","library","history","insights","strain"].includes(h)'),
+    ('history:vHistory,insights:vInsights}[S.v]', 'history:vHistory,insights:vInsights,strain:vStrain}[S.v]'),
+    ('history:"History",insights:"Insights"}[S.v]', 'history:"History",insights:"Insights",strain:"Strain"}[S.v]'),
+    (NAV_INS + '</nav>', NAV_INS + NAV_STRAIN + '</nav>'),
+    ('// ---------- data\nroute();', _src("treadmill.js") + '\n' + _src("split.js") + '\n// ---------- data\nroute();'),
+]
+PATCHES += [
+    ('<p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(clk(a))}</p><button class="btn p big" data-a="lfinish">Finish and save</button>',
+     '<p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(segsOf(a).wo)}${postStep(a)?" · warm-down running":""}</p>${postStep(a)?`<button class="btn p big" data-a="lunlock">Warm-down: weigh out, steam</button><button class="btn" data-a="lfinish">Finish and save</button>`:`<button class="btn p big" data-a="lfinish">Finish and save</button>`}${addRoundBtn(a)}'),
+]
+PATCHES += [
+    # round break: a full card (and lock-in view) between rounds until the next set starts
+    ('if(nx<=a.items.indexOf(i)&&curRound(a)>cr)toast("Round "+cr+" done. Round "+curRound(a)+" next.")', 'if(curRound(a)>cr){a.rbrk={r:cr,at:now};roundCue()}'),
+    ('sset:()=>{const a=S.act,now=Date.now();', 'sset:()=>{const a=S.act,now=Date.now();if(a)a.rbrk=null;'),
+    ('sskip:()=>{const a=S.act,', 'sskip:()=>{if(S.act)S.act.rbrk=null;const a=S.act,'),
+    ('scur:d=>{const a=S.act,', 'scur:d=>{if(S.act)S.act.rbrk=null;const a=S.act,'),
+    (':!allDone&&ci?`<div class="card now', ':!allDone&&ci&&a.rbrk&&!a.curSince?roundBreak(a):!allDone&&ci?`<div class="card now'),
+    (':allDone&&postStep(a)?stepCard(a,postStep(a),dn):allDone?`<div class="card now slide"><h2>All <em>done</em></h2>', ':allDone&&postStep(a)?addRoundBtn(a)+stepCard(a,postStep(a),dn):allDone?addRoundBtn(a)+`<div class="card now slide"><h2>All <em>done</em></h2>'),
+    ('  if(!ci)return top;\n', '  if(!ci)return top;\n  if(a.rbrk&&!a.curSince&&a.run)return top+`<button class="lkz lktap rbz" data-a="ltap" aria-label="Start the next round">${rbBody(a,1)}</button>`;\n'),
+]
+REPLACE_ALL += [
+    ('S.wprev={};S.act={acc:0,run:false,cur:0,', 'S.wprev={};S.tprev=null;S.tmRead=null;S.act={acc:0,run:true,since:Date.now(),curSince:null,ph:[{p:"wu",at:0}],cur:0,'),
+    ('full-body mobility. Not counted in session time.', 'full-body mobility. Counts as warm-up.'),
+    ('. Recovery, not counted in session time.', '. Part of your warm-down.'),
+    ('"Before you start":"Cool-down"', '"Before you start":"Warm-down"'),
+    ('Optional · not counted in session time', 'Optional · part of warm-down'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
