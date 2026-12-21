@@ -136,3 +136,9 @@ const roundBreak=a=>`<div class="card now rbc ${S.anim==="now"?"slide":""}">${rb
 .rbc{animation:rbpulse 1.4s ease-out 3}
 @media (prefers-reduced-motion: reduce){.rbc{animation:none}}
 `;document.head.appendChild(c)})();
+
+// ---- One more round: after the last round, add a round of the same exercises ----
+const addRoundBtn=a=>`<button class="btn addr" data-a="addround">＋ Add another round <small>round ${a.rounds+1} · ${a.items.length} exercise${a.items.length===1?"":"s"}</small></button>`;
+acts.addround=()=>{const a=S.act;if(!a)return;const now=Date.now();a.rounds++;a.cur=0;a.curSince=null;a.restSince=a.run?now:null;a.rbrk={r:a.rounds-1,at:now};S.anim="now";saveDraft();draw();
+  setTimeout(()=>document.querySelector(".rbc")?.scrollIntoView({block:"center",behavior:RM?"auto":"smooth"}),80);toast(`Round ${a.rounds} added`)};
+(()=>{const c=document.createElement("style");c.textContent=`.addr{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px;margin:0 0 12px;border:1.5px dashed rgba(216,48,54,.7);background:rgba(216,48,54,.1);border-radius:22px;font-size:16px}.addr small{font-size:12px;color:var(--mute);font-weight:400}#lock .addr{margin:10px 0 0}`;document.head.appendChild(c)})();

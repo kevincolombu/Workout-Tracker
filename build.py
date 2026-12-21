@@ -151,7 +151,7 @@ PATCHES += [
 ]
 PATCHES += [
     ('<p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(clk(a))}</p><button class="btn p big" data-a="lfinish">Finish and save</button>',
-     '<p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(segsOf(a).wo)}${postStep(a)?" · warm-down running":""}</p>${postStep(a)?`<button class="btn p big" data-a="lunlock">Warm-down: weigh out, steam</button><button class="btn" data-a="lfinish">Finish and save</button>`:`<button class="btn p big" data-a="lfinish">Finish and save</button>`}'),
+     '<p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(segsOf(a).wo)}${postStep(a)?" · warm-down running":""}</p>${postStep(a)?`<button class="btn p big" data-a="lunlock">Warm-down: weigh out, steam</button><button class="btn" data-a="lfinish">Finish and save</button>`:`<button class="btn p big" data-a="lfinish">Finish and save</button>`}${addRoundBtn(a)}'),
 ]
 PATCHES += [
     # round break: a full card (and lock-in view) between rounds until the next set starts
@@ -160,6 +160,7 @@ PATCHES += [
     ('sskip:()=>{const a=S.act,', 'sskip:()=>{if(S.act)S.act.rbrk=null;const a=S.act,'),
     ('scur:d=>{const a=S.act,', 'scur:d=>{if(S.act)S.act.rbrk=null;const a=S.act,'),
     (':!allDone&&ci?`<div class="card now', ':!allDone&&ci&&a.rbrk&&!a.curSince?roundBreak(a):!allDone&&ci?`<div class="card now'),
+    (':allDone&&postStep(a)?stepCard(a,postStep(a),dn):allDone?`<div class="card now slide"><h2>All <em>done</em></h2>', ':allDone&&postStep(a)?addRoundBtn(a)+stepCard(a,postStep(a),dn):allDone?addRoundBtn(a)+`<div class="card now slide"><h2>All <em>done</em></h2>'),
     ('  if(!ci)return top;\n', '  if(!ci)return top;\n  if(a.rbrk&&!a.curSince&&a.run)return top+`<button class="lkz lktap rbz" data-a="ltap" aria-label="Start the next round">${rbBody(a,1)}</button>`;\n'),
 ]
 REPLACE_ALL += [

@@ -912,7 +912,7 @@ const vSession=()=>{
   <div class="nowg"><div><h2 style="font-size:26px">${esc(ci.name)}</h2>${(()=>{const ll=lastLine(ci.ex),hv=heavier(ci.ex,ci.load);return (ll?`<div class="lastl">${esc(ll)}</div>`:"")+nudgeHTML(ci,a.cur)})()}<button class="nowv" data-a="texp" data-k="${a.cur}">${esc(loadTxt(ci.load,ci.n,ce.equip))} × ${esc(ci.amount)} ${esc(unitL(ci.unit))}${ci.perSide?" each side":""}${ci.sets>1?" × "+ci.sets:""} <span class="mute">· edit</span></button></div>
   <div class="xt ${a.run&&!a.curSince?"rest":""}"><b id="xt">${fmtEl(a.run&&!a.curSince?restT(a):setT(a))}</b><span>${a.run&&!a.curSince?"resting":"this set"}</span></div></div>
   <div class="nowb">${a.run&&a.curSince?`<button class="btn p big" data-a="sdone">✓ Set done</button>`:a.run?`<button class="btn p big" data-a="sset">▶ Start set</button>`:`<button class="btn p big" data-a="sgo">${a.acc?"Resume":"Start"} timer</button>`}<button class="btn" data-a="sskip">Skip</button><button class="btn g" data-a="einfo" data-id="${esc(ci.ex)}">Form</button></div></div>`
-  :allDone&&postStep(a)?stepCard(a,postStep(a),dn):allDone?`<div class="card now slide"><h2>All <em>done</em></h2><p class="mute">${dn} sets in ${fmtEl(clk(a))}. Tap Finish to save it to your history.</p></div>`:""}
+  :allDone&&postStep(a)?addRoundBtn(a)+stepCard(a,postStep(a),dn):allDone?addRoundBtn(a)+`<div class="card now slide"><h2>All <em>done</em></h2><p class="mute">${dn} sets in ${fmtEl(clk(a))}. Tap Finish to save it to your history.</p></div>`:""}
   ${(()=>{const P=a.pre,w=P.warm,km=Math.round(w.speed*w.min/60*100)/100,op=S.exp==="warm",stp=(f,d,lab,u,v)=>`<div><small>${lab}</small><div class="step"><button data-a="prest" data-f="${f}" data-d="${-d}" aria-label="Less">−</button><input type="number" inputmode="decimal" data-pf="${f}" value="${v}"><button data-a="prest" data-f="${f}" data-d="${d}" aria-label="More">+</button></div><small class="mute">${u}</small></div>`;
   return `<div class="sec2"><h3>Before round 1</h3><span class="mute sm">${P.stretch.done?"Stretched":P.stretch.skip?"Stretch skipped":"Stretch first"}${w.done?" · warmed up":""}</span></div>
   ${wTile("pre")}<div class="tile pre ${P.stretch.done?"fin":""}"><div class="th prer"><button class="ckb" data-a="pretick" data-p="stretch" aria-label="Mark stretching done"><span class="ckc ${P.stretch.done?"on":""}">${P.stretch.done?ICO.chk:""}</span></button><span class="rx">${P.stretch.min} min</span><div class="t"><strong>Stretching</strong><div class="sm mute">Full-body mobility</div></div></div></div>
@@ -1367,7 +1367,7 @@ let LKK=null,LKP=-1;
 const lkMain=a=>{const st=lkState(a),cr=curRound(a),ci=a.items[a.cur],ce=ci?exOf(ci.ex):{};
   const top=`<div class="lkt"><button class="lkx" data-a="lunlock" aria-label="Leave lock in mode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="lkr">${st==="done"?"All rounds done":"Round "+cr+" of "+a.rounds}</span><span class="lke"><b id="lke" class="dot">${fmtEl(clk(a))}</b></span></div>`;
   const back=(LKH.length?`<button class="btn g" data-a="lback">↶ Back</button>`:"");
-  if(st==="done")return top+`<div class="lkz lkdone"><div class="lkst">Done</div><h1 class="lkn">All <em>done</em></h1><p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(segsOf(a).wo)}${postStep(a)?" · warm-down running":""}</p>${postStep(a)?`<button class="btn p big" data-a="lunlock">Warm-down: weigh out, steam</button><button class="btn" data-a="lfinish">Finish and save</button>`:`<button class="btn p big" data-a="lfinish">Finish and save</button>`}${back?`<div class="lkb">${back}</div>`:""}</div>`;
+  if(st==="done")return top+`<div class="lkz lkdone"><div class="lkst">Done</div><h1 class="lkn">All <em>done</em></h1><p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(segsOf(a).wo)}${postStep(a)?" · warm-down running":""}</p>${postStep(a)?`<button class="btn p big" data-a="lunlock">Warm-down: weigh out, steam</button><button class="btn" data-a="lfinish">Finish and save</button>`:`<button class="btn p big" data-a="lfinish">Finish and save</button>`}${addRoundBtn(a)}${back?`<div class="lkb">${back}</div>`:""}</div>`;
   if(st.startsWith("pre:")){const k=st.slice(4),P=a.pre;
     if(k==="wpre")return top+`<div class="lkz"><div class="lkl">Before you start</div><h1 class="lkn">Weigh-in</h1><p class="mute">Weigh in on the normal screen first, or skip it.</p><div class="lkbr"><button class="btn p" data-a="lunlock">Weigh in</button><button class="btn" data-a="lstep" data-p="wpre">Skip</button></div></div>`;
     const nm=k==="stretch"?"Stretching":"Warm-up",sub=k==="stretch"?P.stretch.min+" min full-body mobility":`Treadmill ${P.warm.speed} km/h · ${P.warm.incline}% incline · optional`;
@@ -2144,6 +2144,12 @@ const roundBreak=a=>`<div class="card now rbc ${S.anim==="now"?"slide":""}">${rb
 .rbc{animation:rbpulse 1.4s ease-out 3}
 @media (prefers-reduced-motion: reduce){.rbc{animation:none}}
 `;document.head.appendChild(c)})();
+
+// ---- One more round: after the last round, add a round of the same exercises ----
+const addRoundBtn=a=>`<button class="btn addr" data-a="addround">＋ Add another round <small>round ${a.rounds+1} · ${a.items.length} exercise${a.items.length===1?"":"s"}</small></button>`;
+acts.addround=()=>{const a=S.act;if(!a)return;const now=Date.now();a.rounds++;a.cur=0;a.curSince=null;a.restSince=a.run?now:null;a.rbrk={r:a.rounds-1,at:now};S.anim="now";saveDraft();draw();
+  setTimeout(()=>document.querySelector(".rbc")?.scrollIntoView({block:"center",behavior:RM?"auto":"smooth"}),80);toast(`Round ${a.rounds} added`)};
+(()=>{const c=document.createElement("style");c.textContent=`.addr{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px;margin:0 0 12px;border:1.5px dashed rgba(216,48,54,.7);background:rgba(216,48,54,.1);border-radius:22px;font-size:16px}.addr small{font-size:12px;color:var(--mute);font-weight:400}#lock .addr{margin:10px 0 0}`;document.head.appendChild(c)})();
 
 // ---------- data
 route();
