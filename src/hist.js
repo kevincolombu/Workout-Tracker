@@ -53,6 +53,7 @@ const hDue=w=>{const la=lastAny(),mx=Math.max(...Object.values(w.mus),0),low=ALL
 const vHist=()=>{const all=sesList();
   if(!all.length)return `<div class="bar"><h2>Training <em>history</em></h2></div><div class="empty">No sessions logged yet. Finish a routine and your strain, muscles and sessions show here.</div>`;
   const lo=hMin();S.hw=Math.max(lo,Math.min(0,S.hw));
+  if(S.hday&&!all.some(([,s])=>dKey(s.start)===S.hday))S.hday=""; // its last session was deleted or moved
   const from=hFrom(S.hw),w=hSum(from,7),now=S.hw===0,dj=S.hday?w.days.findIndex(d=>dKey(d.t)===S.hday):-1,D=dj>=0?w.days[dj]:null,v=D?hSum(D.t,1):w;
   const pf=S.hw===0?day0(from,-7):hFrom(S.hw-1),full=pf>=day0(all[all.length-1][1].start),pw=full?hSum(pf,7):null,pc=pw&&pw.tot?Math.round((w.tot-pw.tot)/pw.tot*100):null;
   const rows=Object.entries(v.mus).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]),mx=rows[0]?.[1]||1,heat=Object.fromEntries(rows),dmx=Math.max(...w.days.map(d=>d.v),.001),la=lastAny();
