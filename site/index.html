@@ -2313,14 +2313,14 @@ const fuDraw=()=>{const a=sh.querySelector(".sheet"),y=a?a.scrollTop:0;draw();co
 const FUI={shake:'<path d="M6 9h12l-1.4 10.2a1.5 1.5 0 0 1-1.5 1.3H8.9a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M12 9l1.5-5.5H16.5M6.7 14h10.6"/>',drink:'<path d="M5.5 8.5h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16.5 10.5h1.3a2.3 2.3 0 0 1 0 4.6h-1.5M9 5.5V3.8M13 5.5V3.8"/>',supp:'<rect x="2.8" y="8.2" width="18.4" height="7.6" rx="3.8" transform="rotate(-45 12 12)"/><path d="M9.3 9.3l5.4 5.4"/>'};
 const fuIcon=(k,s=20)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FUI[k]||FUI.supp}</svg>`;
 const fuWhen=(x,late)=>x.t==="wo"?(x.need?"After today's session":"On training days"):x.t==="wb"?(x.need?"Due with today's session":"On training days"):(late?"Due since ":"")+fuClock(x.t);
-// A drink or shake that isn't ticked yet shows as a recipe to follow. Once taken it folds down to a row.
-const fuCard=(x,late)=>{const i=x.i,due=late||(fuTr(x.t)&&x.need),sub=fuWhen(x,late),tag=i.protein?i.protein+" g protein":fuDose(i.dose,i.unit);
-  return `<div class="card furc ${due?"late":""}"><button class="furh" data-a="fuopen" data-k="${esc(x.key)}" aria-label="${esc(i.name)}, change or see details"><span class="furi">${fuIcon(i.kind,24)}</span><span class="t"><strong>${esc(i.name)}</strong><small>${esc(sub)}</small></span>${tag?`<span class="fud">${esc(tag)}</span>`:""}</button><ul>${i.parts.map(q=>`<li><span>${esc(q.n)}</span><span>${esc(q.a)}</span></li>`).join("")}</ul><button class="btn ${due?"p":""}" data-a="futick" data-k="${esc(x.key)}" aria-label="Mark ${esc(i.name)} as taken">Mark as taken</button></div>`};
 const fuTick='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-const fuRow=(x,late)=>{const l=x.log,ds=l?fuDose(l.d,l.u):fuDose(x.i.dose,x.i.unit),nm=l?l.n:x.i.name;
-  const np=(l||x.i).parts?.length,sub=l?"Taken at "+fuClock(fuHM(l.at))+(np?` · ${np} ingredient${np>1?"s":""}`:""):fuWhen(x,late);
-  return `<div class="fur ${l?"on":""} ${late?"late":""}"><button class="fuc" data-a="futick" data-k="${esc(x.key)}" aria-pressed="${!!l}" aria-label="${esc(nm)} taken">${l?fuTick:""}</button><button class="fub" data-a="fuopen" data-k="${esc(x.key)}"><span class="t"><strong>${esc(nm)}</strong><small>${esc(sub)}</small></span>${ds?`<span class="fud">${esc(ds)}</span>`:""}</button></div>`};
+// A drink or shake with ingredients is one line too; its arrow opens the recipe (S.fxp holds the open ones).
+const fuRow=(x,late)=>{const l=x.log,ds=l?fuDose(l.d,l.u):fuDose(x.i.dose,x.i.unit),nm=l?l.n:x.i.name,parts=(l||x.i).parts||[],pr=l?l.p:x.i.protein,k=esc(x.key),due=!l&&(late||(fuTr(x.t)&&x.need));
+  const sub=l?"Taken at "+fuClock(fuHM(l.at)):fuWhen(x,late),box=`<button class="fuc" data-a="futick" data-k="${k}" aria-pressed="${!!l}" aria-label="${esc(nm)} taken">${l?fuTick:""}</button>`,cls=`fur ${l?"on":""} ${due?"late":""}`;
+  if(!parts.length)return `<div class="${cls}">${box}<button class="fub" data-a="fuopen" data-k="${k}"><span class="t"><strong>${esc(nm)}</strong><small>${esc(sub)}</small></span>${ds?`<span class="fud">${esc(ds)}</span>`:""}</button></div>`;
+  const o=!!S.fxp?.[x.key],tag=ds||(pr?pr+" g protein":"");
+  return `<div class="${cls}">${box}<button class="fub" data-a="fuexp" data-k="${k}" aria-expanded="${o}"><span class="t"><strong>${esc(nm)}</strong><small>${esc(sub)}</small></span>${tag?`<span class="fud">${esc(tag)}</span>`:""}<span class="fux ${o?"o":""}">${chev("M6 9l6 6 6-6")}</span></button></div>${o?`<div class="furx"><ul>${parts.map(q=>`<li><span>${esc(q.n)}</span><span>${esc(q.a)}</span></li>`).join("")}</ul><button class="btn sm" data-a="fuopen" data-k="${k}">Change amounts</button></div>`:""}`};
 
 const fuStrip=()=>{const td=fuKey(Date.now()),sel=fuDay(),end=new Date(fuT0(td));end.setDate(end.getDate()+(S.fwk||0)*7);
   const ds=Array.from({length:7},(_,j)=>{const d=new Date(end);d.setDate(d.getDate()-6+j);return fuKey(d)}),C=2*Math.PI*17;
@@ -2333,7 +2333,7 @@ const vFuel=()=>{const k=fuDay(),td=fuKey(Date.now()),live=Object.values(FU.item
   const pl=fuPlan(k),keys=new Set(pl.map(x=>x.key)),lg=FU.log[k]||{},ex=Object.entries(lg).filter(([q])=>!keys.has(q)).sort((a,b)=>a[1].at-b[1].at),s=fuScore(k);
   const pr=Math.round(Object.values(lg).reduce((t,e)=>t+(+e.p||0),0)),hasP=pr>0||Object.values(FU.items).some(i=>!i.to&&i.protein),lt=k===td?new Set(fuLate().map(x=>x.key)):new Set();
   return fuStrip()+`<div class="card fusum"><div><b class="dot">${s.n}/${s.of}</b><span>${k===td?"taken today":"taken "+esc(new Date(fuT0(k)).toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"short"}))}</span></div>${hasP?`<div><b class="dot">${pr} g</b><span>protein</span></div>`:""}<button class="btn" data-a="funew">Add</button></div>`
-  +FUG.map(([g,n])=>{const l=pl.filter(x=>fuGrp(x.t)===g);if(!l.length)return "";const open=l.filter(x=>!x.log);return `<div class="fug"><div class="fuh"><h3>${n}</h3>${open.length>1?`<button class="btn g sm" data-a="fuall" data-g="${g}">Tick all</button>`:""}</div>${l.filter(x=>x.i.parts?.length).map(x=>x.log?`<div class="card ful">${fuRow(x)}</div>`:fuCard(x,lt.has(x.key))).join("")}${(q=>q.length?`<div class="card ful">${q.map(x=>fuRow(x,lt.has(x.key))).join("")}</div>`:"")(l.filter(x=>!x.i.parts?.length))}</div>`}).join("")
+  +FUG.map(([g,n])=>{const l=pl.filter(x=>fuGrp(x.t)===g);if(!l.length)return "";const open=l.filter(x=>!x.log);return `<div class="fug"><div class="fuh"><h3>${n}</h3>${open.length>1?`<button class="btn g sm" data-a="fuall" data-g="${g}">Tick all</button>`:""}</div><div class="card ful">${l.map(x=>fuRow(x,lt.has(x.key))).join("")}</div></div>`}).join("")
   +(pl.length?"":`<div class="empty">Nothing planned for this day.</div>`)
   +(ex.length?`<div class="fug"><div class="fuh"><h3>Also logged</h3></div><div class="card ful">${ex.map(([q,e])=>`<div class="fur on"><span class="fuki">${fuIcon(e.k)}</span><button class="fub" data-a="fuopen" data-k="${esc(q)}"><span class="t"><strong>${esc(e.n)}</strong><small>${esc(fuClock(fuHM(e.at)))}</small>${e.parts?.length?`<small class="fupt">${esc(fuPartTxt(e.parts))}</small>`:""}</span>${e.d?`<span class="fud">${esc(fuDose(e.d,e.u))}</span>`:""}</button></div>`).join("")}</div></div>`:"")
   +`<button class="btn" style="width:100%;margin:4px 0 16px" data-a="fulog">Log a one-off shake, drink or supplement</button>`+fuRemCard()+`<p class="sm mute" style="margin:0 4px">Your plan and log are saved on this phone only.</p>`};
@@ -2421,6 +2421,7 @@ Object.assign(acts,{
   fuwk:d=>{S.fwk=Math.min(0,(S.fwk||0)+ +d.d);const e=new Date(fuT0(fuKey(Date.now())));e.setDate(e.getDate()+S.fwk*7);S.fday=S.fwk?fuKey(e):"";draw()},
   futick:d=>{const k=fuDay(),x=fuPlan(k).find(p=>p.key===d.k);if(!x)return;fuPut(k,d.k,x.log?null:fuEntry(x.i,fuAt(k)));navigator.vibrate?.(12);draw()},
   fuall:d=>{const k=fuDay();fuPlan(k).filter(x=>fuGrp(x.t)===d.g&&!x.log).forEach(x=>{(FU.log[k]=FU.log[k]||{})[x.key]=fuEntry(x.i,fuAt(k))});fuSave();navigator.vibrate?.(12);draw()},
+  fuexp:d=>{S.fxp={...(S.fxp||{}),[d.k]:!S.fxp?.[d.k]};draw()},
   fuopen:d=>{const k=fuDay(),l=FU.log[k]?.[d.k],i=FU.items[d.k.split("@")[0]];if(!l&&!i)return;S.sheet={k:"fuday",day:k,key:d.k,was:!!l,e:fuFrom(l||fuEntry(i,fuAt(k)))};draw()},
   fulog:()=>{const k=fuDay();S.sheet={k:"fuday",day:k,key:"",e:{kind:"shake",name:"",dose:"",unit:"scoop",protein:"",at:fuHM(fuAt(k))}};draw()},
   fudsave:()=>{const s=S.sheet,e=s.e,nm=String(e.name).trim();if(!nm){toast("Give it a name");return}const d=fuNum(e.dose),[h,m]=(e.at||"12:00").split(":").map(Number),t=new Date(fuT0(s.day));t.setHours(h,m);
@@ -2459,11 +2460,9 @@ nav a{position:relative}
 @media(max-width:600px){nav{gap:6px}nav a{width:48px;height:48px;min-height:48px}}
 @media(max-width:350px){nav{gap:3px}nav a{width:44px;height:44px;min-height:44px}}
 .fubg{position:absolute;top:-2px;right:-2px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--act);color:#fff;font-size:11px;font-weight:700;line-height:19px;text-align:center}
-.furc{padding:14px 16px 16px}.furh{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:0;text-align:left;color:var(--ink);min-height:44px}
-.furh .t{flex:1;display:grid}.furh strong{font-size:18px;font-weight:500;line-height:1.25;overflow-wrap:anywhere}.furh small{font-size:13px;color:var(--mute)}.furc.late small{color:#ff8a8e}
-.furi{flex:none;width:44px;height:44px;border-radius:14px;background:var(--soft);color:#ff8a8e;display:grid;place-items:center}
-.furc ul{list-style:none;margin:10px 0;padding:0}.furc li{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.3}.furc li span:last-child{color:var(--mute);text-align:right}
-.furc>.btn{width:100%;min-height:46px}
+.fux{flex:none;width:24px;display:grid;place-items:center;color:var(--mute);transition:transform .2s}.fux.o{transform:rotate(180deg)}
+.furx{padding:0 0 14px 44px}.furx ul{list-style:none;margin:0 0 10px;padding:0}.furx li{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.3}.furx li span:last-child{color:var(--mute);text-align:right}
+@media(prefers-reduced-motion:reduce){.fux{transition:none}}
 .fuw{display:flex;align-items:center;gap:2px;margin:0 -8px 14px}
 .fua{flex:none;width:32px;height:44px;border:0;background:none;color:var(--mute);display:grid;place-items:center;padding:0}.fua:disabled{opacity:.25}
 .fuds{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
