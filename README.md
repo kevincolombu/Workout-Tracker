@@ -8,6 +8,13 @@ Home-screen web app version of the claude.ai "Kettlebell routines" artifact.
 - `site/config.js` – Supabase URL + publishable key, Spotify Client ID.
 - Vercel serves the `site/` folder. Supabase: shared hub project `gifteo` (Sydney). This app's objects are prefixed `kb_`: table `kb_docs(coll,id,data)`, functions `kb_is_owner`/`kb_claim_app`, owner row in `kb_app_owner`, bucket `kb-media`. Sign in with the hub account; only the owner in `kb_app_owner` gets in. Photos are condensed before upload (800px, greyscale, JPEG q0.6).
 
+## Supplements + nutrition
+
+- `src/library.js` – the Library tab: routines and exercises behind one sliding pill.
+- `src/fuel.js` – the Nutrition tab. The plan and log stay on the phone (localStorage `kb-fuel`).
+- `src/fuelinfo.js` – what each ingredient and supplement contains, daily amounts, benefits and sources.
+- `supabase/functions/kb-remind` – lock-screen reminders (Web Push), run every minute by the `kb-remind` cron job in `supabase/migrations`. Test with `deno test supabase/functions/kb-remind/handler_test.ts`. Deploy it with JWT checking off: the app has no login.
+
 ## Body map artwork
 
 The muscle map shapes are traced from the BodyParts3D / Z-Anatomy 3D model, as packaged in BodyExplorer (github.com/JohanBellander/BodyExplorer):

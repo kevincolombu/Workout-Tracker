@@ -180,6 +180,38 @@ PATCHES += [
     ('const h=location.hash.slice(1);const nv=["train","routines","library","history","insights"]', 'let h=location.hash.slice(1);if(h==="strain")h="history";const nv=["train","routines","library","history","insights"]'),
 ]
 
+# ---- Supplements + nutrition tab (src/fuel.js) ----
+NAVF = '<a href="#nutrition" data-v="nutrition" aria-label="Supplements and nutrition" title="Nutrition"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="8.2" width="18.4" height="7.6" rx="3.8" transform="rotate(-45 12 12)"/><path d="M9.3 9.3l5.4 5.4"/></svg></a>'
+PATCHES += [
+    ('// ---------- data\nroute();', _src("fuel.js") + '\n' + _src("fuelinfo.js") + '\n// ---------- data\nroute();'),
+    (NAV_INS + '</nav>', NAV_INS + NAVF + '</nav>'),
+    ('const nv=["train","routines","library","history","insights"]', 'const nv=["train","routines","library","history","insights","nutrition"]'),
+    ('history:vHist,insights:vInsights}[S.v]', 'history:vHist,insights:vInsights,nutrition:vFuel}[S.v]'),
+    ('history:"History",insights:"Insights"}[S.v]', 'history:"History",insights:"Insights",nutrition:"Nutrition"}[S.v]'),
+    ('s.k==="hedit"?heditForm(s):', 's.k==="hedit"?heditForm(s):s.k==="fuitem"?fuItemForm(s):s.k==="fuday"?fuDayForm(s):s.k==="fupaste"?fuPasteForm(s):'),
+    ('  after();lockDraw();\n};', '  after();lockDraw();fuBadge();\n};'),
+]
+
+# ---- Library tab: routines + exercises (src/library.js) ----
+def _cut(a, b):  # the exact text from a up to (not including) b in the page
+    i = s.index(a); return s[i:s.index(b, i)]
+PATCHES += [
+    ('// ---------- data\nroute();', _src("library.js") + '\n// ---------- data\nroute();'),
+    (_cut('<a href="#routines" data-v="routines"', '<a href="#library"'), ''),
+    ('if(h==="strain")h="history";const nv=["train","routines","library",', 'if(h==="strain")h="history";if(h==="routines")h="library";const nv=["train","library",'),
+    ('if(nv!==S.v)S.anim="enter";', 'if(nv!==S.v){S.anim="enter";if(nv==="library"){S.lib="r";delete S.pills.lib}}'),
+    ('routines:vRoutines,library:vLibrary,history:vHist,', 'library:vLib,history:vHist,'),
+    ('{routines:"Routines",library:"Library",', '{library:"Library",'),
+    ('s.k==="fupaste"?fuPasteForm(s):', 's.k==="fupaste"?fuPasteForm(s):s.k==="fuinfo"?fuInfoForm(s):s.k==="libadd"?libAddForm():'),
+    ('pillMove(document.querySelector(".seg"),"seg");', 'pillMove(document.querySelector(".seg"),"seg");pillMove(document.querySelector(".lseg"),"lib");'),
+    ('data-a="rback">← Routines</button>', 'data-a="rback">← Back</button>'),
+    ('<strong>${k+1}. ${esc(e.name)}</strong> ${e.review', '<button class="exl" data-a="einfo" data-id="${esc(it.ex)}">${k+1}. ${esc(e.name)}</button> ${e.review'),
+    ("${musLine(e)}${vids(e)}<div class=\"notes\"><h4>How it's done", "${usedHTML(id)}${musLine(e)}${vids(e)}<div class=\"notes\"><h4>How it's done"),
+    (_cut('const vRoutines=()=>{', 'const vREdit='), ''),
+    (_cut('const vLibrary=()=>{', 'const weekStart='), ''),
+    ('<div class="xa"><button class="btn p sm" data-a="lquick"', '${usedHTML(id)}<div class="xa"><button class="btn p sm" data-a="lquick"'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
