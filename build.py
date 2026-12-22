@@ -212,6 +212,21 @@ PATCHES += [
     ('<div class="xa"><button class="btn p sm" data-a="lquick"', '${usedHTML(id)}<div class="xa"><button class="btn p sm" data-a="lquick"'),
 ]
 
+# ---- Standard moves: built-in catalogue + form guides (src/standard.js) ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("standard.js") + '\n// ---------- data\nroute();'),
+    ('s.k==="libadd"?libAddForm():', 's.k==="libadd"?libAddForm():s.k==="std"?stdForm():'),
+    ('<div id="ll">${filtered().map(libRow).join("")||`<div class="empty">No exercises match.</div>`}</div><p class="sm mute">“To confirm”', '<div id="ll">${libList()}</div><p class="sm mute">“To confirm”'),
+    ('const vLibE=()=>`${filt()}', 'const vLibE=()=>`${stdLink()}${filt()}'),
+    ('data-a="efromlink">From a video link</button></div>`;', 'data-a="efromlink">From a video link</button><button class="btn big" data-a="stdopen">From the standard moves</button></div>`;'),
+    ('if(t.id==="q"){S.q=t.value;const l=document.getElementById("ll");if(l)l.innerHTML=', 'if(t.id==="q"){S.q=t.value;const l=document.getElementById("ll");if(l)l.innerHTML=!S.sheet&&S.v==="library"&&!S.er?libList():'),
+    # guides sit around the exercise's own cues, in the library card and in Details
+    ('<p>${esc(e.how||"No description yet.")}</p>${cu.length', '<p>${esc(e.how||"No description yet.")}</p>${gSteps(id)}${cu.length'),
+    ('</ul>`:""}${prov||e.review?', '</ul>`:""}${gMore(id)}${prov||e.review?'),
+    ('<p style="margin:0">${esc(e.how||"No description yet.")}</p>\n', '<p style="margin:0">${esc(e.how||"No description yet.")}</p>${gSteps(id)}\n'),
+    ('</ul>`:""}\n${prov||e.review?', '</ul>`:""}\n${gMore(id)}${prov||e.review?'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:

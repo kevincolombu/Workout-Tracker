@@ -1,0 +1,271 @@
+// ===== Standard moves: a built-in catalogue of common kettlebell exercises with form guides (Library tab) =====
+// STD holds moves to browse and add. Adding one saves a normal exercise under the same id, so it can be edited, trained and put in routines.
+// GUIDE adds steps, tips and sources to exercises that were already in the library. Guides stay in the code and are looked up by id.
+// Written in our own words from the pages in STSRC, checked 2026-12-22. Loads and reps are starting suggestions.
+const STSRC={
+  swset:["StrongFirst: swing set-up","https://www.strongfirst.com/2-common-errors-kettlebell-swing-set/"],
+  nike:["Nike: kettlebell swings","https://www.nike.com/a/kettlebell-swings"],
+  ace:["ACE: starting with kettlebells","https://www.acefitness.org/resources/pros/expert-articles/5269/how-to-get-started-with-kettlebells/?topicScope=wellness"],
+  nasmdl:["NASM: kettlebell deadlift","https://www.nasm.org/resource-center/exercise-library/kettlebell-deadlift"],
+  nasmgs:["NASM: goblet squat","https://www.nasm.org/resource-center/blog/training/how-to-perform-goblet-squats"],
+  rdl:["BarBend: Romanian deadlift","https://barbend.com/Romanian-deadlift/"],
+  sldl:["StrongFirst: single-leg deadlift","https://www.strongfirst.com/single-leg-deadlift-underutilized-skill/"],
+  bb:["BarBend: best kettlebell exercises","https://barbend.com/best-kettlebell-exercises/"],
+  sl:["StrengthLog: kettlebell exercises","https://www.strengthlog.com/?p=33432"],
+  sfs:["Set For Set: 50 kettlebell exercises","https://www.setforset.com/blogs/news/50-best-kettlebell-exercises"],
+  hp:["Kettlebells Workouts: high pull","https://kettlebellsworkouts.com/teaching-points-for-the-kettlebell-high-pull/"],
+  cl:["Kettlebells Workouts: clean","https://kettlebellsworkouts.com/teaching-points-for-the-kettlebell-clean/"],
+  cf:["CrossFit: double push press and jerk","https://www.crossfit.com/essentials/double-kettlebell-push-press-and-jerk"],
+  cp:["BarBend: clean and press","https://barbend.com/kettlebell-clean-and-press/"],
+  sn:["BOXROX: snatch mistakes","https://www.boxrox.com/common-mistakes-in-the-kettlebell-snatch-and-how-to-fix-them/"],
+  cos:["BarBend: Cossack squat","https://barbend.com/cossack-squat/"],
+  rl:["MasterClass: reverse lunge","https://www.masterclass.com/articles/reverse-lunge-guide"],
+  bss:["Experience Life: Bulgarian split squat","https://experiencelife.lifetime.life/article/break-it-down-how-to-do-the-bulgarian-split-squat/"],
+  hk:["Human Kinetics: overhead pressing","https://us.humankinetics.com/blogs/excerpt/overhead-pressing"],
+  pm:["StrongFirst: pressing","https://www.strongfirst.com/a-pressing-matter/"],
+  bu:["BarBend: bottoms-up press","https://barbend.com/bottoms-up-kettlebell-press/"],
+  fp:["StrengthLog: floor press","https://www.strengthlog.com/kettlebell-floor-press/"],
+  po:["Experience Life: pullover","https://experiencelife.lifetime.life/article/the-dumbbell-pullover"],
+  rr:["BarBend: renegade row","https://barbend.com/kettlebell-renegade-row/"],
+  row:["StrengthLog: kettlebell row","https://www.strengthlog.com/kettlebell-row/"],
+  gu:["StrongFirst: Turkish get-up","https://www.strongfirst.com/the-turkish-get-up/"],
+  wm:["Experience Life: windmill","https://experiencelife.lifetime.life/article/the-kettlebell-windmill/"],
+  ab:["Experience Life: arm bar","https://experiencelife.lifetime.life/article/break-it-down-the-arm-bar/"],
+  pt:["StrengthLog: plank pull-through","https://www.strengthlog.com/kettlebell-plank-pull-through/"],
+  f8:["Sportskeeda: figure 8","https://www.sportskeeda.com/health-and-fitness/how-do-figure-8-tips-technique-correct-form-benefits-common-mistakes"],
+  ca:["Experience Life: carries","https://experiencelife.lifetime.life/article/break-it-down-how-to-do-a-kettlebell-carry/"],
+  hkc:["Human Kinetics: farmer's carry","https://us.humankinetics.com/blogs/excerpt/farmer-s-carry"],
+  fs:["Tom's Guide: double front squat","https://www.tomsguide.com/how-to/double-kettlebell-front-squat-how-to-do-it-and-the-benefits-for-building-strength"]};
+const STLV=["","Starter","Intermediate","Advanced"];
+// id, name, g (group), lv (1-3), dose [load, bells, amount, unit, per side], tags, m1, m2, how, st (steps), cue, bad (mistakes), tip, mind (safety), src
+const STD=[
+{id:"std-deadlift",name:"Kettlebell Deadlift",g:"Hinges",lv:1,d:[32,1,12,"reps",0],tags:["legs","back"],m1:["glutes","hamstrings"],m2:["lower back","adductors","traps","lats"],
+  how:"Hinge down to a bell between your feet and stand up with it. The base for swings, cleans and snatches.",
+  st:["Stand hip to shoulder-width with the bell between your feet.","Push your hips back, soften the knees and take the handle in both hands.","Brace, then push the floor away and drive the hips forward to stand.","Hinge back down with the bell close until it touches the floor."],
+  cue:["Hips go back, not down","Spine long from head to tailbone","Finish by squeezing the glutes"],bad:["Rounding the lower back","Bending the knees so much it becomes a squat","Jerking the bell off the floor"],
+  tip:["Own this before swinging. If the hinge breaks here, it will break faster in a swing.","Practise the hinge by standing just in front of a wall and tapping it with your hips."],src:["nasmdl","ace","nike"]},
+{id:"std-rdl",name:"Double Kettlebell Romanian Deadlift",g:"Hinges",lv:1,d:[24,2,10,"reps",0],tags:["legs","back"],m1:["hamstrings","glutes"],m2:["adductors","lower back","upper back"],
+  how:"From standing, slide two bells down the front of your legs until the hamstrings stretch, then stand back up. The bells don't touch the floor.",
+  st:["Deadlift the bells to standing.","Push the hips back with a slight, fixed knee bend.","Lower until you feel a strong hamstring stretch with the back still flat.","Drive the hips forward to stand."],
+  cue:["Bells brush the legs all the way","Chest up, back flat","Slow on the way down"],bad:["Letting the bells drift forward","Rounding the back to get lower","Adding more knee bend as you descend"],
+  tip:["Your range ends where the back starts to round, not at the floor.","The lowering half does much of the work, so don't rush it."],src:["rdl"]},
+{id:"std-sl-rdl",name:"Single-leg Romanian Deadlift",g:"Hinges",lv:2,d:[16,1,8,"reps",1],tags:["legs","core"],m1:["glutes","hamstrings"],m2:["lower back","deep core","adductors"],
+  how:"Balance on one leg and hinge, with the bell in the opposite hand and the free leg reaching back.",
+  st:["Hold the bell in the hand opposite your standing leg.","Press the standing foot down and float the other foot behind you.","Hinge as the back leg reaches long, hips and shoulders square to the floor.","Stop when the bell is just below the knee, then stand tall and pause."],
+  cue:["Push the back heel away","Hips stay level","Standing knee stays soft"],bad:["Opening the hip of the free leg","Letting the back leg go soft and bent","Rounding to reach the floor"],
+  tip:["Start with no weight until the balance is solid.","Pause at the top on one leg before the next rep."],src:["sldl","bb"]},
+{id:"std-suitcase-dl",name:"Suitcase Deadlift",g:"Hinges",lv:1,d:[28,1,10,"reps",1],tags:["legs","core"],m1:["glutes","obliques"],m2:["hamstrings","quads","lats","forearms"],
+  how:"Deadlift one bell from beside your foot, keeping your body from tipping to that side.",
+  st:["Stand with the bell beside one foot, handle in line with it.","Hinge and bend the knees to take the handle.","Brace hard and stand up with level shoulders.","Lower on the same line."],
+  cue:["Shoulders level the whole way","Free hand in a fist","Spine neutral"],bad:["Leaning toward the bell","Hiking the loaded shoulder"],
+  tip:["A good heavy option when you only have one bell, because the trunk has to work harder."],src:["bb"]},
+{id:"std-good-morning",name:"Goblet Good Morning",g:"Hinges",lv:1,d:[12,1,12,"reps",0],tags:["legs","back"],m1:["hamstrings","glutes"],m2:["lower back","deep core"],
+  how:"Hold the bell high on the chest and hinge forward until the hamstrings stretch.",
+  st:["Hug the bell to your upper chest by the horns.","Push the hips back with soft knees.","Lower the chest until the hamstrings stop you.","Squeeze the glutes to stand."],
+  cue:["Bell stays glued to the chest","Weight through the whole foot"],bad:["Rounding forward","Turning it into a squat"],
+  tip:["Works well as a light warm-up for swings and deadlifts."],src:["sfs"]},
+
+{id:"std-swing",name:"Two-hand Kettlebell Swing",g:"Swings and pulls",lv:1,d:[24,1,12,"reps",0],tags:["legs","back","full body"],m1:["glutes","hamstrings"],m2:["lower back","deep core","forearms","quads"],
+  how:"Hike the bell back between the thighs, then snap the hips so it floats to chest height. The hips do the lifting.",
+  st:["Stand about a foot behind the bell.","Find your hinge first, then reach for the handle and tip the bell toward you.","Hike it back high between the thighs, upper arms against the ribs.","Snap the hips and stand tall. The bell floats to chest height.","Let it fall, and hinge at the last moment.","Finish by swinging it back to the floor in the same hinge."],
+  cue:["Hinge, don't squat","Bell stays above the knees on the backswing","Sharp breath out as the hips snap"],bad:["Lifting with the arms","Leaning back at the top","Swinging above shoulder height","Standing too far from the bell and reaching for it"],
+  tip:["Use a hook grip and relaxed elbows rather than crushing the handle.","Keep your neck in line and don't track the bell with your head.","Flat, firm shoes beat cushioned runners."],
+  mind:"Stop the set if you feel it in your lower back. That usually means the hinge has gone or the bell is too heavy.",src:["swset","nike","ace"]},
+{id:"std-high-pull",name:"Kettlebell High Pull",g:"Swings and pulls",lv:3,d:[16,1,8,"reps",1],tags:["full body","back"],m1:["glutes","hamstrings"],m2:["upper back","rear delts","forearms","deep core"],
+  how:"A one-hand swing where you guide the bell back toward the shoulder at the top, then punch it forward into the next rep.",
+  st:["Start with a strong one-hand swing.","As the bell nears chest height, bend the elbow and guide it high and back.","Keep the handle in line with the forearm.","Push the bell forward straight away and let it fall into the next backswing."],
+  cue:["Elbow high","Straight wrist","No pause at the top"],bad:["Hauling the bell with the arm","Dropping the elbow so the bell flops","Letting the bell fall instead of pushing it out"],
+  tip:["Learn it with a much lighter bell than you swing.","It teaches the timing you need for the snatch."],src:["hp","sfs"]},
+{id:"std-clean",name:"Single-arm Kettlebell Clean",g:"Swings and pulls",lv:2,d:[20,1,10,"reps",1],tags:["full body","back"],m1:["glutes","hamstrings"],m2:["upper back","biceps","forearms","deep core"],
+  how:"Drive the bell from between the legs to the rack with the hips, landing it softly on the forearm.",
+  st:["Hike the bell back as for a one-hand swing.","Snap the hips and keep the elbow close to the ribs.","As it rises, slide your hand through the handle early.","Land in the rack with a straight wrist and the elbow on the ribs.","Tip it off the forearm and hinge into the next rep."],
+  cue:["Zip it up close to the body","Loose grip on the way up","Quiet landing"],bad:["Swinging it out in a wide arc","Curling it with the arm","Putting the hand through late, so it bangs the forearm","Bending the wrist back"],
+  tip:["If it bangs your forearm, check the arc first, then how early the hand goes through.","Dead cleans from the floor are a good way to learn the path."],src:["cl","bb"]},
+{id:"std-dbl-clean",name:"Double Kettlebell Clean",g:"Swings and pulls",lv:3,d:[16,2,8,"reps",0],tags:["full body","back"],m1:["glutes","hamstrings"],m2:["quads","upper back","forearms","deep core"],
+  how:"Clean two bells together to the rack. The start of every double front squat, press and thruster.",
+  st:["Take a slightly wider stance with the handles angled.","Hike both bells back between the legs with a flat back.","Drive the hips and knees and bring the bells up close.","Land both in the rack with elbows in and fingers tucked."],
+  cue:["Head up, back flat","Elbows land on the ribs or hips","Relax the grip in the rack"],bad:["Leaving a gap between arms and body","Gripping hard in the rack","Rounding on the backswing"],
+  tip:["Hold the inner corners of the handles so the bells sit diagonally across the palms."],mind:"Tuck your fingers in the rack. They can be crushed between the two handles.",src:["cf","cp"]},
+{id:"std-snatch",name:"Kettlebell Snatch",g:"Swings and pulls",lv:3,d:[16,1,8,"reps",1],tags:["full body","shoulders"],m1:["glutes","hamstrings","front delts"],m2:["upper back","lats","triceps","deep core","forearms"],
+  how:"Take the bell from between the legs to a locked-out arm overhead in one move.",
+  st:["Hike the bell back as for a one-hand swing.","Snap the hips and let the bell float up close to you.","Punch the hand through the handle before it flips over.","Finish stacked: wrist over elbow over shoulder. Pause.","Tip the bell forward, keep it close and hinge to catch it."],
+  cue:["Hips first, arm second","Punch up to meet the bell","Ribs down at the top"],bad:["Pulling with the arm too early","Letting the bell crash on the wrist","Arching the lower back overhead","Letting the bell drag you down"],
+  tip:["Get the swing, one-hand swing, clean and press solid first.","A firm but relaxed grip saves your skin."],mind:"End the set when the lockout or the drop gets sloppy, not when you can't do another rep.",src:["sn","bb"]},
+{id:"std-ballistic-row",name:"Hand-to-hand Ballistic Row",g:"Swings and pulls",lv:2,d:[16,1,10,"reps",1],tags:["back","core"],m1:["lats","upper back"],m2:["hamstrings","deep core","biceps","forearms"],
+  how:"Hold a hinge and row one bell to your middle, swapping hands at the top of each rep.",
+  st:["Hinge over the bell with a flat back.","Row it sharply toward the midline of your chest.","Let go at the top and catch it with the other hand.","Lower with control and repeat without touching the floor."],
+  cue:["Torso angle doesn't change","Hips square"],bad:["Standing up to help the bell","Twisting toward the working arm"],
+  tip:["Start light, and slow until the hand swap is reliable."],mind:"Keep your feet clear of the drop in case you miss a catch.",src:["bb"]},
+
+{id:"std-goblet-squat",name:"Goblet Squat",g:"Squats and lunges",lv:1,d:[24,1,12,"reps",0],tags:["legs"],m1:["quads","glutes"],m2:["adductors","deep core","upper back"],
+  how:"Squat with one bell held at the chest. The weight in front helps you stay upright and sit deeper.",
+  st:["Hold the bell at your chest, elbows tucked.","Feet hip to shoulder-width, toes ahead or slightly out.","Breathe in, brace, and sit down between the knees.","Go as deep as you can before the lower back rounds.","Push through the whole foot to stand."],
+  cue:["Chest tall","Knees follow the toes","Elbows inside the knees at the bottom"],bad:["Tipping forward","Knees caving in","Losing the brace between reps"],
+  tip:["Reset your breath before each rep.","Hold the bottom for a breath or two in warm-ups to open the hips."],src:["nasmgs","bb"]},
+{id:"std-rack-squat",name:"Single-arm Racked Squat",g:"Squats and lunges",lv:2,d:[24,1,8,"reps",1],tags:["legs","core"],m1:["quads","glutes"],m2:["obliques","deep core","upper back"],
+  how:"Front squat with one bell in the rack. The off-centre load makes your trunk fight the lean.",
+  st:["Clean the bell to the rack.","Make a fist with the free hand and brace.","Squat straight down with level shoulders.","Stand up evenly through both feet."],
+  cue:["Elbow on the ribs, wrist straight","Hips and shoulders square"],bad:["Shifting away from the bell","Elbow drifting out"],
+  tip:["Go lighter than your goblet squat at first."],src:["sfs","fs"]},
+{id:"std-cossack",name:"Goblet Cossack Squat",g:"Squats and lunges",lv:3,d:[12,1,6,"reps",1],tags:["legs"],m1:["quads","adductors","glutes"],m2:["hamstrings","deep core"],
+  how:"From a very wide stance, squat fully onto one leg while the other stays straight.",
+  st:["Set the heels about 1.2 m apart and stand tall.","Hold the bell at your chest as a counterbalance.","Sit down over one leg with that heel flat.","Let the straight leg's toes turn up, heel down.","Push through the bent leg back to the middle."],
+  cue:["Working heel stays down","Chest up","Strong stretch, never sharp"],bad:["Loading it before you have the range","Lifting the heel to get lower"],
+  tip:["Hold a post or rack to build the depth first.","Keep it light when you use it for mobility."],src:["cos"]},
+{id:"std-reverse-lunge",name:"Goblet Reverse Lunge",g:"Squats and lunges",lv:1,d:[20,1,10,"reps",1],tags:["legs"],m1:["glutes","quads"],m2:["hamstrings","adductors","deep core"],
+  how:"Step back into a lunge with the bell at your chest, then push through the front foot to return.",
+  st:["Stand hip-width with the bell at your chest.","Step straight back onto the ball of the foot.","Lower until the back knee is just off the floor, both knees near 90°.","Pause, then push through the front foot to stand."],
+  cue:["Front foot flat","Pelvis level, like a bucket of water you don't want to spill","Chest tall"],bad:["Pushing off the back foot","Front knee caving in","Stepping back onto a tightrope"],
+  tip:["Keep the feet on two rails, hip-width apart, for balance."],src:["rl","ace"]},
+{id:"std-split-squat",name:"Bulgarian Split Squat",g:"Squats and lunges",lv:2,d:[16,1,8,"reps",1],tags:["legs"],m1:["quads","glutes"],m2:["adductors","hamstrings","deep core"],
+  how:"A single-leg squat with the back foot resting on a bench.",
+  st:["Stand 60 to 90 cm in front of a knee-high bench with the back foot on it.","Square the hips and hold the bell at your chest.","Lower until the front knee is near 90°.","Push through the whole front foot and squeeze the glute at the top."],
+  cue:["Front knee over the foot","Weight across the whole foot","Shoulders over hips"],bad:["Bench too high","Stride too short or too long","Front foot directly in line with the back one"],
+  tip:["Toes tucked or flat on the bench are both fine. Use the steadier one."],src:["bss"]},
+{id:"std-lateral-lunge",name:"Goblet Lateral Lunge",g:"Squats and lunges",lv:2,d:[16,1,8,"reps",1],tags:["legs"],m1:["quads","glutes","adductors"],m2:["hamstrings","deep core"],
+  how:"Step wide to the side, sit into that hip, then push back to standing.",
+  st:["Hold the bell at your chest, feet together.","Step out wide with the foot flat.","Sit back into the hip while the other leg stays straight.","Push off the bent leg to return."],
+  cue:["Knee follows the toes","Hips back, chest up"],bad:["Knee falling inward","Rounding to get lower"],
+  tip:["An easier way into the Cossack squat."],src:["sfs"]},
+
+{id:"std-push-press",name:"Kettlebell Push Press",g:"Presses",lv:2,d:[24,1,8,"reps",1],tags:["shoulders","legs"],m1:["front delts","triceps"],m2:["quads","glutes","side delts","deep core"],
+  how:"A short dip and drive from the legs starts the bell, and the arm finishes the press.",
+  st:["Start in the rack with knees straight.","Dip a few centimetres with the torso upright.","Drive the floor away and press as the bell lifts.","Finish with knees and elbow straight.","Lower to the rack and bend the knees to soak it up."],
+  cue:["Short dip, fast drive","Upper arm connected to the ribs in the dip"],bad:["Tipping forward in the dip","Re-bending the knees after the drive","Pressing before the legs finish"],
+  tip:["Use it to keep going after your strict presses run out."],src:["cf","sl"]},
+{id:"std-clean-press",name:"Kettlebell Clean and Press",g:"Presses",lv:2,d:[20,1,8,"reps",1],tags:["shoulders","full body"],m1:["front delts","triceps","glutes"],m2:["hamstrings","upper back","quads","deep core"],
+  how:"Clean the bell to the rack, pause, then press it strictly overhead. One clean for every press.",
+  st:["Clean the bell close to your body into the rack.","Pause and brace.","Press to lockout without using the legs.","Lower to the rack, then into the next clean."],
+  cue:["Knuckles to the ceiling","Finish slightly behind the forehead, arm by the ear"],bad:["Letting the bell swing out and crash into the rack","Leaving the bell in front of you at lockout","Bending the wrist back"],
+  tip:["Use the pause in the rack. A tidy rack gives you a stronger press."],src:["cp","sl"]},
+{id:"std-jerk",name:"Double Kettlebell Jerk",g:"Presses",lv:3,d:[16,2,8,"reps",0],tags:["shoulders","legs","full body"],m1:["quads","glutes","front delts"],m2:["triceps","upper back","calves","deep core"],
+  how:"Drive the bells up with the legs, then drop under them with locked arms.",
+  st:["Settle in the rack with elbows on your hips or ribs.","Dip and drive as in a push press.","As the bells rise, drop under them and lock the elbows.","Stand up fully and pause.","Lower to the rack, knees soft."],
+  cue:["Full leg drive before you drop","Arms lock as you land"],bad:["Cutting the first drive short","Pressing the bells out slowly","Knees sliding well past the toes in the dip"],
+  tip:["Handy when the legs are fresh and the arms are tired.","Get the push press smooth first."],mind:"Tuck your fingers in the rack so they can't be crushed between the handles.",src:["cf"]},
+{id:"std-hk-press",name:"Half-kneeling Kettlebell Press",g:"Presses",lv:1,d:[16,1,8,"reps",1],tags:["shoulders","core"],m1:["front delts","triceps"],m2:["side delts","deep core","glutes"],
+  how:"Press from one knee. It takes the legs out and makes leaning back hard to hide.",
+  st:["Kneel on one knee, front shin vertical, bell in the rack.","Squeeze the glutes and abs.","Press to lockout without leaning.","Lower to the shoulder under control."],
+  cue:["Tall through the torso","Elbow about 45° from the body at the start"],bad:["Leaning back so it becomes an incline press","Arching the lower back"],
+  tip:["A good place to start overhead work or fix a leaning press."],src:["hk","pm"]},
+{id:"std-bottoms-up",name:"Bottoms-up Press",g:"Presses",lv:3,d:[8,1,5,"reps",1],tags:["shoulders","arms"],m1:["front delts","forearms"],m2:["triceps","side delts","deep core"],
+  how:"Press with the bell balanced upside down above the handle. Grip and shoulder control are the limit.",
+  st:["Grip the handle hard and use your other hand to set the bell upside down.","Stack the bell over a vertical forearm.","Tighten everything from the feet up.","Press slowly to lockout.","Lower just as slowly."],
+  cue:["Crush the handle","Forearm vertical","Elbow slightly in front of the body"],bad:["Starting too heavy","Rushing","Dipping the knees for momentum"],
+  tip:["Expect to use far less than your normal press."],mind:"Know how you'll let the bell go if it tips, and keep it away from your face.",src:["bu","pm"]},
+{id:"std-z-press",name:"Kettlebell Z Press",g:"Presses",lv:3,d:[12,1,8,"reps",1],tags:["shoulders","core"],m1:["front delts","triceps"],m2:["side delts","upper back","deep core"],
+  how:"A strict press sitting on the floor with straight legs. There's nothing to lean on.",
+  st:["Sit tall with legs out in front.","Bring the bell to the rack.","Brace and press without leaning back.","Lower slowly to the shoulder."],
+  cue:["Sit up through the crown of your head","Ribs down"],bad:["Leaning back","Rounding the lower back"],
+  tip:["If you can't sit tall with straight legs, cross them or sit on a plate.","Start lighter than your standing press."],src:["pm"]},
+{id:"std-floor-press",name:"Double Kettlebell Floor Press",g:"Presses",lv:1,d:[20,2,10,"reps",0],tags:["chest","arms"],m1:["chest","front delts"],m2:["triceps","deep core"],
+  how:"Press two bells from the floor. The floor stops the elbows, which limits the range at the shoulder.",
+  st:["Sit with the bells in your hip crease and lie back, bringing them to your chest.","Bend the knees and plant the feet.","Press to straight arms.","Lower until the upper arms touch the floor, then press again."],
+  cue:["Elbows about 45° from the body","Wrists straight"],bad:["Bouncing the elbows off the floor","Flaring the elbows straight out"],
+  tip:["Pause for a beat when the arms touch the floor."],mind:"Roll to your side to pick up or put down heavy bells.",src:["fp","sfs"]},
+{id:"std-pullover",name:"Kettlebell Pullover",g:"Rows and pulls",lv:1,d:[12,1,10,"reps",0],tags:["back","chest"],m1:["lats"],m2:["chest","triceps","abs"],
+  how:"Lying down, lower the bell behind your head with long arms, then pull it back over your chest.",
+  st:["Lie down and hold the bell by the horns over your chest.","Brace so the ribs stay down.","Lower it slowly behind your head.","Stop before the back arches, then pull it back over the chest."],
+  cue:["Small, fixed bend in the elbows","Ribs heavy on the floor"],bad:["Flaring the ribs","Bending the elbows more to go lower","Moving fast"],
+  tip:["Check your range with no weight first. If the ribs pop up, that's your limit."],src:["po"]},
+
+{id:"std-renegade-row",name:"Renegade Row",g:"Rows and pulls",lv:3,d:[16,2,8,"reps",1],tags:["back","core"],m1:["lats","upper back"],m2:["abs","obliques","biceps","glutes"],
+  how:"Hold a high plank on two bells and row one at a time without letting the hips turn.",
+  st:["Set two bells shoulder-width and get into a high plank with wide feet.","Push the planted bell into the floor.","Row the other to your ribs.","Lower it slowly, reset, then switch."],
+  cue:["Hips level","Straight wrists","Slow both ways"],bad:["Twisting the hips open","Sagging at the lower back","Dropping the bell"],
+  tip:["Wider feet make it steadier."],mind:"Use wide, flat-based bells. Small round ones can tip under your hand.",src:["rr","sl"]},
+{id:"std-dbl-row",name:"Double Kettlebell Bent-over Row",g:"Rows and pulls",lv:1,d:[20,2,10,"reps",0],tags:["back","arms"],m1:["lats","upper back","rear delts"],m2:["biceps","forearms","lower back"],
+  how:"Hold a hinge and row two bells to your hips together.",
+  st:["Hinge until your torso is close to parallel with the floor.","Let the bells hang.","Pull toward the hips with elbows close.","Lower with control and let the shoulder blades move."],
+  cue:["Neutral spine","Squeeze the shoulder blades at the top"],bad:["Swinging the upper body","Standing up as you tire"],
+  tip:["If your lower back tires first, do one arm at a time with a hand on a bench."],src:["row"]},
+
+{id:"std-getup",name:"Turkish Get-up",g:"Core and mobility",lv:3,d:[12,1,2,"reps",1],tags:["full body","shoulders","core"],m1:["deep core","front delts"],m2:["glutes","obliques","quads","triceps","upper back"],
+  how:"Go from lying to standing with a bell locked overhead, then reverse every step.",
+  st:["Lie down, bell pressed up, same-side knee bent.","Roll onto the opposite elbow.","Post up onto that hand.","Lift the hips high.","Sweep the straight leg back to kneeling.","Windshield-wiper the shin round and stand up.","Reverse each step to the floor."],
+  cue:["Shoulder down, away from the ear","Arm vertical at every step","Ribs down"],bad:["Rushing","Shoulder creeping up to the ear","Knee caving in as you stand","Lifting the straight leg off the floor on the roll"],
+  tip:["Learn it with no weight, then balance a shoe on your fist.","Stopping at the hip lift is a proper exercise on its own."],mind:"Break it back into parts each time you go up in weight.",src:["gu","bb"]},
+{id:"std-windmill",name:"Kettlebell Windmill",g:"Core and mobility",lv:3,d:[12,1,5,"reps",1],tags:["core","shoulders"],m1:["obliques","front delts"],m2:["hamstrings","glutes","adductors","deep core"],
+  how:"With a bell locked overhead, hinge into one hip and turn the chest open as the free hand travels down the leg.",
+  st:["Press the bell up and turn both feet about 45° away from it.","Shift your weight into the hip under the bell.","Watch the bell and let the free hand slide down the inside of the front leg.","Go only as low as you can stay stacked, then stand back up."],
+  cue:["It's a hinge, not a side bend","Back leg long, 70 to 80% of your weight on it","Top arm vertical"],bad:["Bending sideways at the waist","Bending the top elbow","Forcing the hand to the floor","Shifting onto the front leg"],
+  tip:["Start with no weight.","2 sets of 3 to 5 slow reps is plenty."],src:["wm"]},
+{id:"std-arm-bar",name:"Kettlebell Arm Bar",g:"Core and mobility",lv:2,d:[4,1,15,"s",1],tags:["shoulders","core"],m1:["front delts","upper back"],m2:["chest","obliques"],
+  how:"Lying down with a light bell held up, roll the hips over while the arm stays vertical. A shoulder and upper-back opener.",
+  st:["Lie on your back and press the bell over your shoulder.","Bend the knee on the bell side. The other arm and leg stay long.","Push through that foot and roll toward the other side.","Rest the knee on the floor and ease the hips and chest down.","Breathe for 10 to 15 seconds, then roll back."],
+  cue:["The hips lead, the arm just reaches up","Straight wrist"],bad:["Going too heavy","Letting the arm drift off vertical"],
+  tip:["2 to 4 kg is enough. It belongs in your warm-up."],src:["ab"]},
+{id:"std-pull-through",name:"Plank Pull-through",g:"Core and mobility",lv:2,d:[12,1,8,"reps",1],tags:["core"],m1:["abs","obliques"],m2:["deep core","front delts","lats"],
+  how:"In a high plank, reach under your body and drag the bell from one side to the other.",
+  st:["Get into a high plank with the bell just outside one hand.","Brace and set the feet wide.","Reach across with the far hand and drag the bell through.","Plant the hand and repeat from the other side."],
+  cue:["Hips still","Drag it, don't lift it"],bad:["Rocking the hips","Letting the lower back sag"],
+  tip:["Bring the feet closer together to make it harder."],src:["pt","sl"]},
+{id:"std-figure-8",name:"Kettlebell Figure 8",g:"Core and mobility",lv:2,d:[12,1,10,"reps",1],tags:["core","full body"],m1:["obliques","deep core"],m2:["glutes","hamstrings","forearms","lower back"],
+  how:"Pass the bell between and around the legs in a figure of 8 from a half-hinge. Each side = each direction.",
+  st:["Stand wider than your hips with knees soft and hips back.","Pass the bell between the legs to the other hand.","Take it round the outside of that leg.","Pass it back through and keep it flowing."],
+  cue:["Flat back","Smooth, no stops"],bad:["Pausing at each hand-off","Slouching as you tire"],
+  tip:["Widen your stance if the bell clips your legs.","If your back rounds, go lighter."],src:["f8"]},
+
+{id:"std-farmers-carry",name:"Farmer's Carry",g:"Carries",lv:1,d:[28,2,20,"m",0],tags:["carry","full body"],m1:["forearms","traps"],m2:["upper back","deep core","glutes"],
+  how:"Walk tall with a heavy bell in each hand.",
+  st:["Hinge to pick up a bell in each hand, handles deep in the palms.","Stand tall with shoulders back and down.","Walk in a straight line with short, quick steps.","Stop, then hinge to put them down."],
+  cue:["Shoulders over ribs over hips","Eyes well ahead","Brace as you walk"],bad:["Hunching forward","Rocking side to side","Dropping the bells at the end"],
+  tip:["Close your grip from the little finger to the thumb.","Leave room to stop before a wall."],src:["ca","hkc"]},
+{id:"std-rack-carry",name:"Front Rack Carry",g:"Carries",lv:2,d:[20,2,20,"m",0],tags:["carry","core"],m1:["deep core","upper back"],m2:["obliques","front delts","glutes"],
+  how:"Walk with the bells in the rack. It trains the trunk and the rack position your squats and presses need.",
+  st:["Clean the bells to the rack.","Tuck the elbows in with wrists straight.","Walk slowly with ribs down.","Lower them with a hinge."],
+  cue:["Elbows on the ribs","Breathe behind the brace"],bad:["Leaning back to hold the weight","Wrists bending back"],
+  tip:["Use one bell to make it a side-to-side core exercise."],mind:"Keep your fingers tucked between the handles.",src:["cf","ca"]}
+];
+// Guides for exercises that were already in the library
+const GUIDE={
+  "sa-swing":{lv:2,st:["Stand about a foot behind the bell and set your hinge before you reach.","Hike it back with the thumb turned toward your glutes.","Snap the hips. The bell floats to chest height.","Swing the free arm in time and keep the shoulders square."],tip:["Breathe out sharply as the hips snap.","End the set by swinging the bell back to the floor, not by bending over to put it down."],mind:"Stop if you feel it in your lower back.",src:["swset","ace","sl"]},
+  "alt-swing":{lv:2,st:["Swing with one hand.","As the bell floats and feels weightless, bring the other hand to the handle.","Let go with the first hand and swing back down."],tip:["If the swap feels rushed, the hip snap is too soft.","Get the one-hand swing solid first."],mind:"Keep the space in front of you clear.",src:["sfs","nike"]},
+  "dbl-front-squat":{lv:2,st:["Clean both bells to the rack, forearms vertical and fingers tucked.","Feet just wider than the hips, toes slightly out.","Brace and sit down between the knees.","Drive up through the whole foot."],tip:["Tucking the elbows to the ribs keeps the wrists straight and the lats on.","If you fold forward, the bells are too heavy for today."],src:["fs","cf"]},
+  "sa-press":{lv:2,st:["Clean the bell to the rack.","Squeeze the glutes, brace, and make a fist with the free hand.","Press with the forearm vertical until the arm is by your ear.","Pull it back down to the rack."],tip:["Watch for a sneaky knee dip on heavy reps. That makes it a push press.","If one side is weaker, sort that out before you go heavier."],src:["pm","bb"]},
+  "sa-row":{lv:1,st:["Hinge until the torso is near parallel with the floor.","Let the bell hang and the shoulder blade slide forward.","Pull the elbow toward your hip.","Lower all the way."],tip:["Start the next rep before the bell reaches the floor to keep the back working."],src:["row","sl"]},
+  "gorilla-row":{lv:2,st:["Take a wide stance over two bells.","Hinge with a flat back and hold both handles.","Push one bell into the floor as you row the other.","Set it down and switch."],tip:["Floating both bells makes your glutes, hamstrings and lower back work harder."],src:["sl"]},
+  "halo":{lv:1,st:["Hold the bell upside down by the horns at your chest.","Brace and squeeze the glutes.","Circle it close around the head.","Finish at the chest, then change direction."],tip:["Keep the head still and move the bell around it.","Light bells work well here as a shoulder warm-up."],src:["sl","sfs"]},
+  "kb-thruster":{lv:2,st:["Hold the bell at your chest and squat.","Drive up hard.","Use that speed to press overhead.","Bring it back to the chest and go again."],tip:["It raises your heart rate quickly, so pick a bell you can press when tired."],src:["sfs","sl"]},
+  "dbl-thruster":{lv:3,st:["Clean both bells to the rack.","Squat to at least parallel.","Drive up and press in one motion.","Lower to the rack and drop into the next squat."],tip:["Tuck the elbows as the bells land so the next squat starts tight."],mind:"Tuck your fingers so they can't be crushed between the handles.",src:["sl","cf"]},
+  "suitcase-carry":{lv:1,st:["Hinge to pick up one bell.","Stand tall and level the shoulders.","Walk with short, quick steps, heel to toe.","Turn, or swap hands, and come back."],tip:["Imagine an equal bell in the empty hand.","If it bends you sideways, go lighter."],src:["ca","sl"]},
+  "oh-carry":{lv:2,st:["Press or push press the bell overhead.","Lock the elbow and stack wrist, elbow and shoulder.","Walk slowly with ribs down.","Lower to the rack before you put it down."],tip:["Stop when the elbow starts to soften."],src:["ca","sl"]},
+  "dbl-oh-carry":{lv:3,st:["Clean and press both bells.","Lock both elbows with wrists stacked over shoulders.","Walk slowly with ribs down.","Lower to the rack, then the floor."],tip:["If you have to arch your back to keep them up, use one bell."],src:["ca"]},
+  "around-world":{lv:1,st:["Stand tall with the bell in front.","Pass it to one hand and take it behind you.","Swap hands behind your back.","Bring it round to the front, then reverse for the other direction."],tip:["Keep the hips quiet. The bell moves, you don't."],src:["sfs"]}
+};
+const stdG=["Hinges","Swings and pulls","Squats and lunges","Presses","Rows and pulls","Core and mobility","Carries"];
+const stdById=Object.fromEntries(STD.map(x=>[x.id,x]));
+const stdDoc=x=>({name:x.name,links:[],tags:x.tags,m1:x.m1,m2:x.m2,how:x.how,cues:x.cue.join("\n"),mistakes:x.bad.join("\n"),equip:"kettlebell",load:x.d[0],n:x.d[1],amount:x.d[2],unit:x.d[3],perSide:!!x.d[4],sets:x.id==="std-farmers-carry"||x.id==="std-rack-carry"?6:1,review:""});
+const stdHas=x=>!!S.ex[x.id]||Object.values(S.ex).some(e=>(e.aliases||[]).includes(x.id)||e.name.toLowerCase()===x.name.toLowerCase());
+const guideOf=id=>stdById[id]||GUIDE[id]||(S.ex[id]?.aliases||[]).map(a=>stdById[a]||GUIDE[a]).find(Boolean);
+const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join("");
+// Steps go above the cues, the rest below them
+const gSteps=id=>{const g=guideOf(id);return g?`<h4>Step by step</h4><ol>${li(g.st)}</ol>`:""};
+const gMore=id=>{const g=guideOf(id);return g?`${g.tip?.length?`<h4>Tips</h4><ul>${li(g.tip)}</ul>`:""}${g.mind?`<div class="gmind"><b>Stay safe</b> ${esc(g.mind)}</div>`:""}<div class="gsrc"><span class="gl">${STLV[g.lv]}</span>${g.src.map(k=>`<a href="${esc(STSRC[k][1])}" target="_blank" rel="noopener">${esc(STSRC[k][0])}</a>`).join("")}</div>`:""};
+const stdRow=x=>{const has=stdHas(x),op=S.stdOp?.has(x.id),e=stdDoc(x);return `<div class="stdr${op?" op":""}"><div class="sth"><button class="sto" data-a="stdop" data-id="${x.id}" aria-expanded="${!!op}">${bell(e.load,e.equip)}<span class="t"><strong>${esc(x.name)}</strong><span class="sm mute">${STLV[x.lv]} · ${esc([...x.m1].map(cap).join(", "))}</span></span></button><button class="btn sm ${has?"g":"p"}" data-a="stdadd" data-id="${x.id}" ${has?"disabled":""} aria-label="${has?"Already in your library":"Add "+esc(x.name)}">${has?"Added":"Add"}</button></div>${op?`<div class="stb xn">${musLine(e)}<p>${esc(x.how)}</p>${gSteps(x.id)}<h4>Form cues</h4><ul>${li(x.cue)}</ul><h4>Common mistakes</h4><ul>${li(x.bad)}</ul>${gMore(x.id)}<p class="sm mute" style="margin-top:10px">Starts at ${esc(loadTxt(e.load,e.n,e.equip))} · ${esc(amtTxt(e.amount,e.unit,e.perSide,e.sets))}. Change it any time.</p></div>`:""}</div>`};
+const stdLeft=()=>STD.filter(x=>!stdHas(x));
+const stdLink=()=>{const n=stdLeft().length;return `<button class="lrow stdk" data-a="stdopen"><span class="t"><h3>Standard moves</h3><span class="sm mute">${n?`${n} more to add, with form guides`:`All ${STD.length} are in your library`}</span></span><span class="mute">Browse</span></button>`};
+const stdForm=()=>{const old=document.querySelector(".sheet .stdf")?.closest(".sheet"),top=old?old.scrollTop:0; // a redraw keeps your place
+  if(top)queueMicrotask(()=>{const q=document.querySelector(".sheet .stdf")?.closest(".sheet");if(q)q.scrollTop=top});
+  const n=stdLeft().length;return `<div class="stdf"><div class="bar"><h2>Standard moves</h2><button class="btn g" data-a="close">Close</button></div><p class="sm mute" style="margin:0 0 12px">Tap a move to read how it's done. Adding one puts it in your library, ready for routines.</p>${n?`<button class="btn big" data-a="stdall" style="width:100%">Add all ${n}</button>`:""}${stdG.map(g=>`<h4 class="stg">${g}</h4>${STD.filter(x=>x.g===g).map(stdRow).join("")}`).join("")}<p class="sm mute" style="margin-top:14px">General guidance, not coaching. Start lighter on anything new, and stop if something hurts.</p></div>`};
+// The library list. While searching or filtering, matching standard moves you don't have yet show underneath.
+const stdHits=()=>S.q||S.tag||S.mus?stdLeft().filter(x=>(!S.tag||x.tags.includes(S.tag))&&(!S.mus||[...x.m1,...x.m2].includes(S.mus))&&(!S.q||x.name.toLowerCase().includes(S.q.trim().toLowerCase()))):[];
+const libList=()=>{const r=filtered().map(libRow).join(""),h=stdHits();return r+(h.length?`<h4 class="stg">Not in your library yet</h4>${h.map(stdRow).join("")}`:"")||`<div class="empty">No exercises match.</div>`};
+const stdAdd=async l=>{if(!S.db){toast("Not connected, nothing saved");return false}for(const x of l)try{await S.db.doc("exercises/"+x.id).set(stdDoc(x))}catch(e){toast("Save failed: "+(e.message||e));return false}return true};
+Object.assign(acts,{
+  stdopen:()=>{S.stdOp=new Set();S.sheet={k:"std"};draw()},
+  stdop:d=>{S.stdOp=S.stdOp||new Set();S.stdOp.has(d.id)?S.stdOp.delete(d.id):S.stdOp.add(d.id);draw()},
+  stdadd:async d=>{const x=stdById[d.id];if(!x||stdHas(x))return;if(await stdAdd([x]))toast(x.name+" added")},
+  stdall:async()=>{const l=stdLeft();if(l.length&&await stdAdd(l))toast(l.length+" exercises added")},
+});
+{const st=document.createElement("style");st.textContent=`
+.stdk{margin-bottom:12px}.stdk .t{flex:1;min-width:0}.stdk .t>*{display:block}
+.stg{margin:20px 2px 8px;font-size:15px;font-weight:600}
+.stdr{background:var(--card);border-radius:18px;margin-bottom:8px;overflow:hidden}
+.sth{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 4px}.sth .btn{flex:none}
+.sto{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:var(--ink);text-align:left;padding:6px 8px;min-height:48px}.sto .t{min-width:0}.sto .t>*{display:block}.sto strong{font-weight:600}
+.stb{padding:0 14px 14px;--ka:#f2a5a9}
+.xn ol,.notes ol{margin:0;padding-left:20px}.xn li+li{margin-top:3px}.notes ol li{margin:3px 0}
+.gmind{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;line-height:1.45}
+.gsrc{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:12px;font-size:13px}.gsrc a{color:var(--mute);text-underline-offset:3px;padding:6px 0}.gsrc .gl{background:rgba(255,255,255,.09);border-radius:99px;padding:3px 10px}
+`;document.head.appendChild(st)}
