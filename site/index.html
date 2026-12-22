@@ -2274,14 +2274,14 @@ Object.assign(acts,{
 // Drinks and shakes can list what goes in them (parts: [{n:name,a:amount}]). Injected by build.py after hist.js. The plan and the log are kept only on this phone (localStorage "kb-fuel"): kb_docs is
 // open to anyone with the site's key. If reminders are on, supabase/functions/kb-remind gets the names, doses, times and
 // today's ticks, in a table that the site's key can't read.
-// FU.items: {id:{name,kind,dose,unit,protein,days:[0=Mon..6],slots:[{id,t:"HH:MM"|"wo"}],rem,from,to,alt}}; "wo" = after training.
-// seed: 1 once the built-in drinks (FUD) have been added, so removing one doesn't bring it back.
+// FU.items: {id:{name,kind,dose,unit,protein,days:[0=Mon..6],slots:[{id,t:"HH:MM"|"wb"|"wo"}],rem,from,to,alt}}; "wb" = before training, "wo" = after training.
+// seed: set once the built-in drinks (FUD) have been added, so removing one doesn't bring it back.
 // alt: "YYYY-MM-DD" makes it every other day, counted from that date, and days is ignored.
 // FU.log: {"YYYY-MM-DD":{"item@slot" | "x-…":{n,k,d,u,p,at}}}. An entry copies the name and dose, so later edits don't rewrite the past.
 const FUK={shake:"Shake",drink:"Drink",supp:"Supplement"};
 const FUU=["scoop","g","mg","mcg","IU","ml","capsule","softgel","tablet","drop","tsp","capful","glass","cup"];
-const FUQ=[["Protein shake","shake","scoop","wo"],["Morning drink","drink","glass","07:00"],["Creatine","supp","g","07:00"],["Multivitamin","supp","tablet","07:00"],["Vitamin D","supp","IU","07:00"],["Omega-3","supp","capsule","07:00"],["Magnesium","supp","mg","21:00"]];
-const FUG=[["am","Morning"],["mid","Daytime"],["wo","After training"],["pm","Evening"]];
+const FUQ=[["Protein shake","shake","scoop","wb"],["Morning drink","drink","glass","07:00"],["Creatine","supp","g","07:00"],["Multivitamin","supp","tablet","07:00"],["Vitamin D","supp","IU","07:00"],["Omega-3","supp","capsule","07:00"],["Magnesium","supp","mg","21:00"]];
+const FUG=[["am","Morning"],["wb","Before training"],["mid","Daytime"],["wo","After training"],["pm","Evening"]];
 const FU=(()=>{let v=null;try{v=JSON.parse(localStorage.getItem("kb-fuel")||"null")}catch(e){}return{items:v?.items||{},log:v?.log||{},seed:v?.seed||0}})();
 const fuSave=()=>{try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){toast("Couldn't save on this phone. Storage is full.");return false}fuPushSoon();return true};
 const p2=n=>String(n).padStart(2,"0");
@@ -2292,15 +2292,16 @@ const fuHM=t=>{const d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes()
 const fuNum=v=>{const n=parseFloat(String(v??"").replace(",","."));return isFinite(n)&&n>0?Math.round(n*100)/100:0};
 const fuClock=t=>{const[h,m]=t.split(":").map(Number);return new Date(2020,0,1,h,m).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})};
 const fuDose=(d,u)=>d?d+" "+(d!==1&&/^(scoop|capsule|softgel|tablet|drop|capful|cup)$/.test(u)?u+"s":d!==1&&u==="glass"?"glasses":u):"";
-const fuGrp=t=>t==="wo"?"wo":t<"11:00"?"am":t<"17:00"?"mid":"pm";
+const fuTr=t=>t==="wo"||t==="wb";
+const fuGrp=t=>fuTr(t)?t:t<"11:00"?"am":t<"17:00"?"mid":"pm";
 const fuOnDay=(i,k)=>i.alt?Math.round((fuT0(k)-fuT0(i.alt))/86400000)%2===0:i.days.includes(fuWd(k));
 const fuTrained=k=>sesList().some(([,s])=>fuKey(s.start)===k);
-// Everything planned for a day, ticked or not. "After training" only counts once there's a session that day.
-const fuPlan=k=>{const tr=fuTrained(k),lg=FU.log[k]||{},o=[];
-  Object.entries(FU.items).forEach(([id,i])=>{if(i.from>k||(i.to&&k>=i.to)||!fuOnDay(i,k))return;i.slots.forEach(s=>{const key=id+"@"+s.id;o.push({key,id,i,t:s.t,log:lg[key],need:s.t!=="wo"||tr||!!lg[key]})})});
+// Everything planned for a day, ticked or not. "Before training" counts from the moment a session starts, "After training" once one is saved.
+const fuPlan=k=>{const tr=fuTrained(k),go=tr||(!!S.act?.start&&fuKey(S.act.start)===k),lg=FU.log[k]||{},o=[];
+  Object.entries(FU.items).forEach(([id,i])=>{if(i.from>k||(i.to&&k>=i.to)||!fuOnDay(i,k))return;i.slots.forEach(s=>{const key=id+"@"+s.id;o.push({key,id,i,t:s.t,log:lg[key],need:s.t==="wo"?tr||!!lg[key]:s.t==="wb"?go||!!lg[key]:true})})});
   return o.sort((a,b)=>a.t.localeCompare(b.t)||a.i.name.localeCompare(b.i.name))};
 const fuScore=k=>{const p=fuPlan(k).filter(x=>x.need);return{n:p.filter(x=>x.log).length,of:p.length}};
-const fuLate=()=>{const hm=fuHM(Date.now());return fuPlan(fuKey(Date.now())).filter(x=>x.need&&!x.log&&(x.t==="wo"||x.t<=hm))};
+const fuLate=()=>{const hm=fuHM(Date.now());return fuPlan(fuKey(Date.now())).filter(x=>x.need&&!x.log&&(fuTr(x.t)||x.t<=hm))};
 const fuParts=l=>(l||[]).map(x=>({n:String(x.n||"").trim(),a:String(x.a||"").trim()})).filter(x=>x.n);
 const fuPartTxt=l=>(l||[]).map(x=>[x.n,x.a].filter(Boolean).join(" ")).join(" · ");
 const fuEntry=(i,at)=>({n:i.name,k:i.kind,d:i.dose||0,u:i.unit,p:i.protein||0,at,...(i.parts?.length?{parts:fuParts(i.parts)}:{})});
@@ -2311,13 +2312,14 @@ const fuDraw=()=>{const a=sh.querySelector(".sheet"),y=a?a.scrollTop:0;draw();co
 
 const FUI={shake:'<path d="M6 9h12l-1.4 10.2a1.5 1.5 0 0 1-1.5 1.3H8.9a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M12 9l1.5-5.5H16.5M6.7 14h10.6"/>',drink:'<path d="M5.5 8.5h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16.5 10.5h1.3a2.3 2.3 0 0 1 0 4.6h-1.5M9 5.5V3.8M13 5.5V3.8"/>',supp:'<rect x="2.8" y="8.2" width="18.4" height="7.6" rx="3.8" transform="rotate(-45 12 12)"/><path d="M9.3 9.3l5.4 5.4"/>'};
 const fuIcon=(k,s=20)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FUI[k]||FUI.supp}</svg>`;
+const fuWhen=(x,late)=>x.t==="wo"?(x.need?"After today's session":"On training days"):x.t==="wb"?(x.need?"Due with today's session":"On training days"):(late?"Due since ":"")+fuClock(x.t);
 // A drink or shake that isn't ticked yet shows as a recipe to follow. Once taken it folds down to a row.
-const fuCard=(x,late)=>{const i=x.i,due=late||(x.t==="wo"&&x.need),sub=x.t==="wo"?(x.need?"After today's session":"On training days"):(late?"Due since ":"")+fuClock(x.t),tag=i.protein?i.protein+" g protein":fuDose(i.dose,i.unit);
+const fuCard=(x,late)=>{const i=x.i,due=late||(fuTr(x.t)&&x.need),sub=fuWhen(x,late),tag=i.protein?i.protein+" g protein":fuDose(i.dose,i.unit);
   return `<div class="card furc ${due?"late":""}"><button class="furh" data-a="fuopen" data-k="${esc(x.key)}" aria-label="${esc(i.name)}, change or see details"><span class="furi">${fuIcon(i.kind,24)}</span><span class="t"><strong>${esc(i.name)}</strong><small>${esc(sub)}</small></span>${tag?`<span class="fud">${esc(tag)}</span>`:""}</button><ul>${i.parts.map(q=>`<li><span>${esc(q.n)}</span><span>${esc(q.a)}</span></li>`).join("")}</ul><button class="btn ${due?"p":""}" data-a="futick" data-k="${esc(x.key)}" aria-label="Mark ${esc(i.name)} as taken">Mark as taken</button></div>`};
 const fuTick='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 const fuRow=(x,late)=>{const l=x.log,ds=l?fuDose(l.d,l.u):fuDose(x.i.dose,x.i.unit),nm=l?l.n:x.i.name;
-  const np=(l||x.i).parts?.length,sub=l?"Taken at "+fuClock(fuHM(l.at))+(np?` · ${np} ingredient${np>1?"s":""}`:""):x.t==="wo"?(x.need?"After today's session":"On training days"):(late?"Due since ":"")+fuClock(x.t);
+  const np=(l||x.i).parts?.length,sub=l?"Taken at "+fuClock(fuHM(l.at))+(np?` · ${np} ingredient${np>1?"s":""}`:""):fuWhen(x,late);
   return `<div class="fur ${l?"on":""} ${late?"late":""}"><button class="fuc" data-a="futick" data-k="${esc(x.key)}" aria-pressed="${!!l}" aria-label="${esc(nm)} taken">${l?fuTick:""}</button><button class="fub" data-a="fuopen" data-k="${esc(x.key)}"><span class="t"><strong>${esc(nm)}</strong><small>${esc(sub)}</small></span>${ds?`<span class="fud">${esc(ds)}</span>`:""}</button></div>`};
 
 const fuStrip=()=>{const td=fuKey(Date.now()),sel=fuDay(),end=new Date(fuT0(td));end.setDate(end.getDate()+(S.fwk||0)*7);
@@ -2339,10 +2341,11 @@ const vFuel=()=>{const k=fuDay(),td=fuKey(Date.now()),live=Object.values(FU.item
 // ---- Built-in drinks: added to the plan once per phone, then edited or removed like anything else ----
 const FUD=[
   {id:"mdrink",name:"Morning drink",kind:"drink",t:"07:00",unit:"glass",protein:0,parts:[["Creatine monohydrate","10 g"],["GRNS greens powder","10 g"],["Cinnamon powder","½ tsp"],["Turmeric","½ tsp"],["Cayenne pepper","½ tsp"],["Apple cider vinegar","1 capful"],["Lemon juice","1 large lemon"]]},
-  {id:"pshake",name:"Protein shake",kind:"shake",t:"wo",unit:"scoop",protein:22,parts:[["Earth Protein","1 heaped scoop"],["Nespresso NOLA pod","1 long black"],["Water",""]]}];
+  {id:"pshake",name:"Protein shake",kind:"shake",t:"wb",unit:"scoop",protein:22,parts:[["Earth Protein","1 heaped scoop"],["Nespresso NOLA pod","1 long black"],["Water",""]]}];
+if(FU.seed===1){const z=FU.items.pshake?.slots.find(q=>q.id==="s1"&&q.t==="wo");if(z)z.t="wb";FU.seed=2;try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){}} // the shake first shipped as after training
 if(!FU.seed){FUD.forEach(d=>{if(Object.values(FU.items).some(i=>i.name.toLowerCase()===d.name.toLowerCase()))return;
     FU.items[d.id]={name:d.name,kind:d.kind,dose:0,unit:d.unit,protein:d.protein,parts:d.parts.map(([n,a])=>({n,a})),days:[0,1,2,3,4,5,6],slots:[{id:"s1",t:d.t}],rem:true,from:fuKey(Date.now())}});
-  FU.seed=1;try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){}}
+  FU.seed=2;try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){}}
 
 // ---- Sheets ----
 const fuUnits=e=>`<label class="f">Unit<select id="fuu" data-e="unit">${[...new Set([...FUU,e.unit])].map(u=>`<option ${u===e.unit?"selected":""}>${esc(u)}</option>`).join("")}</select></label>`;
@@ -2352,7 +2355,7 @@ const fuBasics=e=>`${fuKinds(e)}<label class="f">Name<input type="text" id="fun"
 <div class="grid2"><label class="f">Dose<input type="text" inputmode="decimal" id="fudz" data-e="dose" value="${esc(e.dose||"")}" placeholder="${e.parts?.length?"Optional":"Check the label"}"></label>${fuUnits(e)}</div>
 ${e.kind==="supp"?"":`${fuPartsEd(e)}<label class="f">Protein, grams (optional)<input type="text" inputmode="decimal" id="fup" data-e="protein" value="${esc(e.protein||"")}"></label>`}`;
 const fuItemForm=s=>{const e=s.e;return `<div class="bar"><h2>${s.id?"Edit "+esc(FU.items[s.id]?.name||""):"Add to your plan"}</h2><button class="btn g" data-a="close">Close</button></div><div style="display:grid;gap:14px">${s.id||s.q?"":`<div class="chips">${fuChips()}<button class="chip" data-a="fupasteo">Paste a list</button></div>`}${fuBasics(e)}
-<div><div class="sm mute" style="margin-bottom:6px">When</div><div style="display:grid;gap:8px">${e.slots.map((x,j)=>`<div class="fus"><button class="chip ${x.t==="wo"?"on":""}" data-a="fuwo" data-j="${j}" aria-pressed="${x.t==="wo"}">After training</button>${x.t==="wo"?`<span class="sm mute">Shows as due once you save a session</span>`:`<input type="time" id="fut${j}" data-fut="${j}" value="${esc(x.t)}" aria-label="Time ${j+1}">`}${e.slots.length>1?`<button class="btn g" data-a="fusrm" data-j="${j}" aria-label="Remove this time">✕</button>`:""}</div>`).join("")}</div>${e.slots.length<6?`<button class="btn g sm" data-a="fusadd" style="margin-top:4px">+ Another time of day</button>`:""}</div>
+<div><div class="sm mute" style="margin-bottom:6px">When</div><div style="display:grid;gap:8px">${e.slots.map((x,j)=>`<div class="fus"><select data-fuw="${j}" id="fuw${j}" aria-label="When ${j+1}">${[["","At a set time"],["wb","Before training"],["wo","After training"]].map(([v,n])=>`<option value="${v}" ${(fuTr(x.t)?x.t:"")===v?"selected":""}>${n}</option>`).join("")}</select>${fuTr(x.t)?"":`<input type="time" id="fut${j}" data-fut="${j}" value="${esc(x.t)}" aria-label="Time ${j+1}">`}${e.slots.length>1?`<button class="btn g" data-a="fusrm" data-j="${j}" aria-label="Remove this time">✕</button>`:""}</div>`).join("")}</div>${e.slots.length<6?`<button class="btn g sm" data-a="fusadd" style="margin-top:4px">+ Another time of day</button>`:""}${e.slots.some(x=>fuTr(x.t))?`<p class="sm mute" style="margin:6px 0 0">Before training is due when you start a session, after training once you save one. Reminders only go out at set times.</p>`:""}</div>
 <div><div class="sm mute" style="margin-bottom:6px">Days</div><div class="chips" style="margin-bottom:8px"><button class="chip ${e.alt?"":"on"}" aria-pressed="${!e.alt}" data-a="fualt" data-v="">Days of the week</button><button class="chip ${e.alt?"on":""}" aria-pressed="${!!e.alt}" data-a="fualt" data-v="0">Every other day</button></div>${e.alt?`<div class="chips">${["Today","Tomorrow"].map((n,j)=>{const on=fuOnDay(e,fuKey(Date.now()))===!j;return `<button class="chip ${on?"on":""}" aria-pressed="${on}" data-a="fualt" data-v="${j}">Next one ${n.toLowerCase()}</button>`}).join("")}</div>`:`<div class="fudd">${["M","T","W","T","F","S","S"].map((n,j)=>`<button class="${e.days.includes(j)?"on":""}" data-a="fudd" data-j="${j}" aria-pressed="${e.days.includes(j)}" aria-label="${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][j]}">${n}</button>`).join("")}</div>`}</div>
 <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="fur" data-e="rem" ${e.rem?"checked":""}>Remind me at the set times</label></div>
 <div class="cfoot"><button class="btn p" style="flex:1" data-a="fusave">Save</button>${s.id?`<button class="btn d" data-a="fudel" data-id="${esc(s.id)}">Remove</button>`:""}</div>`};
@@ -2367,7 +2370,7 @@ const fuCan=()=>"serviceWorker"in navigator&&"PushManager"in window&&"Notificati
 const fuOn=()=>{try{return localStorage.getItem("kb-remind")==="1"}catch(e){return false}};
 const fuFlag=v=>{try{v?localStorage.setItem("kb-remind","1"):localStorage.removeItem("kb-remind")}catch(e){}};
 const fuCall=async b=>{const r=await fetch(FUR,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Reminder service error "+r.status);return j};
-const fuState=()=>{const k=fuKey(Date.now()),slots=[];Object.entries(FU.items).forEach(([id,i])=>{if(i.to||!i.rem)return;i.slots.forEach(s=>{if(s.t!=="wo")slots.push({id:id+"@"+s.id,t:s.t,days:i.days,...(i.alt?{alt:i.alt}:{}),label:[i.name,fuDose(i.dose,i.unit)].filter(Boolean).join(" ")})})});
+const fuState=()=>{const k=fuKey(Date.now()),slots=[];Object.entries(FU.items).forEach(([id,i])=>{if(i.to||!i.rem)return;i.slots.forEach(s=>{if(!fuTr(s.t))slots.push({id:id+"@"+s.id,t:s.t,days:i.days,...(i.alt?{alt:i.alt}:{}),label:[i.name,fuDose(i.dose,i.unit)].filter(Boolean).join(" ")})})});
   return{tz:Intl.DateTimeFormat().resolvedOptions().timeZone,slots:slots.slice(0,100),done:{d:k,ids:Object.keys(FU.log[k]||{}).filter(x=>x.includes("@"))}}};
 const fuSub=async make=>{const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();if(s||!make)return s;
   const {key}=await fuCall({a:"key"});const b=atob(key.replace(/-/g,"+").replace(/_/g,"/"));return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(b,c=>c.charCodeAt(0))})};
@@ -2397,7 +2400,7 @@ const fuParse=txt=>{const out=[],bad=[];String(txt).split(/\r?\n/).forEach(raw=>
   f.forEach(x=>{let m;const l=x.toLowerCase();
     if(/^(shake|drink|supplement)$/.test(l)){it.kind=l==="supplement"?"supp":l;return}
     if((m=l.match(/^protein\s+([\d.,]+)\s*g?$/))){it.protein=fuNum(m[1]);return}
-    const bits=l.split(/\s*,\s*|\s+and\s+/),ts=bits.map(b=>{if(/^after training$/.test(b))return "wo";const t=b.match(/^(\d{1,2})(?::(\d\d))?\s*(am|pm)?$/);if(!t||(!t[2]&&!t[3]))return null;const h=t[3]?(+t[1]%12)+(t[3]==="pm"?12:0):+t[1],n=+(t[2]||0);return h<24&&n<60?p2(h)+":"+p2(n):null});
+    const bits=l.split(/\s*,\s*|\s+and\s+/),ts=bits.map(b=>{if(/^after (training|workout)$/.test(b))return "wo";if(/^before (training|workout)$/.test(b))return "wb";const t=b.match(/^(\d{1,2})(?::(\d\d))?\s*(am|pm)?$/);if(!t||(!t[2]&&!t[3]))return null;const h=t[3]?(+t[1]%12)+(t[3]==="pm"?12:0):+t[1],n=+(t[2]||0);return h<24&&n<60?p2(h)+":"+p2(n):null});
     if(ts.every(Boolean)){it.ts.push(...ts);return}
     if(l==="every day"||l==="daily"){it.days=[0,1,2,3,4,5,6];return}
     if(/^every (other|second) day$/.test(l)){it.alt=true;return}
@@ -2430,7 +2433,6 @@ Object.assign(acts,{
     navigator.storage?.persist?.().catch(()=>{});if(fuSave())toast(out.length===1?out[0].name+" added":out.length+" items added");S.sheet=null;S.fday="";S.fwk=0;draw()},
   fuedit:d=>{const i=FU.items[d.id];if(!i)return;S.sheet={k:"fuitem",id:d.id,e:JSON.parse(JSON.stringify(i))};draw()},
   fukind:d=>{const e=S.sheet.e;e.kind=d.k;if(!e.dose)e.unit={shake:"scoop",drink:"glass",supp:"capsule"}[d.k];fuDraw()},
-  fuwo:d=>{const x=S.sheet.e.slots[+d.j];x.t=x.t==="wo"?"07:00":"wo";fuDraw()},
   fupadd:()=>{const e=S.sheet.e;(e.parts=e.parts||[]).push({n:"",a:""});fuDraw();document.getElementById("fupn"+(e.parts.length-1))?.focus()},
   fuprm:d=>{S.sheet.e.parts.splice(+d.j,1);fuDraw()},
   fusadd:()=>{S.sheet.e.slots.push({id:uid("t"),t:"19:00"});fuDraw()},
@@ -2446,7 +2448,7 @@ Object.assign(acts,{
   furoff:async()=>{try{const s=await fuSub(false);if(s){await fuCall({a:"off",sub:s.toJSON()});await s.unsubscribe()}fuFlag(false);toast("Reminders are off")}catch(e){toast("Couldn't turn them off. Check your connection.")}draw()},
   futest:async()=>{try{const s=await fuSub(true);await fuCall({a:"save",sub:s.toJSON(),state:fuState()});await fuCall({a:"test",sub:s.toJSON()});toast("Test sent")}catch(e){toast("The test didn't go through. Try again later.")}},
 });
-document.addEventListener("input",ev=>{const t=ev.target,pj=t.dataset?.fupj;if(pj!=null&&S.sheet?.e?.parts?.[+pj])S.sheet.e.parts[+pj][t.dataset.fupf]=t.value;const j=t.dataset?.fut;if(j!=null&&S.sheet?.e?.slots)S.sheet.e.slots[+j].t=ev.target.value});
+document.addEventListener("input",ev=>{const t=ev.target,pj=t.dataset?.fupj;if(pj!=null&&S.sheet?.e?.parts?.[+pj])S.sheet.e.parts[+pj][t.dataset.fupf]=t.value;const w=t.dataset?.fuw;if(w!=null&&S.sheet?.e?.slots){S.sheet.e.slots[+w].t=t.value||"07:00";fuDraw();return}const j=t.dataset?.fut;if(j!=null&&S.sheet?.e?.slots)S.sheet.e.slots[+j].t=ev.target.value});
 
 {const st=document.createElement("style");st.textContent=`
 nav a{position:relative}
@@ -2482,7 +2484,7 @@ nav a{position:relative}
 .fupr{display:grid;grid-template-columns:minmax(0,1fr) 38% 40px;gap:6px}.fupr .btn{padding:0;min-width:0}
 .fud{flex:none;font-size:14px;background:rgba(255,255,255,.08);border-radius:8px;padding:4px 9px;font-variant-numeric:tabular-nums}
 .chip.fuk{display:inline-flex;align-items:center;gap:7px}
-.fus{display:flex;align-items:center;gap:8px}.fus .chip{flex:none;min-height:46px}.fus input,.fus>span{flex:1}
+.fus{display:flex;align-items:center;gap:8px}.fus select{flex:1.2;min-width:0}.fus input{flex:1}
 .sheet input[type=time]{-webkit-appearance:none;appearance:none;background:rgba(255,255,255,.07);border:1px solid transparent;border-radius:14px;padding:9px 14px;font-size:16px;min-height:46px;width:100%;color:var(--ink);text-align:left}
 .sheet input[type=time]::-webkit-date-and-time-value{text-align:left}
 .fudd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.fudd button{border:0;height:44px;border-radius:22px;background:rgba(255,255,255,.08);color:var(--mute);font-weight:500;padding:0}.fudd button.on{background:#fff;color:#161616}
