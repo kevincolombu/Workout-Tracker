@@ -1,5 +1,5 @@
 // Request handling and due-time logic, kept free of Deno and Supabase so it can be tested on its own.
-export type Slot = { id: string; t: string; days: number[]; label: string };
+export type Slot = { id: string; t: string; days: number[]; label: string; alt?: string }; // alt: every other day, counted from this date
 export type State = { tz: string; slots: Slot[]; done: { d: string; ids: string[] } };
 export type Sub = { endpoint: string; keys: { p256dh: string; auth: string } };
 export type Row = { id: string; sub: Sub; state: State; sent: Record<string, string> };
@@ -26,13 +26,16 @@ export function local(now: number, tz: string) {
   return { day, min: +p.hour * 60 + +p.minute, wd: (new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7 };
 }
 
+const onDay = (s: Slot, day: string, wd: number) =>
+  s.alt ? Math.round((Date.parse(day) - Date.parse(s.alt)) / 86400000) % 2 === 0 : s.days.includes(wd);
+
 export function due(row: Row, now: number) {
   const { day, min, wd } = local(now, row.state.tz);
   const done = new Set(row.state.done.d === day ? row.state.done.ids : []);
   const by: Record<string, Slot[]> = {};
   for (const s of row.state.slots) {
     const [h, m] = s.t.split(":").map(Number), late = min - (h * 60 + m);
-    if (late < 0 || late >= WINDOW || !s.days.includes(wd) || done.has(s.id) || row.sent[s.t] === day) continue;
+    if (late < 0 || late >= WINDOW || !onDay(s, day, wd) || done.has(s.id) || row.sent[s.t] === day) continue;
     (by[s.t] = by[s.t] || []).push(s);
   }
   return Object.entries(by).map(([t, l]) => ({
@@ -63,8 +66,8 @@ function checkState(s: unknown): State {
   return {
     tz: x.tz,
     slots: x.slots.map((i) => {
-      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(i.t) || !Array.isArray(i.days)) throw new Error("bad plan");
-      return { id: str(i.id, 80), t: i.t, days: i.days.filter((d) => Number.isInteger(d) && d >= 0 && d < 7).slice(0, 7), label: str(i.label, 90) };
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(i.t) || !Array.isArray(i.days) || (i.alt != null && !(/^\d{4}-\d\d-\d\d$/.test(i.alt) && Date.parse(i.alt)))) throw new Error("bad plan");
+      return { id: str(i.id, 80), t: i.t, days: i.days.filter((d) => Number.isInteger(d) && d >= 0 && d < 7).slice(0, 7), label: str(i.label, 90), ...(i.alt ? { alt: i.alt } : {}) };
     }),
     done: { d: str(x.done.d, 10), ids: x.done.ids.slice(0, 100).map((i) => str(i, 80)) },
   };

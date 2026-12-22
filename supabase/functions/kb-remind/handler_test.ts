@@ -33,6 +33,10 @@ Deno.test("due groups one time, skips ticked, sent, early, stale and other days"
   eq(due(row(), Date.parse("2026-12-22T10:00:00Z")).length, 0, "Tuesday 21:00, Monday-only item");
   eq(due(row(), Date.parse("2026-12-21T10:00:00Z")).length, 1, "Monday 21:00");
 });
+Deno.test("every other day, across a month end and before the start date", () => {
+  const on = (alt: string, now = at) => due(row({ state: { ...state, slots: [{ id: "d@1", t: "07:00", days: [], label: "D", alt }] } }), now).length;
+  eq([on("2026-12-22"), on("2026-12-21"), on("2026-11-30"), on("2026-12-01"), on("2026-12-23"), on("2026-12-24")], [1, 0, 1, 0, 0, 1]);
+});
 Deno.test("save, tick once, off, expired", async () => {
   const { m, s } = mem(), out: string[] = []; let st = 201;
   const send = (_: unknown, p: string) => { out.push(p); return Promise.resolve(st); };
@@ -50,5 +54,6 @@ Deno.test("rejects bad input", async () => {
   }
   eq((await handle({ a: "save", sub, state: { ...state, tz: "Nope/Zone" } }, s, send))[0], 400);
   eq((await handle({ a: "save", sub, state: { ...state, slots: [{ id: "a", t: "25:00", days: [], label: "" }] } }, s, send))[0], 400);
+  eq((await handle({ a: "save", sub, state: { ...state, slots: [{ id: "a", t: "07:00", days: [], label: "", alt: "soon" }] } }, s, send))[0], 400);
   eq((await handle({ a: "list" }, s, send))[0], 400);
 });
