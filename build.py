@@ -192,6 +192,26 @@ PATCHES += [
     ('  after();lockDraw();\n};', '  after();lockDraw();fuBadge();\n};'),
 ]
 
+# ---- Library tab: routines + exercises (src/library.js) ----
+def _cut(a, b):  # the exact text from a up to (not including) b in the page
+    i = s.index(a); return s[i:s.index(b, i)]
+PATCHES += [
+    ('// ---------- data\nroute();', _src("library.js") + '\n// ---------- data\nroute();'),
+    (_cut('<a href="#routines" data-v="routines"', '<a href="#library"'), ''),
+    ('if(h==="strain")h="history";const nv=["train","routines","library",', 'if(h==="strain")h="history";if(h==="routines")h="library";const nv=["train","library",'),
+    ('if(nv!==S.v)S.anim="enter";', 'if(nv!==S.v){S.anim="enter";if(nv==="library"){S.lib="r";delete S.pills.lib}}'),
+    ('routines:vRoutines,library:vLibrary,history:vHist,', 'library:vLib,history:vHist,'),
+    ('{routines:"Routines",library:"Library",', '{library:"Library",'),
+    ('s.k==="fupaste"?fuPasteForm(s):', 's.k==="fupaste"?fuPasteForm(s):s.k==="libadd"?libAddForm():'),
+    ('pillMove(document.querySelector(".seg"),"seg");', 'pillMove(document.querySelector(".seg"),"seg");pillMove(document.querySelector(".lseg"),"lib");'),
+    ('data-a="rback">← Routines</button>', 'data-a="rback">← Back</button>'),
+    ('<strong>${k+1}. ${esc(e.name)}</strong> ${e.review', '<button class="exl" data-a="einfo" data-id="${esc(it.ex)}">${k+1}. ${esc(e.name)}</button> ${e.review'),
+    ("${musLine(e)}${vids(e)}<div class=\"notes\"><h4>How it's done", "${usedHTML(id)}${musLine(e)}${vids(e)}<div class=\"notes\"><h4>How it's done"),
+    (_cut('const vRoutines=()=>{', 'const vREdit='), ''),
+    (_cut('const vLibrary=()=>{', 'const weekStart='), ''),
+    ('<div class="xa"><button class="btn p sm" data-a="lquick"', '${usedHTML(id)}<div class="xa"><button class="btn p sm" data-a="lquick"'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:

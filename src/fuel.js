@@ -188,8 +188,6 @@ document.addEventListener("input",ev=>{const t=ev.target,pj=t.dataset?.fupj;if(p
 
 {const st=document.createElement("style");st.textContent=`
 nav a{position:relative}
-@media(max-width:600px){nav{gap:6px}nav a{width:48px;height:48px;min-height:48px}}
-@media(max-width:350px){nav{gap:3px}nav a{width:44px;height:44px;min-height:44px}}
 .fubg{position:absolute;top:-2px;right:-2px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--act);color:#fff;font-size:11px;font-weight:700;line-height:19px;text-align:center}
 .fux{flex:none;width:24px;display:grid;place-items:center;color:var(--mute);transition:transform .2s}.fux.o{transform:rotate(180deg)}
 .furx{padding:0 0 14px 44px}.furx ul{list-style:none;margin:0 0 10px;padding:0}.furx li{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.3}.furx li span:last-child{color:var(--mute);text-align:right}
