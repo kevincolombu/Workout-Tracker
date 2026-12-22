@@ -188,7 +188,7 @@ PATCHES += [
     ('const nv=["train","routines","library","history","insights"]', 'const nv=["train","routines","library","history","insights","nutrition"]'),
     ('history:vHist,insights:vInsights}[S.v]', 'history:vHist,insights:vInsights,nutrition:vFuel}[S.v]'),
     ('history:"History",insights:"Insights"}[S.v]', 'history:"History",insights:"Insights",nutrition:"Nutrition"}[S.v]'),
-    ('s.k==="hedit"?heditForm(s):', 's.k==="hedit"?heditForm(s):s.k==="fuitem"?fuItemForm(s):s.k==="fuday"?fuDayForm(s):'),
+    ('s.k==="hedit"?heditForm(s):', 's.k==="hedit"?heditForm(s):s.k==="fuitem"?fuItemForm(s):s.k==="fuday"?fuDayForm(s):s.k==="fupaste"?fuPasteForm(s):'),
     ('  after();lockDraw();\n};', '  after();lockDraw();fuBadge();\n};'),
 ]
 
