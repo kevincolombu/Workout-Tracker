@@ -2338,14 +2338,18 @@ const vFuel=()=>{const k=fuDay(),td=fuKey(Date.now()),live=Object.values(FU.item
   +(ex.length?`<div class="fug"><div class="fuh"><h3>Also logged</h3></div><div class="card ful">${ex.map(([q,e])=>`<div class="fur on"><span class="fuki">${fuIcon(e.k)}</span><button class="fub" data-a="fuopen" data-k="${esc(q)}"><span class="t"><strong>${esc(e.n)}</strong><small>${esc(fuClock(fuHM(e.at)))}</small>${e.parts?.length?`<small class="fupt">${esc(fuPartTxt(e.parts))}</small>`:""}</span>${e.d?`<span class="fud">${esc(fuDose(e.d,e.u))}</span>`:""}</button></div>`).join("")}</div></div>`:"")
   +`<button class="btn" style="width:100%;margin:4px 0 16px" data-a="fulog">Log a one-off shake, drink or supplement</button>`+fuRemCard()+`<p class="sm mute" style="margin:0 4px">Your plan and log are saved on this phone only.</p>`};
 
-// ---- Built-in drinks: added to the plan once per phone, then edited or removed like anything else ----
+// ---- Built-in items: each is added to the plan once per phone, then edited or removed like anything else ----
+// v is the FU.seed version that brought the item in, so a later addition reaches phones that already have the earlier ones.
 const FUD=[
-  {id:"mdrink",name:"Morning drink",kind:"drink",t:"07:00",unit:"glass",protein:0,parts:[["Creatine monohydrate","10 g"],["GRNS greens powder","10 g"],["Cinnamon powder","½ tsp"],["Turmeric","½ tsp"],["Cayenne pepper","½ tsp"],["Apple cider vinegar","1 capful"],["Lemon juice","1 large lemon"]]},
-  {id:"pshake",name:"Protein shake",kind:"shake",t:"wb",unit:"scoop",protein:22,parts:[["Earth Protein","1 heaped scoop"],["Nespresso NOLA pod","1 long black"],["Water",""]]}];
-if(FU.seed===1){const z=FU.items.pshake?.slots.find(q=>q.id==="s1"&&q.t==="wo");if(z)z.t="wb";FU.seed=2;try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){}} // the shake first shipped as after training
-if(!FU.seed){FUD.forEach(d=>{if(Object.values(FU.items).some(i=>i.name.toLowerCase()===d.name.toLowerCase()))return;
-    FU.items[d.id]={name:d.name,kind:d.kind,dose:0,unit:d.unit,protein:d.protein,parts:d.parts.map(([n,a])=>({n,a})),days:[0,1,2,3,4,5,6],slots:[{id:"s1",t:d.t}],rem:true,from:fuKey(Date.now())}});
-  FU.seed=2;try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){}}
+  {v:1,id:"mdrink",name:"Morning drink",kind:"drink",t:"07:00",unit:"glass",protein:0,parts:[["Creatine monohydrate","10 g"],["GRNS greens powder","10 g"],["Cinnamon powder","½ tsp"],["Turmeric","½ tsp"],["Cayenne pepper","½ tsp"],["Apple cider vinegar","1 capful"],["Lemon juice","1 large lemon"]]},
+  {v:1,id:"pshake",name:"Protein shake",kind:"shake",t:"wb",unit:"scoop",protein:22,parts:[["Earth Protein","1 heaped scoop"],["Nespresso NOLA pod","1 long black"],["Water",""]]},
+  {v:3,id:"omega3",name:"Omega-3 fish oil",kind:"supp",t:"08:00",dose:2,unit:"softgel"},
+  {v:3,id:"d3k2",name:"Vitamin D3 + K2",kind:"supp",t:"08:00",dose:1,unit:"capsule",alt:true},
+  {v:3,id:"magnes",name:"Magnesium",kind:"supp",t:"21:00",dose:3,unit:"tablet"}];
+if(FU.seed<3){const k=fuKey(Date.now()),z=FU.seed===1&&FU.items.pshake?.slots.find(q=>q.id==="s1"&&q.t==="wo");if(z)z.t="wb"; // version 1 had the shake after training
+  FUD.forEach(d=>{if(d.v<=FU.seed||Object.values(FU.items).some(i=>i.name.toLowerCase()===d.name.toLowerCase()))return;
+    FU.items[d.id]={name:d.name,kind:d.kind,dose:d.dose||0,unit:d.unit,protein:d.protein||0,parts:(d.parts||[]).map(([n,a])=>({n,a})),days:[0,1,2,3,4,5,6],slots:[{id:"s1",t:d.t}],rem:true,from:k,...(d.alt?{alt:k}:{})}});
+  FU.seed=3;try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){}}
 
 // ---- Sheets ----
 const fuUnits=e=>`<label class="f">Unit<select id="fuu" data-e="unit">${[...new Set([...FUU,e.unit])].map(u=>`<option ${u===e.unit?"selected":""}>${esc(u)}</option>`).join("")}</select></label>`;
