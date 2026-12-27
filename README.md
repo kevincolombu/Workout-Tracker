@@ -23,3 +23,9 @@ The muscle map shapes are traced from the BodyParts3D / Z-Anatomy 3D model, as p
 - Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0
 
 The derived shapes (src/body.js, tools/body3d/traced.json) are shared under CC BY-SA 4.0. To regenerate them, see tools/body3d/: render.html and rend.js render ID maps, trace.py traces them, and make_bodyjs.py writes src/body.js.
+
+## Sign-in and backups (kb-v41)
+
+- Syncing needs the owner's sign-in; the app still opens and records without one, and sends everything up afterwards.
+- `supabase/migrations/20261228000000_kb_backups.sql`: nightly copy (`kb_backups`, 90 days) and the old version of anything deleted (`kb_trash`).
+- `supabase/migrations/20261228000100_kb_require_sign_in.sql` closes the open access. Apply it only after the phone has signed in on kb-v41 or later.

@@ -1076,11 +1076,11 @@ const draw=()=>{
   document.body.classList.add("dk");document.body.classList.toggle("insess",!!S.act&&S.v==="train");{const g=document.getElementById("greet"),t=document.getElementById("today"),d=new Date(),hr=d.getHours();if(g)g.textContent=S.v==="train"?(hr<12?"Good morning":hr<17?"Good afternoon":"Good evening")+", Kevin":{library:"Library",history:"History",insights:"Insights",nutrition:"Nutrition"}[S.v]||"Kettlebell routines";document.getElementById("passb").hidden=S.v!=="train";if(t)t.textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===S.v));
   if(S.got<3){app.innerHTML=S.err?`<div class="empty">${esc(S.err)}</div>`:`<p class="empty">Loading your library…</p>`}
-  else paint(app,({train:vTrain,library:vLib,history:vHist,insights:vInsights,nutrition:vFuel}[S.v]||vTrain)());
+  else paint(app,({train:vTrainK,library:vLib,history:vHistK,insights:vInsights,nutrition:vFuel}[S.v]||vTrain)());
   const s=S.sheet;paint(sh,s?`<div class="dim" data-a="dimclose"><div class="sheet" role="dialog" aria-modal="true">${s.k==="rep"?repForm(s):s.k==="custom"?customForm(s):s.k==="info"?infoForm(s.id):s.k==="ex"?exForm(s.e):s.k==="dup"?dupForm(s):s.k==="pick"?pickForm():s.k==="spl"?splForm(s):s.k==="hedit"?heditForm(s):s.k==="fuitem"?fuItemForm(s):s.k==="fuday"?fuDayForm(s):s.k==="fupaste"?fuPasteForm(s):s.k==="fuinfo"?fuInfoForm(s):s.k==="libadd"?libAddForm():s.k==="std"?stdForm():confirmForm(s)}</div></div>`:"");
   if(s&&!S.hadSheet&&!RM){const q=sh.querySelector(".sheet");q&&q.classList.add("up")}S.hadSheet=!!s;
   if(S.anim==="enter")app.classList.add("enter");else app.classList.remove("enter");
-  after();lockDraw();fuBadge();
+  keepEdits();after();lockDraw();fuBadge();
 };
 const carTo=j=>{const c=document.getElementById("car");if(!c)return;const n=c.children.length;j=Math.max(0,Math.min(n-1,j));c.children[j].scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest",inline:"start"})};
 const carSync=()=>{const c=document.getElementById("car");if(!c)return;if(S.car&&!c.dataset.init){c.dataset.init=1;c.scrollLeft=c.children[Math.min(S.car,c.children.length-1)].offsetLeft-c.offsetLeft}const edge=()=>{const w=document.getElementById("carw");if(!w)return;w.classList.toggle("st",c.scrollLeft<8);w.classList.toggle("en",c.scrollLeft+c.clientWidth>c.scrollWidth-8)};edge();const depth=()=>{return;const cw=c.clientWidth;[...c.children].forEach(ch=>{const d=Math.min(1,Math.abs(ch.offsetLeft-c.offsetLeft-c.scrollLeft)/cw);ch.style.transform=`scale(${1-d*.06})`;ch.style.opacity=1-d*.35})};depth();let rq=0;c.onscroll=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;edge();depth()});const w=c.children[0]?.offsetWidth+12||1;const j=Math.round(c.scrollLeft/w);if(j!==S.car){S.car=j;document.querySelectorAll(".cdots i").forEach((d,k)=>d.classList.toggle("on",k===j))}}};
@@ -1152,9 +1152,9 @@ bflip:(d,ev)=>{const bm=ev&&ev.target&&ev.target.closest(".bm");const p=bm&&bm.q
   cancel:()=>ask("Discard this session?","Nothing from it will be saved.","Discard",()=>{S.act=null;saveDraft()},true),
   rnew:()=>{S.er={id:"",name:"New routine",rounds:3,note:"",items:[]};draw()},
   redit:d=>{const r=S.rt[d.id];S.er=JSON.parse(JSON.stringify({id:d.id,...r,items:r.items||[]}));draw()},
-  rback:()=>{S.er=null;draw()},
+  rback:()=>{if(erDirty())return askDrop(()=>{S.er=null});S.er=null;draw()},
   rsave:async()=>{const r=S.er;if(!r.name.trim()){toast("Give the routine a name");return}const id=r.id||slug(r.name)+"-"+Math.random().toString(36).slice(2,5);const{id:_,...data}=r;data.rounds=Math.max(1,num(data.rounds,3));if(data.playlist!=null){data.playlist=spUrl(data.playlist);if(!data.playlist&&String(r.playlist||"").trim()){toast("That playlist link isn't a Spotify link");return}}if(data.order==null)data.order=Object.keys(S.rt).length;await put("routines/"+id,data);S.er=null;toast("Routine saved");draw()},
-  rdel:()=>ask("Delete routine?",`“${S.er.name}” will be removed. Logged sessions stay in history.`,"Delete",async()=>{await del("routines/"+S.er.id);S.er=null},true),
+  rdel:()=>ask("Delete routine?",`“${S.er.name}” will be removed. Logged sessions stay in history.`,"Delete",async()=>{await delU("routines",S.er.id,"Routine deleted");S.er=null},true),
   up:d=>{const k=+d.k,a=S.er.items;if(k>0)[a[k-1],a[k]]=[a[k],a[k-1]];draw()},
   dn:d=>{const k=+d.k,a=S.er.items;if(k<a.length-1)[a[k+1],a[k]]=[a[k],a[k+1]];draw()},
   rm:d=>{S.er.items.splice(+d.k,1);draw()},
@@ -1187,12 +1187,12 @@ bflip:(d,ev)=>{const bm=ev&&ev.target&&ev.target.closest(".bm");const p=bm&&bm.q
   etag:d=>{const t=S.sheet.e.tags,i=t.indexOf(d.t);i<0?t.push(d.t):t.splice(i,1);draw()},
   addtag:()=>{const v=document.getElementById("newtag").value.trim().toLowerCase();if(v&&!S.sheet.e.tags.includes(v))S.sheet.e.tags.push(v);draw()},
   esave:async()=>{const e=S.sheet.e;const pend=normUrl(document.getElementById("lurl")?.value);if(pend){e.links=e.links||[];if(!e.links.some(x=>x.url===pend))e.links.push({url:pend,label:(document.getElementById("llab")?.value||"").trim()})}if(!e.name.trim()){toast("Give the exercise a name");return}const id=e.id||slug(e.name)+"-"+Math.random().toString(36).slice(2,5);const{id:_,...data}=e;["load","n","amount","sets"].forEach(k=>data[k]=num(data[k]));data.name=data.name.trim();if(!e.id&&!S.sheet.noCheck){const c=similar(e);if(c.length){S.sheet={k:"dup",e,c,fromLink:S.sheet.fromLink};draw();return}}await put("exercises/"+id,data);S.sheet=null;toast("Exercise saved");draw()},
-  edel:()=>{const id=S.sheet.e.id;const used=rtList().filter(([,r])=>(r.items||[]).some(i=>i.ex===id)).map(([,r])=>r.name);if(used.length){toast("Used in "+used.join(", ")+". Remove it there first.");return}ask("Delete exercise?",`“${S.sheet.e.name}” will be removed from the library.`,"Delete",()=>del("exercises/"+id),true)},
+  edel:()=>{const id=S.sheet.e.id;const used=rtList().filter(([,r])=>(r.items||[]).some(i=>i.ex===id)).map(([,r])=>r.name);if(used.length){toast("Used in "+used.join(", ")+". Remove it there first.");return}ask("Delete exercise?",`“${S.sheet.e.name}” will be removed from the library.`,"Delete",()=>delU("exercises",id,"Exercise deleted"),true)},
   hopen:d=>{S.open["h"+d.id]=!S.open["h"+d.id];draw()},
-  hdel:d=>{S.swiped=null;ask("Delete this session?","It will be removed from history.","Delete",()=>del("sessions/"+d.id),true)},
-  close:()=>{S.sheet=null;draw()},
+  hdel:d=>{S.swiped=null;ask("Delete this session?","It will be removed from history.","Delete",()=>delU("sessions",d.id,"Session deleted"),true)},
+  close:()=>{shut()},
   yes:async()=>{const fn=S.sheet.fn;S.sheet=null;await fn();draw()},
-  dimclose:(d,ev)=>{if(ev.target.classList.contains("dim")){S.sheet=null;draw()}}
+  dimclose:(d,ev)=>{if(ev.target.classList.contains("dim"))shut()}
 };
 let G=null;
 const stepOf=(k,f)=>{const i=S.act?.items[k];if(!i)return 1;return f==="load"?(exOf(i.ex).equip==="kettlebell"?2:1):(i.unit==="m"?5:i.unit==="s"?5:1)};
@@ -3073,6 +3073,39 @@ Object.assign(acts,{
 .gmind{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;line-height:1.45}
 .gsrc{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:12px;font-size:13px}.gsrc a{color:var(--mute);text-underline-offset:3px;padding:6px 0}.gsrc .gl{background:rgba(255,255,255,.09);border-radius:99px;padding:3px 10px}
 `;document.head.appendChild(st)}
+
+// ===== Nothing lost =====
+// Edits typed into a past session live in the sheet's own state, so a sync in the background can't clear them.
+const heKey=t=>t.id?.startsWith("he-")?"#"+t.id:t.dataset?.hel?`[data-hel="${t.dataset.hel}"]`:t.dataset?.hea?`[data-hea="${t.dataset.hea}"]`:null;
+["input","change"].forEach(n=>document.addEventListener(n,e=>{const k=S.sheet?.k==="hedit"&&heKey(e.target);if(k)(S.sheet.v=S.sheet.v||{})[k]=e.target.type==="checkbox"?e.target.checked:e.target.value}));
+// What a form looked like when it opened, to tell whether anything has changed since.
+const formOf=s=>s?.k==="ex"||s?.k==="fuitem"?JSON.stringify(s.e):s?.k==="hedit"?JSON.stringify([s.eff,s.v||{}]):null,was=new WeakMap();
+const erOf=()=>JSON.stringify(S.er);
+const keepEdits=()=>{const s=S.sheet;
+  if(s&&formOf(s)!==null&&!was.has(s))was.set(s,formOf(s));
+  if(S.er&&!was.has(S.er))was.set(S.er,erOf());
+  if(s?.k==="hedit"&&s.v)for(const k in s.v){const el=document.querySelector(".hed "+k);if(!el||el===document.activeElement)continue;if(el.type==="checkbox")el.checked=s.v[k];else if(el.value!==s.v[k])el.value=s.v[k]}};
+const erDirty=()=>!!S.er&&was.has(S.er)&&was.get(S.er)!==erOf();
+const askDrop=fn=>{const back=S.sheet;S.sheet={k:"cf",t:"Discard your changes?",m:"They haven't been saved.",ok:"Discard",keep:"Keep editing",fn,danger:true,back};draw()};
+const shut=()=>{const s=S.sheet;
+  if(s?.back){S.sheet=s.back;draw();return}
+  if(s&&was.has(s)&&was.get(s)!==formOf(s)){askDrop(()=>{});return}
+  S.sheet=null;draw()};
+// Delete with a way back.
+let undoT;const undoBar=(m,fn)=>{let u=document.getElementById("undo");if(!u){u=document.createElement("div");u.id="undo";u.setAttribute("role","status");document.body.appendChild(u)}
+  u.innerHTML=`<span>${esc(m)}</span><button type="button">Undo</button>`;u.hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>u.hidden=true,10000);
+  u.querySelector("button").onclick=async()=>{u.hidden=true;clearTimeout(undoT);await fn();toast("Restored")}};
+const delU=async(c,id,m)=>{const d=S[{exercises:"ex",routines:"rt",sessions:"ses"}[c]][id],copy=d&&JSON.parse(JSON.stringify(d));await del(c+"/"+id);if(copy)undoBar(m,()=>put(c+"/"+id,copy))};
+// Sign-in and data cards.
+const needIn=()=>!!window.KB_DATA?.needsSignIn;
+const signCard=()=>needIn()?`<div class="card signc"><div><h3>Sign in to sync</h3><p class="sm mute">Your workouts are being kept on this phone only until you do.</p></div><button class="btn p" data-a="signin">Sign in</button></div>`:"";
+const vTrainK=()=>S.act?vTrain():signCard()+vTrain();
+const dataCard=()=>{const D=window.KB_DATA;if(!D)return"";const b=D.backupDay&&new Date(D.backupDay+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
+  return `<div class="card datac"><h3>Your data</h3><p class="sm mute">${needIn()?"Not signed in. New workouts are kept on this phone only.":D.waiting?`${D.waiting} change${D.waiting===1?" is":"s are"} waiting to sync.`:"Synced."}${D.stuck?` ${D.stuck} couldn't be saved online and ${D.stuck===1?"is":"are"} kept on this phone.`:""}${b&&!needIn()?` Last automatic backup: ${esc(b)}.`:""}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${needIn()?`<button class="btn p" data-a="signin">Sign in</button>`:""}<button class="btn" data-a="dexport">Save a copy</button></div><p class="sm mute" style="margin:0">The copy holds your workouts, routines, exercises and nutrition log. Photos aren't included.</p></div>`};
+const vHistK=()=>vHist()+dataCard();
+Object.assign(acts,{signin:()=>window.KB_SIGNIN?.(),dexport:async()=>{try{if(await window.KB_DATA.export())toast("Copy ready")}catch(e){toast("Couldn't make the copy: "+(e.message||e))}}});
+{const st=document.createElement("style");st.textContent=`.signc{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}.signc h3,.signc p{margin:0}.signc .btn{flex:none}.datac{display:grid;gap:12px;margin-top:14px}.datac h3,.datac p{margin:0}
+#undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:31;display:flex;align-items:center;gap:14px;background:#2a1d1f;border:1px solid rgba(255,255,255,.14);color:#fff;padding:6px 8px 6px 18px;border-radius:99px;font-size:15px;white-space:nowrap}#undo[hidden]{display:none}#undo button{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:#d83036;color:#fff;font:inherit;font-weight:600}`;document.head.appendChild(st)}
 
 // ---------- data
 route();

@@ -248,6 +248,19 @@ PATCHES += [
     ('"train";if(nv!==S.v){', '"train";if(S.lock&&S.act&&S.v==="train"&&nv!=="train"&&!S.sheet){history.replaceState(null,"","#train");return}if(nv!==S.v){'),
 ]
 
+# ---- Nothing lost (src/keep.js): typed edits survive a sync, ask before dropping them, undo a delete, sign-in + data cards ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("keep.js") + '\n// ---------- data\nroute();'),
+    ('({train:vTrain,library:vLib,history:vHist,', '({train:vTrainK,library:vLib,history:vHistK,'),
+    ('  after();lockDraw();fuBadge();\n};', '  keepEdits();after();lockDraw();fuBadge();\n};'),
+    ('()=>del("sessions/"+d.id)', '()=>delU("sessions",d.id,"Session deleted")'),
+    ('await del("routines/"+S.er.id);S.er=null', 'await delU("routines",S.er.id,"Routine deleted");S.er=null'),
+    ('()=>del("exercises/"+id)', '()=>delU("exercises",id,"Exercise deleted")'),
+    ('  rback:()=>{S.er=null;draw()},', '  rback:()=>{if(erDirty())return askDrop(()=>{S.er=null});S.er=null;draw()},'),
+    ('  close:()=>{S.sheet=null;draw()},', '  close:()=>{shut()},'),
+    ('if(ev.target.classList.contains("dim")){S.sheet=null;draw()}', 'if(ev.target.classList.contains("dim"))shut()'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
