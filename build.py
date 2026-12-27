@@ -104,7 +104,7 @@ PATCHES += [
     ('{routines:"Routines",library:"Library",history:"History"}[S.v]', '{routines:"Routines",library:"Library",history:"History",insights:"Insights"}[S.v]'),
     ('const beep=n=>{const c=audio();', 'const beep=n=>{cue(n);const c=audio();'),
     # scale photos are read by api/scale (window.kbScale in shim.js); if that fails the weight is typed in
-    ('const readScale=async b=>{try{', 'const readScale=async(b,f)=>{const dr=await window.kbReadDigits?.(f||b).catch(()=>null);if(dr&&dr.conf>=0.1)return dr.kg;if(window.KB_CONFIG?.aiScale&&window.kbScale)return window.kbScale(b);try{'),
+    ('const readScale=async b=>{try{', 'const readScale=async(b,f)=>{const dr=await window.kbReadDigits?.(f||b).catch(()=>null);if(dr&&dr.conf>=0.1&&wLike(dr.kg))return dr.kg;if(window.KB_CONFIG?.aiScale&&window.kbScale)return window.kbScale(b);try{'),
     ('const kg=await readScale(b);', 'const kg=await readScale(b,f);'),
     ('<button data-a="wst" data-w="${w}" data-d="0.1" aria-label="More">+</button></div></div></div></div>`};', '<button data-a="wst" data-w="${w}" data-d="0.1" aria-label="More">+</button></div>${beamUI(w,x)}</div></div></div>`};'),
     ('else toast("Couldn\'t read the number. Type it in.")', 'else{toast("Couldn\'t read the scale. Photo saved, type the weight in.");setTimeout(()=>document.querySelector(`[data-wk="${w}"]`)?.focus(),300)}'),
@@ -225,6 +225,27 @@ PATCHES += [
     ('</ul>`:""}${prov||e.review?', '</ul>`:""}${gMore(id)}${prov||e.review?'),
     ('<p style="margin:0">${esc(e.how||"No description yet.")}</p>\n', '<p style="margin:0">${esc(e.how||"No description yet.")}</p>${gSteps(id)}\n'),
     ('</ul>`:""}\n${prov||e.review?', '</ul>`:""}\n${gMore(id)}${prov||e.review?'),
+]
+
+# ---- Steady redraws (src/steady.js): typing a weight or swiping in Lock in no longer rebuilds the page underneath ----
+PATCHES += [
+    ('\nconst draw=()=>{\n', '\n' + _src("steady.js") + 'const draw=()=>{\n'),
+    ('else app.innerHTML=({train:', 'else paint(app,({train:'),
+    ('}[S.v]||vTrain)();', '}[S.v]||vTrain)());'),
+    ('const s=S.sheet;sh.innerHTML=s?', 'const s=S.sheet;paint(sh,s?'),
+    (':confirmForm(s)}</div></div>`:"";', ':confirmForm(s)}</div></div>`:"");'),
+    # weigh-in: show the number as soon as it's read (the photo keeps uploading), and never move the page or steal the cursor
+    ('saveDraft();await up;draw()};', 'saveDraft();redraw()};'),
+    ('S.wbusy=w;x.at=Date.now();draw();\n  const up=(async()=>', 'S.wbusy=w;x.at=Date.now();redraw();\n  (async()=>'),
+    ('type the weight in.");setTimeout(()=>document.querySelector(`[data-wk="${w}"]`)?.focus(),300)}', 'type the weight in.")}'),
+    ('const readScale=async(b,f)', '// A misread is far from the last weigh-in; better to leave the box empty than fill in a wrong number.\nconst wLike=kg=>{const l=sesList().some(([,s])=>s.weigh?.pre?.kg||s.weigh?.post?.kg)?wLast():0;return !l||Math.abs(kg-l)<=12};\nconst readScale=async(b,f)'),
+    ('.read=false;saveDraft();draw();return}if(t.dataset&&t.dataset.pf', '.read=false;saveDraft();redraw();return}if(t.dataset&&t.dataset.pf'),
+    ('=Math.max(0,+t.value||0);saveDraft();draw()}});', '=Math.max(0,+t.value||0);saveDraft();redraw()}});'),
+    ('+ +d.d)*10)/10);x.read=false;saveDraft();draw()}', '+ +d.d)*10)/10);x.read=false;saveDraft();redraw()}'),
+    ('w[f]=Math.max(0,Math.round((+w[f]+ +d.d)*10)/10);saveDraft();draw()}', 'w[f]=Math.max(0,Math.round((+w[f]+ +d.d)*10)/10);saveDraft();redraw()}'),
+    ('const ae=document.activeElement;if(ae&&ae.matches("input,textarea,select")&&ae.id)return;draw()}', 'if(typing())return;S.act&&S.anim!=="enter"?redraw():draw()}'),
+    # Lock in: a swipe from the screen edge is the phone's Back, which used to drop you into another tab mid-session
+    ('"train";if(nv!==S.v){', '"train";if(S.lock&&S.act&&S.v==="train"&&nv!=="train"&&!S.sheet){history.replaceState(null,"","#train");return}if(nv!==S.v){'),
 ]
 
 for old, new in PATCHES:

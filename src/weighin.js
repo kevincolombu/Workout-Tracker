@@ -174,25 +174,153 @@
     return { kg: v, conf: Math.min(1, conf), txt };
   }
 
+  // ---- Kevin's scale: the digits always sit in the same places on the display, so straighten the display
+  // (four fitted edges, so a tilted phone is fine) and look at each segment where it should be. ----
+  const PW = 320, PH = 155; // straightened display, 2:1
+
+  // Fit a line to each edge of a display blob and return its four corners (works for a tilted, not just turned, display).
+  function corners(px, w, b) {
+    const ca = Math.cos(b.a), sa = Math.sin(b.a), L = b.u1 - b.u0, S = b.v1 - b.v0, n = 40;
+    const top = new Array(n).fill(1e9), bot = new Array(n).fill(-1e9), lef = new Array(n).fill(1e9), rig = new Array(n).fill(-1e9);
+    for (const j of px) {
+      const dx = j % w - b.cx, dy = ((j / w) | 0) - b.cy, u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+      const i = Math.floor((u - b.u0) / L * n), k = Math.floor((v - b.v0) / S * n);
+      if (i >= 0 && i < n) { if (v < top[i]) top[i] = v; if (v > bot[i]) bot[i] = v; }
+      if (k >= 0 && k < n) { if (u < lef[k]) lef[k] = u; if (u > rig[k]) rig[k] = u; }
+    }
+    // Median-of-slopes line through the middle 70% of an edge: rounded corners and a stray reflection don't pull it.
+    const line = (arr, lo, len) => {
+      const P = []; for (let i = Math.round(n * 0.15); i < n * 0.85; i++) if (Math.abs(arr[i]) < 1e8) P.push([lo + (i + 0.5) / n * len, arr[i]]);
+      if (P.length < 8) return null;
+      const med = q => q.sort((x, y) => x - y)[q.length >> 1], sl = [];
+      for (let i = 0; i < P.length; i++) for (let j = i + 5; j < P.length; j++) sl.push((P[j][1] - P[i][1]) / (P[j][0] - P[i][0]));
+      const m = med(sl); return [m, med(P.map(q => q[1] - m * q[0]))];
+    };
+    const T = line(top, b.u0, L), B = line(bot, b.u0, L), E = line(lef, b.v0, S), R = line(rig, b.v0, S);
+    if (!T || !B || !E || !R) return null;
+    const x = (h, v) => { const V = (h[0] * v[1] + h[1]) / (1 - h[0] * v[0]), U = v[0] * V + v[1]; return [b.cx + U * ca - V * sa, b.cy + U * sa + V * ca]; };
+    return [x(T, E), x(T, R), x(B, R), x(B, E)];
+  }
+
+  // Straighten the display to PW x PH through a perspective map; k scales mask pixels up to photo pixels.
+  function rectify(src, sw, sh, q, k) {
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q.map(p => [(p[0] + 0.5) * k, (p[1] + 0.5) * k]);
+    const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3;
+    const den = dx1 * dy2 - dx2 * dy1; if (!den) return null;
+    const g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den;
+    const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
+    const out = new Float32Array(PW * PH);
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+      let s = 0; // 2x2 samples per pixel: large displays don't alias
+      for (const [ox, oy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+        const u = (x + ox) / PW, v = (y + oy) / PH, z = g * u + h * v + 1;
+        const X = Math.min(sw - 1, Math.max(0, ((a * u + b * v + x0) / z) | 0)), Y = Math.min(sh - 1, Math.max(0, ((d * u + e * v + y0) / z) | 0)), p = (Y * sw + X) * 4;
+        s += src[p] * 0.15 + src[p + 1] * 0.35 + src[p + 2] * 0.5;
+      }
+      out[y * PW + x] = s / 4;
+    }
+    return out;
+  }
+
+  const integral = im => {
+    const I = new Float64Array((PW + 1) * (PH + 1));
+    for (let y = 0; y < PH; y++) { let r = 0; for (let x = 0; x < PW; x++) { r += im[y * PW + x]; I[(y + 1) * (PW + 1) + x + 1] = I[y * (PW + 1) + x + 1] + r; } }
+    return (xa, ya, xb, yb) => {
+      xa = Math.max(0, Math.min(PW - 1, Math.round(xa))); xb = Math.max(xa + 1, Math.min(PW, Math.round(xb)));
+      ya = Math.max(0, Math.min(PH - 1, Math.round(ya))); yb = Math.max(ya + 1, Math.min(PH, Math.round(yb)));
+      const W1 = PW + 1; return (I[yb * W1 + xb] - I[ya * W1 + xb] - I[yb * W1 + xa] + I[ya * W1 + xa]) / ((xb - xa) * (yb - ya));
+    };
+  };
+  // How much darker each pixel is than the backlight around it, so shading and glare across the display cancel out.
+  function darkness(im) {
+    const m1 = integral(im), up = new Float32Array(PW * PH), R = 22;
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const m = m1(x - R, y - R, x + R, y + R), v = im[y * PW + x]; up[y * PW + x] = v > m ? v : m; }
+    const m2 = integral(up), d = new Float32Array(PW * PH);
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) d[y * PW + x] = Math.max(0, m2(x - R, y - R, x + R, y + R) - im[y * PW + x]);
+    return d;
+  }
+
+  // Boxes [x0,y0,x1,y1] on the straightened display, x measured from the digit's right-hand stroke. Order a b c d e f g, then the two holes.
+  const BOX = [[-20, 22, -5, 29], [-3.5, 34, 3.5, 68], [-7.5, 92, -0.5, 126], [-25, 133, -10, 140], [-36.5, 92, -29.5, 126], [-33.5, 34, -26.5, 68], [-23, 78, -9, 85],
+    [-20, 40, -10, 66], [-23, 96, -13, 122]];
+  const DX = 106.5, PITCH = 59.8; // first digit's right-hand stroke, and the step to the next digit
+  const GLY = ["1111110", "0110000", "1101101", "1111001", "0110011", "1011011", "1011111", "1110010", "1111111", "1111011"].map(k => [...k].map(Number));
+  const GLX = [...GLY.map((g, n) => [g, n]), [[1, 1, 1, 0, 0, 0, 0], 7]];
+
+  function readLayout(im) {
+    const box = integral(darkness(im)), cx = PW / 2, cy = PH / 2;
+    let best = null;
+    const segs = (k, dx, dy, zx, zy) => BOX.map(b => box(cx + (DX + k * PITCH + b[0] - cx) * zx + dx, cy + (b[1] - cy) * zy + dy, cx + (DX + k * PITCH + b[2] - cx) * zx + dx, cy + (b[3] - cy) * zy + dy));
+    const score = f => { let b = -1e9; for (const [g] of GLX) { let on = 0, off = f[7] + f[8], n = 0; for (let i = 0; i < 7; i++) if (g[i]) { on += f[i]; n++; } else off += f[i]; const s = on / n - off / (9 - n) + on * 0.04; if (s > b) b = s; } return b; };
+    const tryAt = (dx, dy, zx, zy) => { let s = 0; for (let k = 0; k < 3; k++) s += score(segs(k, dx, dy, zx, zy)); s -= (Math.abs(dx) + Math.abs(dy)) * 0.05; if (!best || s > best.s) best = { s, dx, dy, zx, zy }; };
+    for (const zx of [0.93, 1, 1.07]) for (const zy of [0.92, 1, 1.08]) for (let dx = -16; dx <= 16; dx += 2) for (let dy = -12; dy <= 12; dy += 2) tryAt(dx, dy, zx, zy);
+    const c = best;
+    for (const zx of [-0.03, 0, 0.03]) for (const zy of [-0.03, 0, 0.03]) for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) tryAt(c.dx + dx, c.dy + dy, c.zx + zx, c.zy + zy);
+    const { dx, dy, zx, zy } = best, F = [0, 1, 2].map(k => segs(k, dx, dy, zx, zy));
+    // Full segment darkness = the typical value of the darker segments; below that the display is too faint to trust.
+    const all = F.flatMap(f => f.slice(0, 7)).sort((a, b) => b - a), C = all[4];
+    if (C < 12) return null;
+    let conf = 1, txt = "";
+    for (const f of F) {
+      if (Math.max(f[7], f[8]) > C * 0.5) return null; // the middle of a digit must be clear
+      const key = f.slice(0, 7).map(v => (v > C * 0.5 ? 1 : 0)), hit = GLX.find(([g]) => g.every((v, i) => v === key[i]));
+      if (!hit) return null;
+      txt += hit[1]; conf = Math.min(conf, ...f.slice(0, 7).map(v => Math.abs(v / C - 0.5) * 2));
+    }
+    const lead = segs(-1, dx, dy, zx, zy); if (Math.min(lead[1], lead[2]) > C * 0.5) txt = "1" + txt;
+    // Which way up: the "kg" sits bottom right and the decimal point low before the last digit. Upside down they'd be top left.
+    const at = (x0, y0, x1, y1) => box(cx + (x0 - cx) * zx + dx, cy + (y0 - cy) * zy + dy, cx + (x1 - cx) * zx + dx, cy + (y1 - cy) * zy + dy);
+    const up = (at(284, 112, 308, 138) - at(PW - 308, PH - 138, PW - 284, PH - 112)) * 2 + at(175, 128, 182, 136) - at(PW - 182, PH - 136, PW - 175, PH - 128);
+    const v = parseInt(txt, 10) / 10;
+    if (!(v >= 25 && v <= 300)) return null;
+    return { kg: v, conf, txt, up: up / C };
+  }
+
+  // Bright pixels, whatever their colour: finds the display when the photo's white balance washes the blue out.
+  function brightMask(d, w, h, t) {
+    const m = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < w * h; i++, p += 4) if (d[p] * 0.2 + d[p + 1] * 0.5 + d[p + 2] * 0.3 > t) m[i] = 1;
+    return m;
+  }
+
   async function readScaleDigits(blob) {
     const im = await load(blob);
     const k = Math.min(1, W / Math.max(im.width, im.height)), sw = Math.round(im.width * k), sh = Math.round(im.height * k);
     const cv = document.createElement("canvas"); cv.width = sw; cv.height = sh;
     const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(im, 0, 0, sw, sh);
     const src = cx.getImageData(0, 0, sw, sh).data;
+    // The display is looked for on a half-size copy, then read from the full one.
+    const hk = Math.min(1, 1000 / Math.max(sw, sh)), hw = Math.round(sw * hk), hh = Math.round(sh * hk);
+    const hc = document.createElement("canvas"); hc.width = hw; hc.height = hh;
+    const hx = hc.getContext("2d", { willReadFrequently: true }); hx.drawImage(cv, 0, 0, hw, hh);
+    const half = hx.getImageData(0, 0, hw, hh).data;
+    const reads = [];
+    for (const mask of [() => litMask(half, hw, hh), ...[110, 85, 140, 170].map(t => () => brightMask(half, hw, hh, t))]) {
+      const found = blobs(mask(), hw, hh, hw * hh * 0.0008).filter(px => px.length < hw * hh * 0.25)
+        .map(px => ({ px, b: orientedBox(px, hw) }))
+        .filter(({ b }) => { const L = b.u1 - b.u0, S = b.v1 - b.v0; return S > 10 && L / S > 1.5 && L / S < 3 && b.fill > 0.6; })
+        .sort((p, q) => q.px.length - p.px.length).slice(0, 4);
+      for (const { px, b } of found) {
+        const q = corners(px, hw, b); if (!q) continue;
+        for (const c of [q, [q[2], q[3], q[0], q[1]]]) { const f = rectify(src, sw, sh, c, 1 / hk), r = f && readLayout(f); if (r && r.up > 0) reads.push(r); }
+      }
+      if (reads.some(r => r.conf >= 0.3)) break;
+    }
+    reads.sort((a, b) => b.conf - a.conf);
+    if (reads.length && reads[0].conf >= 0.15) return reads[0];
+    // Any other lit seven-segment scale: the general reader.
     const cands = blobs(litMask(src, sw, sh), sw, sh, sw * sh * 0.0008)
       .map(px => orientedBox(px, sw))
       .filter(b => { const L = b.u1 - b.u0, S = b.v1 - b.v0; return S > 8 && L / S > 1.3 && L / S < 4.5 && b.fill > 0.5; })
       .sort((p, q) => (q.u1 - q.u0) * (q.v1 - q.v0) - (p.u1 - p.u0) * (p.v1 - p.v0))
       .slice(0, 3);
-    const reads = [];
+    const gen = [];
     for (const b of cands) for (const flip of [false, true]) {
-      const c = crop(src, sw, sh, b, flip, 90), r = readDisplay(c);
-      if (r) reads.push(r);
+      const r = readDisplay(crop(src, sw, sh, b, flip, 90));
+      if (r) gen.push(r);
     }
-    if (!reads.length) return null;
-    reads.sort((a, b) => b.conf - a.conf);
-    return reads[0];
+    gen.sort((a, b) => b.conf - a.conf);
+    return gen[0] || null;
   }
 
   window.kbReadDigits = readScaleDigits;
@@ -207,12 +335,12 @@ const beamUI=(w,x)=>{const open=S.wbeam===w;if(!open)return `<button class="btn 
   <small>Small weight <b class="dot" data-wfv="${w}">+${fi.toFixed(1)}</b></small>
   <input type="range" min="0" max="9.9" step="0.1" value="${fi}" data-wf="${w}" data-c="${co}" aria-label="Small weight, kg"></div>`};
 Object.assign(acts,{
-  wbeam:d=>{S.wbeam=S.wbeam===d.w?null:d.w;draw()},
-  wbco:d=>{const x=S.act.weigh[d.w],kg=+x.kg||0,fi=x.kg?Math.round((kg-Math.floor(kg/10)*10)*10)/10:0;x.kg=Math.round((+d.c+fi)*10)/10;x.read=false;saveDraft();draw()},
+  wbeam:d=>{S.wbeam=S.wbeam===d.w?null:d.w;redraw()},
+  wbco:d=>{const x=S.act.weigh[d.w],kg=+x.kg||0,fi=x.kg?Math.round((kg-Math.floor(kg/10)*10)*10)/10:0;x.kg=Math.round((+d.c+fi)*10)/10;x.read=false;saveDraft();redraw()},
 });
 document.addEventListener("input",e=>{const r=e.target.closest?.("[data-wf]");if(!r||!S.act)return;const w=r.dataset.wf,x=S.act.weigh[w],v=Math.round((+r.dataset.c+ +r.value)*10)/10;
   x.kg=v;x.read=false;const l=document.querySelector(`[data-wfv="${w}"]`);if(l)l.textContent="+"+(+r.value).toFixed(1);const i=document.querySelector(`[data-wk="${w}"]`);if(i)i.value=v});
-document.addEventListener("change",e=>{if(e.target.closest?.("[data-wf]")&&S.act){saveDraft();draw()}});
+document.addEventListener("change",e=>{if(e.target.closest?.("[data-wf]")&&S.act){saveDraft();redraw()}});
 (()=>{const st=document.createElement("style");st.textContent=`
 .wbt{margin-top:10px}
 .wbm{margin-top:12px;display:flex;flex-direction:column;gap:8px}

@@ -38,23 +38,26 @@ const lkMain=a=>{const st=lkState(a),cr=curRound(a),ci=a.items[a.cur],ce=ci?exOf
   <div class="lkc"><div class="lkcb">${lkRing(st,tm)}</div><div class="lkci lks1"><h1 class="lkn">${esc(ci.name)}</h1><p class="lkd">${lkLine(ci,ce)}</p><b id="lkt" class="dot">${fmtEl(tm)}</b><small id="lks">${rest?(tm>=30000?"Go when ready":tm>=15000?"15 s up":""):""}</small></div></div>
   <div class="lknext lks1">${ni?`<small>Next${next.r!==cr?" · round "+next.r:""}</small><b>${esc(ni.name)}</b><span>${lkLine(ni,exOf(ni.ex))}</span>`:`<small>Last set</small>`}</div>
   <span class="lkh">${hint}</span></button>
-  <div class="lkb">${back}${a.run?`<button class="btn g" data-a="lpause">Pause</button>`:`<button class="btn g" data-a="ltap">Resume</button>`}<button class="btn g" data-a="lskip">Skip</button><span class="lksw">Swipe for list ›</span></div>`};
+  <div class="lkb">${back}${a.run?`<button class="btn g" data-a="lpause">Pause</button>`:`<button class="btn g" data-a="ltap">Resume</button>`}<button class="btn g" data-a="lskip">Skip</button><button class="lksw" data-a="llist" data-j="1">Swipe or tap for list ›</button></div>`};
 const lkList=a=>{const cr=curRound(a),st=lkState(a);
-  return `<div class="lkt"><span class="lkr">Exercises</span><span class="lke mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} / ${a.items.length*a.rounds} sets</span></div><div class="lkls">${a.items.map((i,k)=>{const n=Object.keys(i.done).length,all=n>=a.rounds,cur=k===a.cur&&st!=="done",doneR=!!i.done[cr];
-    return `<button class="lki ${all?"fin":""} ${cur?"cur":""}" data-a="lpick" data-k="${k}"><span class="ckc ${all||doneR?"on":""}">${all||doneR?ICO.chk:""}</span><span class="t"><b>${esc(i.name)}</b><small>${esc(loadTxt(i.load,i.n,exOf(i.ex).equip))} × ${esc(i.amount)}${cur?" · now":all?" · done":doneR?" · done this round":" · to do"}</small></span><span class="rd">${Array.from({length:a.rounds},(_,r)=>`<i class="${i.done[r+1]?"on":""}"></i>`).join("")}</span></button>`}).join("")}</div><p class="sm mute" style="text-align:center;margin:14px 0 0">Tap an exercise to do it now · swipe right to go back</p>`};
+  return `<div class="lkt"><button class="btn g sm" data-a="llist" data-j="0">‹ Back</button><span class="lkr">Exercises</span><span class="lke mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} / ${a.items.length*a.rounds} sets</span></div><div class="lkls">${a.items.map((i,k)=>{const n=Object.keys(i.done).length,all=n>=a.rounds,cur=k===a.cur&&st!=="done",doneR=!!i.done[cr];
+    return `<button class="lki ${all?"fin":""} ${cur?"cur":""}" data-a="lpick" data-k="${k}"><span class="ckc ${all||doneR?"on":""}">${all||doneR?ICO.chk:""}</span><span class="t"><b>${esc(i.name)}</b><small>${esc(loadTxt(i.load,i.n,exOf(i.ex).equip))} × ${esc(i.amount)}${cur?" · now":all?" · done":doneR?" · done this round":" · to do"}</small></span><span class="rd">${Array.from({length:a.rounds},(_,r)=>`<i class="${i.done[r+1]?"on":""}"></i>`).join("")}</span></button>`}).join("")}</div><p class="sm mute" style="text-align:center;margin:14px 0 0">Tap an exercise to do it now</p>`};
 const lockDraw=()=>{const on=!!(S.lock&&S.act&&S.v==="train"&&!S.sheet);document.body.classList.toggle("locked",on);
   if(!on){if(LK&&!LK.hidden)LK.hidden=true;return}
-  if(!LK){LK=document.createElement("div");LK.id="lock";LK.setAttribute("role","dialog");LK.setAttribute("aria-label","Lock in mode");LK.innerHTML=`<div class="lkp" id="lkp"><section class="lkpg" id="lk0"></section><section class="lkpg" id="lk1"></section></div><div class="lkdt"><i class="on"></i><i></i></div>`;document.body.appendChild(LK);
+  if(!LK){LK=document.createElement("div");LK.id="lock";LK.setAttribute("role","dialog");LK.setAttribute("aria-label","Lock in mode");LK.innerHTML=`<div class="lkp" id="lkp"><section class="lkpg" id="lk0"></section><section class="lkpg" id="lk1"></section></div><div class="lkdt"><i class="on"></i><i></i></div>`;document.body.appendChild(LK);LK.addEventListener("touchstart",()=>{lkGo.down=true;clearTimeout(lkGo.t)},{passive:true});["touchend","touchcancel"].forEach(t=>LK.addEventListener(t,()=>lkGo.down=false,{passive:true}));
     const p=LK.querySelector(".lkp");p.addEventListener("scroll",()=>{const j=Math.round(p.scrollLeft/(p.clientWidth||1));LK.querySelectorAll(".lkdt i").forEach((d,k)=>d.classList.toggle("on",k===j))},{passive:true})}
   if(LK.hidden){LK.hidden=false;LK.querySelector(".lkp").scrollLeft=0}
-  const a=normAct(S.act),st=lkState(a);LK.classList.toggle("rest",st==="rest");LK.classList.toggle("set",st==="set");LK.querySelector("#lk0").innerHTML=lkMain(a);LK.querySelector("#lk1").innerHTML=lkList(a)};
+  const a=normAct(S.act),st=lkState(a);LK.classList.toggle("rest",st==="rest");LK.classList.toggle("set",st==="set");const lkPaint=(q,html)=>{const el=LK.querySelector(q),was=steady;steady=true;try{paint(el,html)}finally{steady=was}};lkPaint("#lk0",lkMain(a));lkPaint("#lk1",lkList(a))};
+// Slide to the exercise (0) or the list (1). iOS can drop a smooth scroll on a snapping strip, so check it arrived.
+const lkGo=j=>{const p=LK?.querySelector(".lkp");if(!p)return;const x=()=>j*p.clientWidth;p.scrollTo({left:x(),behavior:RM?"auto":"smooth"});clearTimeout(lkGo.t);lkGo.t=setTimeout(()=>{if(!lkGo.down&&Math.abs(p.scrollLeft-x())>2)p.scrollTo({left:x(),behavior:"instant"})},700)};
 setInterval(()=>{if(!LK||LK.hidden||!S.act)return;const a=S.act,e=document.getElementById("lke");if(e)e.textContent=fmtEl(clk(a));
   const t=document.getElementById("lkt");if(!t)return;const rest=a.run&&!a.curSince&&a.restSince,ms=rest?restT(a):setT(a);t.textContent=fmtEl(ms);
   if(rest){const r=LK.querySelector(".lkring .lkr1");if(r)r.setAttribute("stroke-dashoffset",LKL*(1-Math.min(1,ms/30000)));LK.querySelectorAll(".lkm").forEach((m,j)=>m.classList.toggle("on",ms>=(j?15000:30000)));const s=document.getElementById("lks");if(s)s.textContent=ms>=30000?"Go when ready":ms>=15000?"15 s up":"";const z=LK.querySelector(".lktap");z?.classList.toggle("r15",ms>=15000);z?.classList.toggle("r30",ms>=30000)}},250);
 const LKH=[];const lkPush=()=>{LKH.push(JSON.stringify(S.act));if(LKH.length>40)LKH.shift()};
 Object.assign(acts,{
   lockin:()=>{S.lock=true;lkSave();S.hold=null;S.exp=null;draw()},
-  lunlock:()=>{S.lock=false;lkSave();draw()},
+  lunlock:()=>{S.lock=false;lkSave();draw();toNow()},
+  llist:d=>lkGo(+d.j),
   ltap:()=>{const now=Date.now();if(now-LKT<600)return;LKT=now;const a=normAct(S.act),st=lkState(a);lkPush();
     if(st.startsWith("pre:")){acts.pretick({p:st.slice(4)});return}
     if(st==="ready"||st==="paused")acts.sgo();else if(st==="set")acts.sdone();else if(st==="rest")acts.sset();
@@ -63,7 +66,9 @@ Object.assign(acts,{
   lpause:()=>{lkPush();acts.spause()},
   lskip:()=>{lkPush();acts.sskip()},
   lback:()=>{const x=LKH.pop();if(!x)return;S.act=JSON.parse(x);S.anim=null;saveDraft();try{navigator.vibrate?.(10)}catch(e){}draw()},
-  lpick:d=>{lkPush();acts.scur(d);LK?.querySelector(".lkp")?.scrollTo({left:0,behavior:RM?"auto":"smooth"})},
+  lpick:d=>{lkPush();const a=normAct(S.act);
+    if(lkState(a).startsWith("pre:")){if(!a.weigh.pre.ok)a.weigh.pre.skip=true;["stretch","warm"].forEach(k=>{if(!a.pre[k].done)a.pre[k].skip=true})} // "do it now" means now: the steps before round 1 are skipped (Back brings them back)
+    acts.scur(d);lkGo(0)},
   lfinish:()=>{S.lock=false;lkSave();acts.finish()},
 });
 
@@ -133,7 +138,7 @@ body.locked #nav,body.locked .np,body.locked #kbsync{visibility:hidden}
 .lkb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:10px}
 .lkb .btn{min-height:40px}
 .lkhv{font-size:13px;font-weight:600;color:#ff8a8e;background:rgba(216,48,54,.16);border-radius:99px;padding:6px 12px}
-.lksw{font-size:13px;color:var(--mute);margin-left:4px}
+.lksw{font:inherit;font-size:13px;color:var(--mute);margin-left:4px;border:0;background:none;padding:2px 12px}
 .lkbr{display:flex;gap:10px;margin-top:14px}
 .lkdone .btn{margin-top:18px;min-width:220px}
 .lkdt{position:absolute;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:6px;pointer-events:none}
