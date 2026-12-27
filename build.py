@@ -273,6 +273,8 @@ PATCHES += [
     ('return{ex:it.ex,name:e.name,unit:it.unit||e.unit,', 'return{ex:it.ex,mod:it.mod,name:e.name,unit:it.unit||e.unit,'),
     ('items:a.items.map(i=>({ex:i.ex,name:i.name,', 'items:a.items.map(i=>({ex:i.ex,mod:i.mod,name:i.name,'),
     ('return `<div class="tile ${k===a.cur&&!allDone', 'return mdHead(a,k)+`<div class="tile ${k===a.cur&&!allDone'),
+    # signed out with nothing saved on this device: the workouts are safe online, so say that rather than "No routines yet"
+    ('`<div class="empty">No routines yet. <a href="#routines">Build one</a>', '(needIn()&&!Object.keys(S.ex).length)?awayNote():`<div class="empty">No routines yet. <a href="#routines">Build one</a>'),
     ('.map(([,r])=>r.name);if(used.length)', '.map(([,r])=>r.name).concat(mdUsing(id));if(used.length)'),
 ]
 

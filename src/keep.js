@@ -23,6 +23,8 @@ const delU=async(c,id,m)=>{const d=S[{exercises:"ex",routines:"rt",sessions:"ses
 // Sign-in and data cards.
 const needIn=()=>!!window.KB_DATA?.needsSignIn;
 const signCard=()=>needIn()?`<div class="card signc"><div><h3>Sign in to sync</h3><p class="sm mute">Your workouts are being kept on this phone only until you do.</p></div><button class="btn p" data-a="signin">Sign in</button></div>`:"";
+// A new address or phone starts empty until you sign in. Nothing is lost, so don't let it look that way.
+const awayNote=()=>`<div class="empty">Your workouts aren't on this device yet. Sign in and they'll load here.<br><button class="btn p" style="margin-top:12px" data-a="signin">Sign in</button></div>`;
 const vTrainK=()=>S.act?vTrain():signCard()+vTrain();
 const dataCard=()=>{const D=window.KB_DATA;if(!D)return"";const b=D.backupDay&&new Date(D.backupDay+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
   return `<div class="card datac"><h3>Your data</h3><p class="sm mute">${needIn()?"Not signed in. New workouts are kept on this phone only.":D.waiting?`${D.waiting} change${D.waiting===1?" is":"s are"} waiting to sync.`:"Synced."}${D.stuck?` ${D.stuck} couldn't be saved online and ${D.stuck===1?"is":"are"} kept on this phone.`:""}${b&&!needIn()?` Last automatic backup: ${esc(b)}.`:""}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${needIn()?`<button class="btn p" data-a="signin">Sign in</button>`:""}<button class="btn" data-a="dexport">Save a copy</button></div><p class="sm mute" style="margin:0">The copy holds your workouts, routines, exercises and nutrition log. Photos aren't included.</p></div>`};
