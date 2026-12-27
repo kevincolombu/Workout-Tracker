@@ -41,6 +41,7 @@
 #kbgate input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35);color:inherit;font:inherit}
 #kbgate button{padding:13px;border-radius:999px;border:0;font:inherit;font-weight:600;cursor:pointer}
 #kbgate .p{background:#d83036;color:#fff}#kbgate .g{background:transparent;color:#a39b9b;padding:6px}
+#kbgate .fg a{color:#ff8a8f}
 #kbgate .err{color:#ff8a8f;font-size:14px;min-height:1em}`;
   const domReady = () => new Promise(r => document.body ? r() : document.addEventListener("DOMContentLoaded", r, { once: true }));
   async function showGate(msg) {
@@ -53,6 +54,7 @@
 <input type="password" name="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
 <div class="err" role="alert">${esc(msg || "")}</div>
 <button class="p" type="submit">Sign in</button>
+<p class="fg"><a href="https://gifteo.vercel.app/signin" target="_blank" rel="noopener">Forgot your password?</a> In Gifteo, tap “Email me a link instead”, then set a new password under Privacy and use it here.</p>
 <button class="g" type="button" data-no>Not now</button></form>`;
     const f = g.querySelector("form"), er = g.querySelector(".err"), btn = g.querySelector(".p");
     g.querySelector("[data-no]").onclick = () => g.remove();
