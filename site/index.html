@@ -875,7 +875,7 @@ const vTrain=()=>{
   return `<section class="ss ${ssO?"open done":""}"><button class="ssh" data-a="sstog" aria-expanded="${ssO}"><b class="ssp" aria-hidden="true">${ICO.play}</b><span class="sst"><h3>Start a session</h3><small class="mute">${sg&&sg.length?sg.length+" workouts · or build your own":"Build your own"}</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></i></button><div class="ssb"><div class="ssi">${sg&&sg.length?`<div class="carw" id="carw"><button class="ca l" data-a="carp" aria-label="Previous workout"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ca r" data-a="carn" aria-label="Next workout"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="car" id="car">${sg.map((x,j)=>`<div class="card sug tap" data-a="start" data-id="${esc(x.id)}" role="button" tabindex="0" aria-label="Open ${esc(x.r.name)}"><div class="rcard"><div><div class="lbl">${j?"Option "+(j+1)+" of "+sg.length:"Today's workout"}</div><h2>${esc(x.r.name)}</h2><div class="pills"><span class="gp">${ICO.clock}<b>${estMin(x.id,x.r)}</b> mins</span><span class="gp">${ICO.kb}<b>${(x.r.items||[]).length}</b> exercises</span><span class="gp">${ICO.rnd}<b>${x.r.rounds||3}</b> rounds</span></div></div><span class="go" aria-hidden="true">${ICO.play}</span>${rackOf(x.r)}</div><ul class="why">${x.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`).join("")}</div></div>
   <div class="cnav"><div class="cdots">${sg.map((_,j)=>`<i class="${j===(S.car||0)?"on":""}" data-a="cargo" data-j="${j}"></i>`).join("")}</div></div>`
   :`<div class="empty">No routines yet. <a href="#routines">Build one</a> or make a bespoke session below.</div>`}
-<div class="card bes"><div><h3>Bespoke session</h3><div class="sm mute">Build one just for today.</div></div><div class="besb"><button class="btn" data-a="cpick">Pick exercises</button><button class="btn" data-a="crand">Randomise by muscle</button></div></div></div></div></section>
+${mdCard()}<div class="card bes"><div><h3>Bespoke session</h3><div class="sm mute">Build one just for today.</div></div><div class="besb"><button class="btn" data-a="cpick">Pick exercises</button><button class="btn" data-a="crand">Randomise by muscle</button></div></div></div></div></section>
   <div class="act8"><div class="sec"><span>Active minutes</span><span class="mute">last 8 weeks</span></div>${dotChart(vals.map(v=>mx?v/mx:0),labs)}</div>
   <div class="tline">${tl}</div>
   <div class="sec2"><h3>This week</h3><span class="mute sm">${esc(sched)}</span></div>
@@ -920,7 +920,7 @@ const vSession=()=>{
   ${op?`<div class="tb grow"><div class="ctl3">${stp("speed",.5,"Speed","km/h",w.speed)}${stp("incline",1,"Incline","%",w.incline)}${stp("min",1,"Time","min",w.min)}</div><div class="sm mute" style="margin:8px 2px">That's ${km} km. Your usual: 1 km at 7 km/h, 15% incline.</div></div>`:""}</div>`})()}
   <div class="sec2"><h3>Exercises</h3><span class="mute sm">Tap to edit · swipe left to replace or remove</span></div>
   ${a.items.map((i,k)=>{const e=exOf(i.ex),cl=i.load!==i.plan.load,ca=i.amount!==i.plan.amount,open=S.exp===k,held=S.hold==="s"+k,allD=Object.keys(i.done).length>=a.rounds;
-  return `<div class="tile ${k===a.cur&&!allDone?"cur":""} ${allD?"fin":""} ${open?"open":""} ${held?"held":""}" data-hold="s${k}">
+  return mdHead(a,k)+`<div class="tile ${k===a.cur&&!allDone?"cur":""} ${allD?"fin":""} ${open?"open":""} ${held?"held":""}" data-hold="s${k}">
   <div class="sww"><div class="swa"><button data-a="srep" data-k="${k}">Replace</button><button class="rm" data-a="srm" data-k="${k}">Remove</button></div><div class="th" data-a="texp" data-k="${k}" data-sw="${k}"${S.swiped===String(k)?' style="transform:translateX(-168px)"':""}><span class="ckc ${allD?"on":""}">${allD?ICO.chk:""}</span><span class="rx">${a.rounds} × ${esc(i.amount)}</span><div class="t"><strong>${esc(i.name)}</strong><div class="sm mute"><span class="${cl?"ov":""}">${esc(loadTxt(i.load,i.n,e.equip))}</span> × <span class="${ca?"ov":""}">${esc(i.amount)}</span> ${esc(unitL(i.unit))}${i.t?` · ${fmtEl(i.t+(k===a.cur?setT(a):0))}`:""}</div>${(e.m1||[]).length?`<div class="tmi">${(e.m1||[]).slice(0,3).map(m=>micon(m,18)).join("")}</div>`:""}</div>
   <div class="rd">${Array.from({length:a.rounds},(_,r)=>`<i class="${i.done[r+1]?"on":""} ${S.pop==="s"+k+"r"+(r+1)?"pop":""}"></i>`).join("")}</div></div></div>
   ${held?`<div class="tray">${[["scur","Do now"],["sskip1","Skip round"],["sdown","Move down"],["einfo","Form"],["srm","Remove"]].map(([x,l],j)=>`<button class="tp" style="--j:${j}" data-a="${x}" data-k="${k}" data-id="${esc(i.ex)}">${l}</button>`).join("")}<button class="tp g" style="--j:5" data-a="hclose" aria-label="Close actions">✕</button></div>`:""}
@@ -941,7 +941,7 @@ const vREdit=()=>{const r=S.er;
   <div class="ord"><button data-a="up" data-k="${k}" aria-label="Move up">↑</button><button data-a="dn" data-k="${k}" aria-label="Move down">↓</button><button data-a="rm" data-k="${k}" aria-label="Remove">✕</button></div>
   <div class="vals"><label>Weight kg<input type="number" inputmode="decimal" id="il${k}" data-i="${k}" data-f="load" value="${esc(it.load)}"></label><label>Bells<input type="number" inputmode="numeric" id="in${k}" data-i="${k}" data-f="n" value="${esc(it.n)}"></label><label>${unitL(it.unit)==="reps"?"Reps":unitL(it.unit)==="m"?"Metres":"Seconds"}<input type="number" inputmode="decimal" id="ia${k}" data-i="${k}" data-f="amount" value="${esc(it.amount)}"></label><label>Sets per round<input type="number" inputmode="numeric" id="is${k}" data-i="${k}" data-f="sets" value="${esc(it.sets)}"></label></div>
   <label class="sm mute" style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ip${k}" data-i="${k}" data-f="perSide" ${it.perSide?"checked":""}> Each side</label></div>`}).join("")||`<p class="mute">No exercises yet.</p>`}
-  <button class="btn" style="width:100%;margin-top:8px" data-a="pick">+ Add exercise from library</button></div>`};
+  <button class="btn" style="width:100%;margin-top:8px" data-a="pick">+ Add exercise from library</button><button class="btn" style="width:100%;margin-top:8px" data-a="mdadda">+ Add a module</button></div>`};
 
 const filtered=()=>Object.entries(S.ex).filter(([,e])=>(!S.tag||(e.tags||[]).includes(S.tag))&&(!S.mus||[...(e.m1||[]),...(e.m2||[])].includes(S.mus))&&(!S.q||[e.name,...(e.aliasNames||[])].join(" ").toLowerCase().includes(S.q.toLowerCase()))).sort((a,b)=>a[1].name.localeCompare(b[1].name));
 const allTags=()=>[...new Set([...TAGS,...Object.values(S.ex).flatMap(e=>e.tags||[])])];
@@ -1077,7 +1077,7 @@ const draw=()=>{
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===S.v));
   if(S.got<3){app.innerHTML=S.err?`<div class="empty">${esc(S.err)}</div>`:`<p class="empty">Loading your library…</p>`}
   else paint(app,({train:vTrainK,library:vLib,history:vHistK,insights:vInsights,nutrition:vFuel}[S.v]||vTrain)());
-  const s=S.sheet;paint(sh,s?`<div class="dim" data-a="dimclose"><div class="sheet" role="dialog" aria-modal="true">${s.k==="rep"?repForm(s):s.k==="custom"?customForm(s):s.k==="info"?infoForm(s.id):s.k==="ex"?exForm(s.e):s.k==="dup"?dupForm(s):s.k==="pick"?pickForm():s.k==="spl"?splForm(s):s.k==="hedit"?heditForm(s):s.k==="fuitem"?fuItemForm(s):s.k==="fuday"?fuDayForm(s):s.k==="fupaste"?fuPasteForm(s):s.k==="fuinfo"?fuInfoForm(s):s.k==="libadd"?libAddForm():s.k==="std"?stdForm():confirmForm(s)}</div></div>`:"");
+  const s=S.sheet;paint(sh,s?`<div class="dim" data-a="dimclose"><div class="sheet" role="dialog" aria-modal="true">${s.k==="rep"?repForm(s):s.k==="custom"?customForm(s):s.k==="info"?infoForm(s.id):s.k==="ex"?exForm(s.e):s.k==="dup"?dupForm(s):s.k==="pick"?pickForm():s.k==="spl"?splForm(s):s.k==="hedit"?heditForm(s):s.k==="fuitem"?fuItemForm(s):s.k==="fuday"?fuDayForm(s):s.k==="fupaste"?fuPasteForm(s):s.k==="fuinfo"?fuInfoForm(s):s.k==="libadd"?libAddForm():s.k==="std"?stdForm():s.k==="mdi"?mdInfoForm(s):s.k==="mdb"?mdBuildForm(s):s.k==="mde"?mdEditForm(s):s.k==="mda"?mdAddForm():confirmForm(s)}</div></div>`:"");
   if(s&&!S.hadSheet&&!RM){const q=sh.querySelector(".sheet");q&&q.classList.add("up")}S.hadSheet=!!s;
   if(S.anim==="enter")app.classList.add("enter");else app.classList.remove("enter");
   keepEdits();after();lockDraw();fuBadge();
@@ -1098,8 +1098,8 @@ window.addEventListener("hashchange",route);
 // ---------- actions
 const startEx=(name,rounds,ids)=>{S.wprev={};S.tprev=null;S.tmRead=null;S.act={acc:0,run:true,since:Date.now(),curSince:null,ph:[{p:"wu",at:0}],cur:0,id:uid("s"),routineId:null,name,rounds,start:Date.now(),items:ids.map(id=>{const e=exFor(id);const p={load:num(e.load),amount:num(e.amount,12)};return{ex:id,name:e.name,unit:e.unit||"reps",perSide:!!e.perSide,n:num(e.n,1),sets:num(e.sets,1),plan:p,load:p.load,amount:p.amount,done:{}}})};S.open={};S.sheet=null;saveDraft();location.hash="train";route();scrollTo(0,0)};
 const customName=s=>s.mode==="rand"&&s.groups.length?"Random: "+s.groups.join(" + "):"Custom session";
-const startR=id=>{const r=S.rt[id];if(!r)return;S.wprev={};S.tprev=null;S.tmRead=null;S.act={acc:0,run:true,since:Date.now(),curSince:null,ph:[{p:"wu",at:0}],cur:0,id:uid("s"),routineId:id,name:r.name,rounds:num(r.rounds,3),start:Date.now(),items:(r.items||[]).map(it=>{const e=exOf(it.ex);const p={load:num(it.load),amount:num(it.amount)};return{ex:it.ex,name:e.name,unit:it.unit||e.unit,perSide:!!it.perSide,n:num(it.n,1),sets:num(it.sets,1),plan:p,load:p.load,amount:p.amount,done:{}}})};S.open={};saveDraft();draw();scrollTo(0,0)};
-const finish=async()=>{const a=normAct(S.act);if(a.run)acts.spause(null,null,true);const s={routineId:a.routineId,name:a.name,date:today(),start:a.start,end:Date.now(),effort:a.effort||null,notes:a.notes||"",pre:a.pre||null,weigh:(a.weigh&&(a.weigh.pre.kg||a.weigh.post.kg))?{pre:{kg:a.weigh.pre.kg||null,photo:a.weigh.pre.photo||null},post:{kg:a.weigh.post.kg||null,photo:a.weigh.post.photo||null}}:null,active:a.acc||0,seg:segsOf(a),rest:(a.rests||[]).reduce((t,x)=>t+x.ms,0),rests:a.rests||[],rounds:a.rounds,items:a.items.map(i=>({ex:i.ex,name:i.name,unit:i.unit,perSide:i.perSide,n:i.n,sets:i.sets,plan:i.plan,done:i.done,t:i.t||0,rest:i.rest||0}))};await put("sessions/"+a.id,s);S.act=null;saveDraft();toast("Session saved to history");location.hash="history";route()};
+const startR=(id,made)=>{const r=made||S.rt[id];if(!r)return;S.wprev={};S.tprev=null;S.tmRead=null;S.act={acc:0,run:true,since:Date.now(),curSince:null,ph:[{p:"wu",at:0}],cur:0,id:uid("s"),routineId:id,name:r.name,rounds:num(r.rounds,3),start:Date.now(),items:(r.items||[]).map(it=>{const e=exOf(it.ex);const p={load:num(it.load),amount:num(it.amount)};return{ex:it.ex,mod:it.mod,name:e.name,unit:it.unit||e.unit,perSide:!!it.perSide,n:num(it.n,1),sets:num(it.sets,1),plan:p,load:p.load,amount:p.amount,done:{}}})};S.open={};saveDraft();draw();scrollTo(0,0)};
+const finish=async()=>{const a=normAct(S.act);if(a.run)acts.spause(null,null,true);const s={routineId:a.routineId,name:a.name,date:today(),start:a.start,end:Date.now(),effort:a.effort||null,notes:a.notes||"",pre:a.pre||null,weigh:(a.weigh&&(a.weigh.pre.kg||a.weigh.post.kg))?{pre:{kg:a.weigh.pre.kg||null,photo:a.weigh.pre.photo||null},post:{kg:a.weigh.post.kg||null,photo:a.weigh.post.photo||null}}:null,active:a.acc||0,seg:segsOf(a),rest:(a.rests||[]).reduce((t,x)=>t+x.ms,0),rests:a.rests||[],rounds:a.rounds,items:a.items.map(i=>({ex:i.ex,mod:i.mod,name:i.name,unit:i.unit,perSide:i.perSide,n:i.n,sets:i.sets,plan:i.plan,done:i.done,t:i.t||0,rest:i.rest||0}))};await put("sessions/"+a.id,s);S.act=null;saveDraft();toast("Session saved to history");location.hash="history";route()};
 const newEx=()=>({id:"",name:"",links:[],m1:[],m2:[],tags:[],equip:"kettlebell",unit:"reps",perSide:false,load:16,n:1,amount:12,sets:1,how:"",review:""});
 const acts={
 eff:d=>{S.act.effort=S.act.effort===+d.v?null:+d.v;saveDraft();document.querySelectorAll(".effr button").forEach(b=>b.classList.toggle("on",+b.dataset.v===S.act.effort))},
@@ -1187,7 +1187,7 @@ bflip:(d,ev)=>{const bm=ev&&ev.target&&ev.target.closest(".bm");const p=bm&&bm.q
   etag:d=>{const t=S.sheet.e.tags,i=t.indexOf(d.t);i<0?t.push(d.t):t.splice(i,1);draw()},
   addtag:()=>{const v=document.getElementById("newtag").value.trim().toLowerCase();if(v&&!S.sheet.e.tags.includes(v))S.sheet.e.tags.push(v);draw()},
   esave:async()=>{const e=S.sheet.e;const pend=normUrl(document.getElementById("lurl")?.value);if(pend){e.links=e.links||[];if(!e.links.some(x=>x.url===pend))e.links.push({url:pend,label:(document.getElementById("llab")?.value||"").trim()})}if(!e.name.trim()){toast("Give the exercise a name");return}const id=e.id||slug(e.name)+"-"+Math.random().toString(36).slice(2,5);const{id:_,...data}=e;["load","n","amount","sets"].forEach(k=>data[k]=num(data[k]));data.name=data.name.trim();if(!e.id&&!S.sheet.noCheck){const c=similar(e);if(c.length){S.sheet={k:"dup",e,c,fromLink:S.sheet.fromLink};draw();return}}await put("exercises/"+id,data);S.sheet=null;toast("Exercise saved");draw()},
-  edel:()=>{const id=S.sheet.e.id;const used=rtList().filter(([,r])=>(r.items||[]).some(i=>i.ex===id)).map(([,r])=>r.name);if(used.length){toast("Used in "+used.join(", ")+". Remove it there first.");return}ask("Delete exercise?",`“${S.sheet.e.name}” will be removed from the library.`,"Delete",()=>delU("exercises",id,"Exercise deleted"),true)},
+  edel:()=>{const id=S.sheet.e.id;const used=rtList().filter(([,r])=>(r.items||[]).some(i=>i.ex===id)).map(([,r])=>r.name).concat(mdUsing(id));if(used.length){toast("Used in "+used.join(", ")+". Remove it there first.");return}ask("Delete exercise?",`“${S.sheet.e.name}” will be removed from the library.`,"Delete",()=>delU("exercises",id,"Exercise deleted"),true)},
   hopen:d=>{S.open["h"+d.id]=!S.open["h"+d.id];draw()},
   hdel:d=>{S.swiped=null;ask("Delete this session?","It will be removed from history.","Delete",()=>delU("sessions",d.id,"Session deleted"),true)},
   close:()=>{shut()},
@@ -2749,48 +2749,50 @@ Object.assign(acts,{
 .fuis{display:grid}.fuis a{min-height:44px;display:flex;align-items:center;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 `;document.head.append(st)}
 
-// ===== Library tab: routines and exercises under one tab, switched by a sliding pill or a sideways swipe =====
-// S.lib is the side showing: "r" routines, "e" exercises. The tab always opens on routines. Injected by build.py after fuel.js.
-const libSide=()=>S.lib==="e"?"e":"r";
+// ===== Library tab: routines, modules and exercises under one tab, switched by a sliding pill or a sideways swipe =====
+// S.lib is the side showing: "r" routines, "m" modules, "e" exercises. The tab always opens on routines. Injected by build.py after fuel.js.
+const LIBS=["r","m","e"],libSide=()=>LIBS.includes(S.lib)?S.lib:"r";
 const usedIn=id=>{const ids=[id,...(S.ex[id]?.aliases||[])];return rtList().filter(([,r])=>(r.items||[]).some(i=>ids.includes(i.ex)))};
 // Routine names are links in the Library. Elsewhere, or while a routine is being edited, they're plain text so nothing in progress is lost.
 const usedHTML=id=>{const l=usedIn(id);if(!l.length)return `<div class="usin mute">Not in any routine yet</div>`;
   return `<div class="usin"><span class="mute">Used in</span>${l.map(([rid,r])=>S.v==="library"&&!S.er?`<button class="chip" data-a="librt" data-id="${esc(rid)}">${esc(r.name)}</button>`:`<span class="chip">${esc(r.name)}</span>`).join("")}</div>`};
 const vLibR=()=>rtList().map(([id,r])=>`<button class="lrow" data-a="redit" data-id="${esc(id)}"><span class="t"><h3>${esc(r.name)}</h3><span class="sm mute">${(r.items||[]).length} exercise${(r.items||[]).length===1?"":"s"} · ${r.rounds||3} rounds</span></span><span class="mute">Edit</span></button>`).join("")||`<div class="empty">No routines yet. Tap + to make one.</div>`;
 const vLibE=()=>`${stdLink()}${filt()}<div id="ll">${libList()}</div><p class="sm mute">“To confirm” marks names still waiting on your answers in the routines doc.</p>`;
-const vLib=()=>{if(S.er)return vREdit();const e=libSide()==="e",sl=S.libFx;S.libFx="";
-  return `<div class="lbar" id="lbar"><div class="lseg" role="group" aria-label="Show">${[["r","Routines",rtList().length],["e","Exercises",Object.keys(S.ex).length]].map(([k,n,c])=>`<button class="${k===libSide()?"on":""}" aria-pressed="${k===libSide()}" data-a="libgo" data-s="${k}">${n} <small>${c}</small></button>`).join("")}</div><button class="ladd" data-a="libadd" aria-label="${e?"Add exercise":"New routine"}">${chev("M12 5v14M5 12h14")}</button></div><div id="libv" class="${sl?"lfx"+sl:""}">${e?vLibE():vLibR()}</div>`};
+const vLib=()=>{if(S.er)return vREdit();const q=libSide(),sl=S.libFx;S.libFx="";
+  return `<div class="lbar" id="lbar"><div class="lseg" role="group" aria-label="Show">${[["r","Routines",rtList().length],["m","Modules",mdList().length],["e","Exercises",Object.keys(S.ex).length]].map(([k,n,c])=>`<button class="${k===q?"on":""}" aria-pressed="${k===q}" data-a="libgo" data-s="${k}">${n} <small>${c}</small></button>`).join("")}</div><button class="ladd" data-a="libadd" aria-label="${{r:"New routine",m:"New module",e:"Add exercise"}[q]}">${chev("M12 5v14M5 12h14")}</button></div><div id="libv" class="${sl?"lfx"+sl:""}">${{r:vLibR,m:vLibM,e:vLibE}[q]()}</div>`};
 const libAddForm=()=>`<div class="bar"><h2>Add exercise</h2><button class="btn g" data-a="close">Close</button></div><div style="display:grid;gap:10px"><button class="btn big" data-a="enew">New exercise</button><button class="btn big" data-a="efromlink">From a video link</button><button class="btn big" data-a="stdopen">From the standard moves</button></div>`;
-const libGo=s=>{if(s===libSide())return;S.lib=s;S.hold=null;S.libFx=s==="e"?"R":"L";const b=document.getElementById("lbar"),top=b?b.parentElement.getBoundingClientRect().top+scrollY-12:0;draw();if(scrollY>top)scrollTo(0,Math.max(0,top))};
+const libGo=s=>{const from=LIBS.indexOf(libSide()),to=LIBS.indexOf(s);if(to===from)return;S.lib=s;S.hold=null;S.libFx=to>from?"R":"L";const b=document.getElementById("lbar"),top=b?b.parentElement.getBoundingClientRect().top+scrollY-12:0;draw();if(scrollY>top)scrollTo(0,Math.max(0,top))};
 Object.assign(acts,{
   libgo:d=>libGo(d.s),
-  libadd:()=>{if(libSide()==="r"){acts.rnew();scrollTo(0,0)}else{S.sheet={k:"libadd"};draw()}},
+  libadd:()=>{if(libSide()==="r"){acts.rnew();scrollTo(0,0)}else if(libSide()==="m")acts.mdnew();else{S.sheet={k:"libadd"};draw()}},
   librt:d=>{S.sheet=null;acts.redit(d);scrollTo(0,0)},
 });
 
 // Swipe: the content and the pill follow the finger, then settle on whichever side it was thrown to.
 let LG=null;
-const libPill=(f,ease)=>{const g=document.querySelector(".lseg"),p=g?.querySelector(".pl"),[a,b]=g?g.querySelectorAll("button"):[];if(!p||!b)return;p.style.transition=ease?"":"none";p.style.transform=`translate(${a.offsetLeft+(b.offsetLeft-a.offsetLeft)*f}px,${a.offsetTop}px)`;p.style.width=a.offsetWidth+(b.offsetWidth-a.offsetWidth)*f+"px"};
+// f is a place along the pill's row: 0 is the first side, 1 the second, 1.4 is part-way to the third.
+const libAt=f=>{const b=[...document.querySelectorAll(".lseg button")],i=Math.min(b.length-2,Math.floor(f)),x=b[i],y=b[i+1],k=f-i;return x&&y?[x.offsetLeft+(y.offsetLeft-x.offsetLeft)*k,x.offsetTop,x.offsetWidth+(y.offsetWidth-x.offsetWidth)*k,x.offsetHeight]:null};
+const libPill=(f,ease)=>{const p=document.querySelector(".lseg .pl"),v=p&&libAt(f);if(!v)return;p.style.transition=ease?"":"none";p.style.transform=`translate(${v[0]}px,${v[1]}px)`;p.style.width=v[2]+"px"};
 const scrollsX=el=>{for(;el&&el!==app;el=el.parentElement)if(el.scrollWidth>el.clientWidth+4&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true;return false};
 app.addEventListener("touchstart",ev=>{LG=null;const t=ev.touches[0];if(ev.touches.length>1||S.v!=="library"||S.er||S.sheet||!document.getElementById("libv"))return;
   if(t.clientX<28||t.clientX>innerWidth-28||ev.target.closest("input,select,textarea,.lbar")||scrollsX(ev.target))return; // the screen edges belong to the iPhone's back gesture
   LG={x:t.clientX,y:t.clientY,at:Date.now(),on:false,dx:0}},{passive:true});
 app.addEventListener("touchmove",ev=>{if(!LG)return;const t=ev.touches[0],dx=t.clientX-LG.x,dy=t.clientY-LG.y,v=document.getElementById("libv");if(!v){LG=null;return}
   if(!LG.on){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){LG=null;return}if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.4)return;LG.on=true;hCancel();v.style.transition="none"}
-  ev.preventDefault();const e=libSide()==="e",ok=e?dx>0:dx<0,w=innerWidth;LG.dx=ok?dx:0;
+  ev.preventDefault();const i=LIBS.indexOf(libSide()),ok=!!LIBS[i-Math.sign(dx)],w=innerWidth;LG.dx=ok?dx:0;
   if(!RM)v.style.transform=`translateX(${ok?dx:dx*.15}px)`;v.style.opacity=ok?1-Math.min(.6,Math.abs(dx)/w):1;
-  const f=Math.min(1,Math.abs(LG.dx)/w);libPill(e?1-f:f)},{passive:false});
+  libPill(i-Math.max(-1,Math.min(1,LG.dx/w)))},{passive:false});
 const libEnd=ev=>{const g=LG;LG=null;if(!g?.on)return;S.swFired=true;setTimeout(()=>S.swFired=false,60);const v=document.getElementById("libv"),d=Math.abs(g.dx),fast=d>30&&d/(Date.now()-g.at)>.45;
-  if(ev.type==="touchend"&&(fast||d>innerWidth*.3)){const e=libSide()==="e",f=d/innerWidth,q=document.querySelector(".lseg"),[a,b]=q.querySelectorAll("button"),k=e?1-f:f;
-    S.pills.lib=[a.offsetLeft+(b.offsetLeft-a.offsetLeft)*k,a.offsetTop,a.offsetWidth+(b.offsetWidth-a.offsetWidth)*k,a.offsetHeight];libGo(e?"r":"e");return}
-  if(v){v.style.transition="transform .25s ease,opacity .25s ease";v.style.transform="";v.style.opacity=""}libPill(libSide()==="e"?1:0,true)};
+  if(ev.type==="touchend"&&(fast||d>innerWidth*.3)){const i=LIBS.indexOf(libSide());S.pills.lib=libAt(i-Math.max(-1,Math.min(1,g.dx/innerWidth)));libGo(LIBS[i-Math.sign(g.dx)]);return}
+  if(v){v.style.transition="transform .25s ease,opacity .25s ease";v.style.transform="";v.style.opacity=""}libPill(LIBS.indexOf(libSide()),true)};
 app.addEventListener("touchend",libEnd);app.addEventListener("touchcancel",libEnd);
 
 {const st=document.createElement("style");st.textContent=`
 .lbar{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:6;display:flex;gap:10px;align-items:center;margin-bottom:16px}
-.lseg{position:relative;flex:1;display:grid;grid-template-columns:1fr 1fr;padding:5px;border-radius:99px;background:rgba(46,42,42,.72);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 6px 20px rgba(0,0,0,.3)}
-.lseg button{position:relative;z-index:1;border:0;background:none;min-height:44px;padding:0 8px;border-radius:99px;font-weight:500;color:#fff;mix-blend-mode:difference}
-.lseg button small{font-size:12px;opacity:.65;margin-left:2px;font-variant-numeric:tabular-nums}
+.lseg{position:relative;flex:1;display:grid;grid-template-columns:repeat(3,1fr);padding:5px;border-radius:99px;background:rgba(46,42,42,.72);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 6px 20px rgba(0,0,0,.3)}
+.lseg button{position:relative;z-index:1;border:0;background:none;min-height:46px;padding:0 4px;font-size:15px;line-height:1.15;border-radius:99px;font-weight:500;color:#fff;mix-blend-mode:difference}
+.lseg button small{display:block;font-size:12px;opacity:.65;font-variant-numeric:tabular-nums}
+@media(max-width:360px){.lseg button{font-size:13.5px}}
 .lseg .pl{background:#fff;box-shadow:none}
 .ladd{flex:none;width:54px;height:54px;border:0;border-radius:50%;background:var(--act);color:#fff;display:grid;place-items:center;padding:0;box-shadow:0 6px 20px rgba(0,0,0,.3)}.ladd svg{width:24px;height:24px}
 html{overflow-x:clip}
@@ -3079,7 +3081,7 @@ Object.assign(acts,{
 const heKey=t=>t.id?.startsWith("he-")?"#"+t.id:t.dataset?.hel?`[data-hel="${t.dataset.hel}"]`:t.dataset?.hea?`[data-hea="${t.dataset.hea}"]`:null;
 ["input","change"].forEach(n=>document.addEventListener(n,e=>{const k=S.sheet?.k==="hedit"&&heKey(e.target);if(k)(S.sheet.v=S.sheet.v||{})[k]=e.target.type==="checkbox"?e.target.checked:e.target.value}));
 // What a form looked like when it opened, to tell whether anything has changed since.
-const formOf=s=>s?.k==="ex"||s?.k==="fuitem"?JSON.stringify(s.e):s?.k==="hedit"?JSON.stringify([s.eff,s.v||{}]):null,was=new WeakMap();
+const formOf=s=>s?.k==="ex"||s?.k==="fuitem"||s?.k==="mde"?JSON.stringify(s.e):s?.k==="hedit"?JSON.stringify([s.eff,s.v||{}]):null,was=new WeakMap();
 const erOf=()=>JSON.stringify(S.er);
 const keepEdits=()=>{const s=S.sheet;
   if(s&&formOf(s)!==null&&!was.has(s))was.set(s,formOf(s));
@@ -3107,12 +3109,123 @@ Object.assign(acts,{signin:()=>window.KB_SIGNIN?.(),dexport:async()=>{try{if(awa
 {const st=document.createElement("style");st.textContent=`.signc{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}.signc h3,.signc p{margin:0}.signc .btn{flex:none}.datac{display:grid;gap:12px;margin-top:14px}.datac h3,.datac p{margin:0}
 #undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:31;display:flex;align-items:center;gap:14px;background:#2a1d1f;border:1px solid rgba(255,255,255,.14);color:#fff;padding:6px 8px 6px 18px;border-radius:99px;font-size:15px;white-space:nowrap}#undo[hidden]{display:none}#undo button{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:#d83036;color:#fff;font:inherit;font-weight:600}`;document.head.appendChild(st)}
 
+// ===== Modules: groups of 3 or 4 exercises for one or two muscle groups. They sit between exercises and routines =====
+// Train one on its own, or combine a few into a longer workout. A combined workout is a normal session: each round goes through every exercise.
+// Yours are saved as modules/{id} {name,groups[1-2 of MUS],items[same shape as a routine's]}. The starters below live in the code and use
+// each exercise's own weight and reps, until you edit one: that saves your version under the same id. {off:true} means you removed a starter.
+const MD_MIN=3,MD_MAX=4;
+const MD0=[
+  ["md-legs","Legs",["Legs"],["dbl-front-squat","sa-swing","behind-squat","lunge-plate-reach"]],
+  ["md-back","Back",["Back"],["gorilla-row","sa-row","row-rotation","trap-shrug"]],
+  ["md-shoulders","Shoulders",["Shoulders"],["sa-press","halo","upright-row-front-raise"]],
+  ["md-arms","Arms",["Arms"],["supinated-curl","oh-tri-ext","curl-front-raise"]],
+  ["md-abs","Abs",["Core"],["v-up","toe-touch","scissor","hollow"]],
+  ["md-obliques","Obliques",["Core"],["hk-woodchop","russian-twist","side-bend","plank-hip-dip"]],
+  ["md-legs-shoulders","Legs & Shoulders",["Legs","Shoulders"],["dbl-thruster","tire-deficit-squat-front-raise","rot-thruster"]],
+  ["md-legs-core","Legs & Core",["Legs","Core"],["alt-swing","suitcase-carry","dbl-front-squat","belt-chop-swing"]],
+  ["md-back-arms","Back & Arms",["Back","Arms"],["two-hand-row","supinated-curl","sa-row","oh-tri-ext"]],
+  ["md-chest-shoulders","Chest & Shoulders",["Chest","Shoulders"],["decline-pushup","sa-press","press-side-pull"]],
+  ["md-shoulders-core","Shoulders & Core",["Shoulders","Core"],["lth-woodchop","kneel-ots-throw","chop-halo","oh-carry"]]];
+const MDG=MUS.map(g=>g[0]),mdMus=gs=>new Set(MUS.filter(g=>gs.includes(g[0])).flatMap(g=>g[1]));
+const exId=id=>S.ex[id]?id:Object.keys(S.ex).find(k=>(S.ex[k].aliases||[]).includes(id)); // still found after a rename or merge
+const exItem=id=>{const e=S.ex[id];return{ex:id,load:num(e.load),n:num(e.n,1),amount:num(e.amount,12),sets:num(e.sets,1),perSide:!!e.perSide,unit:e.unit||"reps"}};
+const mdAll=()=>{const db=S.md||{},o={};
+  MD0.forEach(([id,name,groups,ids])=>{if(db[id])return;const l=ids.map(exId).filter(Boolean);if(l.length>=MD_MIN)o[id]={name,groups,items:l.map(exItem)}});
+  Object.entries(db).forEach(([id,m])=>{if(!m.off)o[id]={...m,groups:m.groups||[],items:(m.items||[]).map(i=>({...i,ex:exId(i.ex)})).filter(i=>i.ex)}});
+  return o};
+const mdList=()=>Object.entries(mdAll()).sort(([,a],[,b])=>a.groups.length-b.groups.length||MDG.indexOf(a.groups[0])-MDG.indexOf(b.groups[0])||a.name.localeCompare(b.name));
+const mdUsing=id=>mdList().filter(([,m])=>m.items.some(i=>i.ex===id)).map(([,m])=>m.name+" (module)");
+// Several modules as one workout. An exercise that is in two of them goes in once.
+const mdJoin=ids=>{const all=mdAll(),ms=ids.map(id=>all[id]).filter(Boolean),seen=new Set(),twice=[],items=[];
+  ms.forEach(m=>m.items.forEach(i=>{if(seen.has(i.ex)){twice.push(exOf(i.ex).name);return}seen.add(i.ex);items.push({...i,mod:m.name})}));
+  return{name:ms.map(m=>m.name).join(" + "),items,twice}};
+const mdLen=(items,rounds)=>`${items.length} exercise${items.length===1?"":"s"} · ${rounds} round${rounds===1?"":"s"} · about ${estMin("",{items,rounds})} min`;
+const mdIcon=m=>{const c={},ms=mdMus(m.groups);m.items.forEach(i=>(exOf(i.ex).m1||[]).forEach(x=>{if(ms.has(x))c[x]=(c[x]||0)+1}));const t=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];return t?micon(t,40):""};
+const mdText=m=>`<span class="t"><h3>${esc(m.name)}</h3><span class="sm mute">${esc(m.items.map(i=>exOf(i.ex).name).join(", "))}</span></span>`;
+const mdGroups=(l,row)=>[["One muscle group",1],["Two muscle groups",2]].map(([t,n])=>{const x=l.filter(([,m])=>(m.groups.length>1?2:1)===n);return x.length?`<h4 class="stg">${t}</h4>${x.map(row).join("")}`:""}).join("");
+
+// ---------- Library side
+const vLibM=()=>{const l=mdList(),off=Object.values(S.md||{}).filter(m=>m.off).length;
+  return `<button class="lrow stdk" data-a="mdbuild"><span class="t"><h3>Combine modules</h3><span class="sm mute">Put a few together for a longer workout</span></span><span class="mute">Build</span></button>${mdGroups(l,([id,m])=>`<button class="lrow mdr" data-a="mdopen" data-id="${esc(id)}">${mdIcon(m)}${mdText(m)}<span class="mute">${m.items.length}</span></button>`)||`<div class="empty">No modules yet. Tap + to make one.</div>`}${off?`<button class="btn g sm" data-a="mdback0">Bring back ${off} removed module${off===1?"":"s"}</button>`:""}`};
+
+// ---------- Sheets
+const mdInfoForm=s=>{const m=mdAll()[s.id];if(!m)return `<div class="bar"><h2>Module</h2><button class="btn g" data-a="close">Close</button></div><div class="empty">This module was removed.</div>`;
+  return `<div class="bar"><h2>${esc(m.name)}</h2><button class="btn g" data-a="close">Close</button></div><p class="sm mute" style="margin:0 0 12px">${esc(m.groups.join(" and "))} · ${mdLen(m.items,3)}</p>
+  ${m.items.map(i=>{const e=exOf(i.ex);return `<button class="lrow" data-a="mdex" data-id="${esc(i.ex)}">${bell(i.load,e.equip)}<span class="t"><strong>${esc(e.name)}</strong><br><span class="sm mute">${esc(loadTxt(i.load,i.n,e.equip))} · ${esc(amtTxt(i.amount,i.unit,i.perSide,i.sets))} · ${esc((e.m1||[]).join(", "))}</span></span></button>`}).join("")}
+  <div class="mdb"><button class="btn p big" data-a="mdstart" data-id="${esc(s.id)}">Start</button><button class="btn big" data-a="mdbuild" data-id="${esc(s.id)}">Combine</button><button class="btn big" data-a="mdedit" data-id="${esc(s.id)}">Edit</button></div>`};
+const mdBuildForm=s=>{const j=mdJoin(s.sel),l=mdList().filter(([,m])=>!s.g||m.groups.includes(s.g));
+  return `<div class="bar"><h2>Combine <em>modules</em></h2><button class="btn g" data-a="close">Close</button></div>
+  <div class="chips" role="group" aria-label="Filter by muscle group"><button class="chip ${s.g?"":"on"}" data-a="mdfil" data-g="">All</button>${MDG.map(g=>`<button class="chip ${s.g===g?"on":""}" data-a="mdfil" data-g="${g}">${g}</button>`).join("")}</div>
+  ${mdGroups(l,([id,m])=>{const n=s.sel.indexOf(id);return `<button class="lrow mdr ${n<0?"":"on"}" data-a="mdsel" data-id="${esc(id)}" aria-pressed="${n>=0}"><span class="ck ${n<0?"":"on"}">${n<0?"":n+1}</span>${mdText(m)}<span class="mute">${m.items.length}</span></button>`})||`<div class="empty">No modules for ${esc(s.g)} yet.</div>`}
+  <div class="cfoot mdf"><div class="mds">${j.items.length?`<strong>${esc(j.name)}</strong><span class="sm mute">${mdLen(j.items,s.rounds)}${j.twice.length?`. ${esc(j.twice.join(", "))} ${j.twice.length===1?"is in two modules, so it's":"are in two modules, so they're"} in once`:""}</span>`:`<span class="mute">Tap modules in the order you want to do them.</span>`}</div>
+  <div class="step"><button data-a="mdrnd" data-d="-1" aria-label="Fewer rounds">−</button><span class="mdn">${s.rounds} round${s.rounds===1?"":"s"}</span><button data-a="mdrnd" data-d="1" aria-label="More rounds">+</button></div>
+  <button class="btn" data-a="mdsave" ${j.items.length?"":"disabled"}>Save as routine</button><button class="btn p" data-a="mdgo" ${j.items.length?"":"disabled"}>Start</button></div>`};
+const mdAddForm=()=>`<div class="bar"><h2>Add a module</h2><button class="btn g" data-a="close">Close</button></div>${mdGroups(mdList(),([id,m])=>`<button class="lrow mdr" data-a="mdput" data-id="${esc(id)}">${mdIcon(m)}${mdText(m)}<span class="mute">Add</span></button>`)}`;
+const mdEditForm=s=>{const e=s.e,ms=mdMus(e.groups),hits=x=>(x.m1||[]).some(m=>ms.has(m)),full=e.items.length>=MD_MAX;
+  if(s.pick){const l=Object.entries(S.ex).filter(([id,x])=>hits(x)&&!e.items.some(i=>i.ex===id)).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+    return `<div class="bar"><h2>Add exercise</h2><button class="btn g" data-a="mdpick">Back</button></div><p class="sm mute" style="margin:0 0 12px">Exercises with a main muscle in ${esc(e.groups.join(" or "))}.</p>${l.map(x=>exRow(x,"mdadd")).join("")||`<div class="empty">No more exercises for ${esc(e.groups.join(" or "))}. Add some under Exercises.</div>`}`}
+  return `<div class="bar"><h2>${e.id?"Edit":"New"} <em>module</em></h2><button class="btn g" data-a="close">Close</button></div>
+  <label class="f">Name<input type="text" id="mdn" data-mdn="1" placeholder="${esc(e.groups.join(" & ")||"For example, Heavy legs")}" value="${esc(e.name)}"></label>
+  <h4 class="stg">Muscle groups <span class="sm mute">one or two</span></h4><div class="chips">${MDG.map(g=>`<button class="chip ${e.groups.includes(g)?"on":""}" aria-pressed="${e.groups.includes(g)}" data-a="mdgrp" data-g="${g}">${g}</button>`).join("")}</div>
+  <h4 class="stg">Exercises <span class="sm mute">${e.items.length} added, a module holds ${MD_MIN} or ${MD_MAX}</span></h4>
+  ${e.items.map((it,k)=>{const x=exOf(it.ex);return `<div class="it"><div><strong>${k+1}. ${esc(x.name)}</strong>${e.groups.length&&!hits(x)?`<div class="sm" style="color:var(--act2)">Doesn't mainly work ${esc(e.groups.join(" or "))}</div>`:""}</div>
+  <div class="ord"><button data-a="mdup" data-k="${k}" aria-label="Move up" ${k?"":"disabled"}>↑</button><button data-a="mdrm" data-k="${k}" aria-label="Remove">✕</button></div>
+  <div class="vals">${[["load","Weight kg","decimal"],["n","Bells","numeric"],["amount",it.unit==="m"?"Metres":it.unit==="s"?"Seconds":"Reps","decimal"],["sets","Sets per round","numeric"]].map(([f,l,im])=>`<label>${l}<input type="number" inputmode="${im}" id="md-${f}${k}" data-mdk="${k}" data-mdf="${f}" value="${esc(it[f])}"></label>`).join("")}</div>
+  <label class="sm mute" style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input type="checkbox" id="md-side${k}" data-mdk="${k}" data-mdf="perSide" ${it.perSide?"checked":""}> Each side</label></div>`}).join("")}
+  <button class="btn" style="width:100%;margin-top:8px" data-a="mdpick" ${e.groups.length&&!full?"":"disabled"}>${full?"Four is the most a module holds":e.groups.length?"+ Add exercise":"Pick a muscle group first"}</button>
+  <div class="cfb">${e.id?`<button class="btn d" data-a="mddel">Delete</button><span style="flex:1"></span>`:""}<button class="btn p" data-a="mdkeep">Save module</button></div>`};
+
+// ---------- Start a session card, and module headings in a session made from more than one
+const mdCard=()=>mdList().length?`<div class="card bes" style="margin-bottom:12px"><div><h3>Modules</h3><div class="sm mute">Do one, or combine a few.</div></div><div class="besb"><button class="btn" data-a="mdbuild">Pick modules</button></div></div>`:"";
+const mdHead=(a,k)=>{const m=a.items[k].mod;if(!m||new Set(a.items.map(i=>i.mod).filter(Boolean)).size<2)return"";const p=a.items.slice(0,k).reverse().find(i=>i.mod);return p?.mod===m?"":`<div class="mdh">${esc(m)}</div>`};
+
+const mdStart=(ids,rounds)=>{const j=mdJoin(ids);if(!j.items.length)return;if(S.act){toast("Finish or discard the current session first");return}S.sheet=null;startR(null,{name:j.name,rounds,items:j.items});location.hash="train";route();scrollTo(0,0)};
+const mdSwap=(k,on)=>{S.sheet[k]=on;S.sheet&&redraw();const q=document.querySelector(".sheet");if(q)q.scrollTop=0};
+Object.assign(acts,{
+  mdopen:d=>{S.sheet={k:"mdi",id:d.id};draw()},
+  mdex:d=>{S.sheet={k:"info",id:d.id,back:S.sheet};draw()},
+  mdstart:d=>mdStart([d.id],3),
+  mdbuild:d=>{S.sheet={k:"mdb",sel:d.id?[d.id]:[],rounds:3,g:""};draw()},
+  mdfil:d=>{S.sheet.g=d.g;redraw()},
+  mdsel:d=>{const a=S.sheet.sel,i=a.indexOf(d.id);i<0?a.push(d.id):a.splice(i,1);redraw()},
+  mdrnd:d=>{S.sheet.rounds=Math.max(1,Math.min(10,S.sheet.rounds+ +d.d));redraw()},
+  mdgo:()=>mdStart(S.sheet.sel,S.sheet.rounds),
+  mdsave:async()=>{const s=S.sheet,j=mdJoin(s.sel);await put("routines/"+slug(j.name)+"-"+Math.random().toString(36).slice(2,5),{name:j.name,rounds:s.rounds,order:Object.keys(S.rt).length,note:"Made from modules",items:j.items});toast("Saved as routine “"+j.name+"”")},
+  mdadda:()=>{S.sheet={k:"mda"};draw()},
+  mdput:d=>{const have=new Set(S.er.items.map(i=>i.ex)),l=mdJoin([d.id]).items.filter(i=>!have.has(i.ex));S.er.items.push(...l);S.sheet=null;toast(l.length?`Added ${l.length} exercise${l.length===1?"":"s"}`:"Those exercises are already in this routine");draw()},
+  mdnew:()=>{S.sheet={k:"mde",e:{id:"",name:"",groups:[],items:[]}};draw()},
+  mdedit:d=>{const m=mdAll()[d.id];if(!m)return;S.sheet={k:"mde",e:JSON.parse(JSON.stringify({id:d.id,name:m.name,groups:m.groups,items:m.items}))};draw()},
+  mdgrp:d=>{const g=S.sheet.e.groups,i=g.indexOf(d.g);if(i>=0)g.splice(i,1);else if(g.length>1){toast("A module covers two muscle groups at most");return}else g.push(d.g);redraw()},
+  mdpick:()=>mdSwap("pick",!S.sheet.pick),
+  mdadd:d=>{const e=S.sheet.e;if(e.items.length<MD_MAX)e.items.push(exItem(d.id));mdSwap("pick",false)},
+  mdup:d=>{const a=S.sheet.e.items,k=+d.k;if(k>0)[a[k-1],a[k]]=[a[k],a[k-1]];redraw()},
+  mdrm:d=>{S.sheet.e.items.splice(+d.k,1);redraw()},
+  mdkeep:async()=>{const e=S.sheet.e,name=e.name.trim()||e.groups.join(" & ");
+    if(!e.groups.length){toast("Pick one or two muscle groups");return}
+    if(e.items.length<MD_MIN||e.items.length>MD_MAX){toast("A module needs 3 or 4 exercises");return}
+    const items=e.items.map(i=>({...i,load:num(i.load),n:Math.max(1,num(i.n,1)),amount:num(i.amount,12),sets:Math.max(1,num(i.sets,1))}));
+    S.sheet=null;await put("modules/"+(e.id||slug(name)+"-"+Math.random().toString(36).slice(2,5)),{name,groups:e.groups,items});toast("Module saved");draw()},
+  mddel:()=>{const {id,name}=S.sheet.e,back=S.sheet;ask("Delete module?",`“${name}” will be removed. Its exercises stay in your library, and so do routines made from it.`,"Delete",async()=>{
+    const old=S.md?.[id]&&JSON.parse(JSON.stringify(S.md[id])),st=MD0.some(m=>m[0]===id);
+    await(st?put("modules/"+id,{off:true}):del("modules/"+id));undoBar("Module deleted",()=>old?put("modules/"+id,old):del("modules/"+id))},true);S.sheet.back=back;draw()},
+  mdback0:async()=>{for(const[id,m]of Object.entries(S.md||{}))if(m.off)await del("modules/"+id)},
+});
+document.addEventListener("input",ev=>{const t=ev.target,d=t.dataset,e=S.sheet?.k==="mde"&&S.sheet.e;if(!e||!d)return;if(d.mdn)e.name=t.value;else if(d.mdf)e.items[+d.mdk][d.mdf]=t.type==="checkbox"?t.checked:t.value});
+
+{const st=document.createElement("style");st.textContent=`
+.mdr .t{min-width:0}.mdr .t .sm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mdr h3{margin:0}.mdr.on{box-shadow:inset 0 0 0 1.5px var(--act2)}
+.mdb{display:flex;gap:8px;margin-top:14px}.mdb .btn{flex:1;padding-left:10px;padding-right:10px}
+.mdf .mds{flex:1 0 100%;display:grid;gap:2px}.mdn{flex:1;text-align:center;white-space:nowrap;font-size:15px}.mdf .step{flex:1 0 100%}.mdf>.btn{flex:1}
+.mdh{margin:16px 2px 8px;font-weight:600}
+.ord button:disabled{opacity:.35}
+`;document.head.appendChild(st)}
+
 // ---------- data
 route();
 const tmo=setTimeout(()=>{if(S.got<3){S.err="Still loading. Check your connection, and reload.";draw()}},10000);
 (async()=>{const db=await window.claude?.use?.("db");if(!db){S.err="Your data couldn't be reached. Check your connection and reload.";clearTimeout(tmo);draw();return}S.db=db;
   const seen={};
-  [["exercises","ex"],["routines","rt"],["sessions","ses"]].forEach(([c,k])=>{db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>o[d.id]=d.data());S[k]=o;if(!seen[k]){seen[k]=1;S.got++;if(S.got===3)S.anim="enter"}if(S.got>=3)clearTimeout(tmo);
+  [["exercises","ex"],["routines","rt"],["sessions","ses"],["modules","md"]].forEach(([c,k])=>{db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>o[d.id]=d.data());S[k]=o;if(!seen[k]&&k!=="md"){seen[k]=1;S.got++;if(S.got===3)S.anim="enter"}if(S.got>=3)clearTimeout(tmo);
     if(typing())return;S.act&&S.anim!=="enter"?redraw():draw()},err=>{clearTimeout(tmo);S.err="Couldn't load "+c+": "+(err?.message||err);draw()})});
 })();
 }

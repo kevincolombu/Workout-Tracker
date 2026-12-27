@@ -3,7 +3,7 @@
 const heKey=t=>t.id?.startsWith("he-")?"#"+t.id:t.dataset?.hel?`[data-hel="${t.dataset.hel}"]`:t.dataset?.hea?`[data-hea="${t.dataset.hea}"]`:null;
 ["input","change"].forEach(n=>document.addEventListener(n,e=>{const k=S.sheet?.k==="hedit"&&heKey(e.target);if(k)(S.sheet.v=S.sheet.v||{})[k]=e.target.type==="checkbox"?e.target.checked:e.target.value}));
 // What a form looked like when it opened, to tell whether anything has changed since.
-const formOf=s=>s?.k==="ex"||s?.k==="fuitem"?JSON.stringify(s.e):s?.k==="hedit"?JSON.stringify([s.eff,s.v||{}]):null,was=new WeakMap();
+const formOf=s=>s?.k==="ex"||s?.k==="fuitem"||s?.k==="mde"?JSON.stringify(s.e):s?.k==="hedit"?JSON.stringify([s.eff,s.v||{}]):null,was=new WeakMap();
 const erOf=()=>JSON.stringify(S.er);
 const keepEdits=()=>{const s=S.sheet;
   if(s&&formOf(s)!==null&&!was.has(s))was.set(s,formOf(s));
