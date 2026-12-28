@@ -146,6 +146,8 @@
       data.forEach(r => (out[r.id] = r.data));
       if (data.length < 1000) break; from += 1000;
     }
+    // Not signed in: "no rows" can also mean the database is now closed to us, so never let it replace what's on this phone.
+    if (!signedIn && !Object.keys(out).length && Object.keys(cache[c] || {}).length) { notify(c); return; }
     // keep local edits that haven't reached the server yet
     stuck.concat(queue).forEach(q => { if (q.c !== c) return; if (q.op === "set") out[q.id] = q.data; else delete out[q.id]; });
     cache[c] = out; saveCache(); notify(c); serverDown = false;
@@ -176,7 +178,7 @@
   }
   setTimeout(lastBackup, 3000);
   window.KB_DATA = {
-    get signedIn() { return signedIn; }, get needsSignIn() { return !canSync(); }, get backupDay() { return backupDay; },
+    get signedIn() { return signedIn; }, get needsSignIn() { return !signedIn; }, get open() { return !!CFG.openAccess; }, get backupDay() { return backupDay; },
     get waiting() { return queue.length; }, get stuck() { return stuck.length; },
     async export() {
       const docs = Object.entries(cache).flatMap(([coll, o]) => Object.entries(o).map(([id, data]) => ({ coll, id, data })));

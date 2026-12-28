@@ -25,7 +25,7 @@ const lkMain=a=>{const st=lkState(a),cr=curRound(a),ci=a.items[a.cur],ce=ci?exOf
   if(st==="done")return top+`<div class="lkz lkdone"><div class="lkst">Done</div><h1 class="lkn">All <em>done</em></h1><p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(clk(a))}</p><button class="btn p big" data-a="lfinish">Finish and save</button>${back?`<div class="lkb">${back}</div>`:""}</div>`;
   if(st.startsWith("pre:")){const k=st.slice(4),P=a.pre;
     if(k==="wpre")return top+`<div class="lkz"><div class="lkl">Before you start</div><h1 class="lkn">Weigh-in</h1><p class="mute">Weigh in on the normal screen first, or skip it.</p><div class="lkbr"><button class="btn p" data-a="lunlock">Weigh in</button><button class="btn" data-a="lstep" data-p="wpre">Skip</button></div></div>`;
-    const nm=k==="stretch"?"Stretching":"Warm-up",sub=k==="stretch"?P.stretch.min+" min full-body mobility":`Treadmill ${P.warm.speed} km/h · ${P.warm.incline}% incline · optional`;
+    const nm=k==="stretch"?"Stretching":"Warm-up",sub=k==="stretch"?P.stretch.min+" min full-body mobility":`Treadmill ${P.warm.speed} km/h · ${P.warm.incline??"–"}% incline · optional`;
     return top+`<button class="lkz lktap" data-a="ltap"><div class="lkl">Before you start</div><h1 class="lkn">${nm}</h1><p class="lkd">${esc(sub)}</p><span class="lkh">Tap when done</span></button><div class="lkb">${back}<button class="btn g" data-a="lstep" data-p="${k}">Skip ${k==="stretch"?"stretch":"warm-up"}</button></div>`}
   if(!ci)return top;
   const rest=st==="rest",tm=rest?restT(a):setT(a),{pos,prev,next}=lkAround(a),key=cr+":"+a.cur,adv=LKK!==null&&LKK!==key&&!RM?(pos<LKP?"rev":"adv"):"";LKK=key;LKP=pos;

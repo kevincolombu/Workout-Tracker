@@ -3,7 +3,7 @@
 const heKey=t=>t.id?.startsWith("he-")?"#"+t.id:t.dataset?.hel?`[data-hel="${t.dataset.hel}"]`:t.dataset?.hea?`[data-hea="${t.dataset.hea}"]`:null;
 ["input","change"].forEach(n=>document.addEventListener(n,e=>{const k=S.sheet?.k==="hedit"&&heKey(e.target);if(k)(S.sheet.v=S.sheet.v||{})[k]=e.target.type==="checkbox"?e.target.checked:e.target.value}));
 // What a form looked like when it opened, to tell whether anything has changed since.
-const formOf=s=>s?.k==="ex"||s?.k==="fuitem"?JSON.stringify(s.e):s?.k==="hedit"?JSON.stringify([s.eff,s.v||{}]):null,was=new WeakMap();
+const formOf=s=>s?.k==="ex"||s?.k==="fuitem"||s?.k==="mde"?JSON.stringify(s.e):s?.k==="hedit"?JSON.stringify([s.eff,s.v||{}]):null,was=new WeakMap();
 const erOf=()=>JSON.stringify(S.er);
 const keepEdits=()=>{const s=S.sheet;
   if(s&&formOf(s)!==null&&!was.has(s))was.set(s,formOf(s));
@@ -22,10 +22,12 @@ let undoT;const undoBar=(m,fn)=>{let u=document.getElementById("undo");if(!u){u=
 const delU=async(c,id,m)=>{const d=S[{exercises:"ex",routines:"rt",sessions:"ses"}[c]][id],copy=d&&JSON.parse(JSON.stringify(d));await del(c+"/"+id);if(copy)undoBar(m,()=>put(c+"/"+id,copy))};
 // Sign-in and data cards.
 const needIn=()=>!!window.KB_DATA?.needsSignIn;
-const signCard=()=>needIn()?`<div class="card signc"><div><h3>Sign in to sync</h3><p class="sm mute">Your workouts are being kept on this phone only until you do.</p></div><button class="btn p" data-a="signin">Sign in</button></div>`:"";
+const signCard=()=>needIn()?`<div class="card signc"><div><h3>${window.KB_DATA.open?"Sign in to protect your data":"Sign in to sync"}</h3><p class="sm mute">${window.KB_DATA.open?"Everything still works and syncs. Once you've signed in, access can be limited to you.":"Your workouts are being kept on this phone only until you do."}</p></div><button class="btn p" data-a="signin">Sign in</button></div>`:"";
+// A new address or phone starts empty until you sign in. Nothing is lost, so don't let it look that way.
+const awayNote=()=>`<div class="empty">Your workouts aren't on this device yet. Sign in and they'll load here.<br><button class="btn p" style="margin-top:12px" data-a="signin">Sign in</button></div>`;
 const vTrainK=()=>S.act?vTrain():signCard()+vTrain();
 const dataCard=()=>{const D=window.KB_DATA;if(!D)return"";const b=D.backupDay&&new Date(D.backupDay+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
-  return `<div class="card datac"><h3>Your data</h3><p class="sm mute">${needIn()?"Not signed in. New workouts are kept on this phone only.":D.waiting?`${D.waiting} change${D.waiting===1?" is":"s are"} waiting to sync.`:"Synced."}${D.stuck?` ${D.stuck} couldn't be saved online and ${D.stuck===1?"is":"are"} kept on this phone.`:""}${b&&!needIn()?` Last automatic backup: ${esc(b)}.`:""}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${needIn()?`<button class="btn p" data-a="signin">Sign in</button>`:""}<button class="btn" data-a="dexport">Save a copy</button></div><p class="sm mute" style="margin:0">The copy holds your workouts, routines, exercises and nutrition log. Photos aren't included.</p></div>`};
+  return `<div class="card datac"><h3>Your data</h3><p class="sm mute">${needIn()&&!D.open?"Not signed in. New workouts are kept on this phone only.":D.waiting?`${D.waiting} change${D.waiting===1?" is":"s are"} waiting to sync.`:"Synced."}${needIn()&&D.open?" You're not signed in.":""}${D.stuck?` ${D.stuck} couldn't be saved online and ${D.stuck===1?"is":"are"} kept on this phone.`:""}${b&&!needIn()?` Last automatic backup: ${esc(b)}.`:""}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${needIn()?`<button class="btn p" data-a="signin">Sign in</button>`:""}<button class="btn" data-a="dexport">Save a copy</button></div><p class="sm mute" style="margin:0">The copy holds your workouts, routines, exercises and nutrition log. Photos aren't included.</p></div>`};
 const vHistK=()=>vHist()+dataCard();
 Object.assign(acts,{signin:()=>window.KB_SIGNIN?.(),dexport:async()=>{try{if(await window.KB_DATA.export())toast("Copy ready")}catch(e){toast("Couldn't make the copy: "+(e.message||e))}}});
 {const st=document.createElement("style");st.textContent=`.signc{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}.signc h3,.signc p{margin:0}.signc .btn{flex:none}.datac{display:grid;gap:12px;margin-top:14px}.datac h3,.datac p{margin:0}

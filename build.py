@@ -273,6 +273,23 @@ PATCHES += [
     ('const lockDraw=()=>{', 'const lockDraw=()=>{if(!S.act)LKH.length=0;'),
 ]
 
+# ---- Modules: groups of 3-4 exercises to train alone or combine (src/modules.js) ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("modules.js") + '\n// ---------- data\nroute();'),
+    ('["sessions","ses"]].forEach(', '["sessions","ses"],["modules","md"]].forEach('),
+    ('if(!seen[k]){seen[k]=1;S.got++;', 'if(!seen[k]&&k!=="md"){seen[k]=1;S.got++;'),  # the page opens once the first three are in
+    ('s.k==="std"?stdForm():', 's.k==="std"?stdForm():s.k==="mdi"?mdInfoForm(s):s.k==="mdb"?mdBuildForm(s):s.k==="mde"?mdEditForm(s):s.k==="mda"?mdAddForm():'),
+    ('<div class="card bes"><div><h3>Bespoke session</h3>', '${mdCard()}<div class="card bes"><div><h3>Bespoke session</h3>'),
+    ('data-a="pick">+ Add exercise from library</button>', 'data-a="pick">+ Add exercise from library</button><button class="btn" style="width:100%;margin-top:8px" data-a="mdadda">+ Add a module</button>'),
+    ('const startR=id=>{const r=S.rt[id];', 'const startR=(id,made)=>{const r=made||S.rt[id];'),
+    ('return{ex:it.ex,name:e.name,unit:it.unit||e.unit,', 'return{ex:it.ex,mod:it.mod,name:e.name,unit:it.unit||e.unit,'),
+    ('items:a.items.map(i=>({ex:i.ex,name:i.name,', 'items:a.items.map(i=>({ex:i.ex,mod:i.mod,name:i.name,'),
+    ('return `<div class="tile ${k===a.cur&&!allDone', 'return mdHead(a,k)+`<div class="tile ${k===a.cur&&!allDone'),
+    # signed out with nothing saved on this device: the workouts are safe online, so say that rather than "No routines yet"
+    ('`<div class="empty">No routines yet. <a href="#routines">Build one</a>', '(needIn()&&!Object.keys(S.ex).length)?awayNote():`<div class="empty">No routines yet. <a href="#routines">Build one</a>'),
+    ('.map(([,r])=>r.name);if(used.length)', '.map(([,r])=>r.name).concat(mdUsing(id));if(used.length)'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:

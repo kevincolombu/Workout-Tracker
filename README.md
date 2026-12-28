@@ -10,7 +10,8 @@ Home-screen web app version of the claude.ai "Kettlebell routines" artifact.
 
 ## Supplements + nutrition
 
-- `src/library.js` – the Library tab: routines and exercises behind one sliding pill.
+- `src/library.js` – the Library tab: routines, modules and exercises behind one sliding pill.
+- `src/modules.js` – modules: groups of 3 or 4 exercises for one or two muscle groups, trained alone or combined. Saved as `modules/{id}`.
 - `src/standard.js` – 34 standard kettlebell moves to browse and add, plus form guides with sources.
 - `src/fuel.js` – the Nutrition tab. The plan and log stay on the phone (localStorage `kb-fuel`).
 - `src/fuelinfo.js` – what each ingredient and supplement contains, daily amounts, benefits and sources.
