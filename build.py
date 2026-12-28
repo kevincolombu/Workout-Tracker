@@ -261,6 +261,18 @@ PATCHES += [
     ('if(ev.target.classList.contains("dim")){S.sheet=null;draw()}', 'if(ev.target.classList.contains("dim"))shut()'),
 ]
 
+# ---- Bail out (src/bail.js): end the workout early from any exercise, warm-up step or round break ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("bail.js") + '\n// ---------- data\nroute();'),
+    ('Tap Finish to save it to your history.</p></div>`:""}\n', 'Tap Finish to save it to your history.</p></div>`:""}${allDone?"":bailBtn()}\n'),
+    ('data-a="lstep" data-p="wpre">Skip</button></div></div>`;', 'data-a="lstep" data-p="wpre">Skip</button></div></div><div class="lkb">${bailLk}</div>`;'),
+    ('Skip ${k==="stretch"?"stretch":"warm-up"}</button></div>`}', 'Skip ${k==="stretch"?"stretch":"warm-up"}</button>${bailLk}</div>`}'),
+    ('data-a="lskip">Skip</button>', 'data-a="lskip">Skip</button>${bailLk}'),
+    ('${rbBody(a,1)}</button>`;', '${rbBody(a,1)}</button><div class="lkb">${bailLk}</div>`;'),
+    # Lock in's Back steps belong to one workout only
+    ('const lockDraw=()=>{', 'const lockDraw=()=>{if(!S.act)LKH.length=0;'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
