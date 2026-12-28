@@ -41,7 +41,7 @@
 #kbgate input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35);color:inherit;font:inherit}
 #kbgate button{padding:13px;border-radius:999px;border:0;font:inherit;font-weight:600;cursor:pointer}
 #kbgate .p{background:#d83036;color:#fff}#kbgate .g{background:transparent;color:#a39b9b;padding:6px}
-#kbgate .fg a{color:#ff8a8f}
+#kbgate .fg a{color:#ff8a8f}#kbgate .sh{display:flex;align-items:center;gap:10px;min-height:44px;color:#a39b9b;font-size:15px}#kbgate .sh input{width:22px;height:22px;padding:0;accent-color:#d83036}
 #kbgate .err{color:#ff8a8f;font-size:14px;min-height:1em}`;
   const domReady = () => new Promise(r => document.body ? r() : document.addEventListener("DOMContentLoaded", r, { once: true }));
   async function showGate(msg) {
@@ -50,18 +50,23 @@
     let g = document.getElementById("kbgate");
     if (!g) { g = document.createElement("div"); g.id = "kbgate"; g.setAttribute("role", "dialog"); g.setAttribute("aria-label", "Sign in"); document.body.appendChild(g); }
     g.innerHTML = `<form autocomplete="on"><h1>Sign in</h1><p>Use the same email and password as Gifteo. You stay signed in on this phone.</p>
-<input type="email" name="email" autocomplete="username" autocapitalize="none" placeholder="Email" aria-label="Email" required>
-<input type="password" name="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
+<input type="email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Email" aria-label="Email" value="${esc(LS.get("kb-email", ""))}" required>
+<input type="password" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Password" aria-label="Password" required>
+<label class="sh"><input type="checkbox" data-show> Show password</label>
 <div class="err" role="alert">${esc(msg || "")}</div>
 <button class="p" type="submit">Sign in</button>
 <p class="fg"><a href="https://gifteo.vercel.app/signin" target="_blank" rel="noopener">Forgot your password?</a> In Gifteo, tap “Email me a link instead”, then set a new password under Privacy and use it here.</p>
 <button class="g" type="button" data-no>Not now</button></form>`;
     const f = g.querySelector("form"), er = g.querySelector(".err"), btn = g.querySelector(".p");
+    g.querySelector("[data-show]").onchange = e => { f.password.type = e.target.checked ? "text" : "password"; };
     g.querySelector("[data-no]").onclick = () => g.remove();
     f.onsubmit = async ev => {
       ev.preventDefault(); btn.disabled = true; btn.textContent = "One moment…"; er.textContent = "";
       try {
-        const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
+        const email = f.email.value.trim().toLowerCase(), pw = f.password.value; LS.set("kb-email", email);
+        let { error } = await sb.auth.signInWithPassword({ email, password: pw });
+        // a pasted or autofilled password often brings a stray space with it
+        if (error && /invalid login/i.test(error.message) && pw !== pw.trim()) ({ error } = await sb.auth.signInWithPassword({ email, password: pw.trim() }));
         if (error) throw error;
         const own = await sb.rpc("kb_claim_app");
         if (own.error) throw own.error;
@@ -69,7 +74,7 @@
         await afterLogin(); toast("Signed in");
       } catch (e) {
         const m = e.message || String(e);
-        er.textContent = /invalid login/i.test(m) ? "That email and password don't match." : /abort|fetch|network/i.test(m) ? "No connection. Try again in a moment." : m;
+        er.textContent = /invalid login/i.test(m) ? "That email and password don't match. Check the email above letter by letter, then tick Show password." : /abort|fetch|network/i.test(m) ? "No connection. Try again in a moment." : m;
         btn.disabled = false; btn.textContent = "Sign in";
       }
     };
