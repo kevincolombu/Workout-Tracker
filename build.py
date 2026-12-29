@@ -290,6 +290,11 @@ PATCHES += [
     ('.map(([,r])=>r.name);if(used.length)', '.map(([,r])=>r.name).concat(mdUsing(id));if(used.length)'),
 ]
 
+# ---- Tab bar pinned to the bottom of the screen (src/nav.js) ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("nav.js") + '\n// ---------- data\nroute();'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
