@@ -104,7 +104,7 @@ PATCHES += [
     ('{routines:"Routines",library:"Library",history:"History"}[S.v]', '{routines:"Routines",library:"Library",history:"History",insights:"Insights"}[S.v]'),
     ('const beep=n=>{const c=audio();', 'const beep=n=>{cue(n);const c=audio();'),
     # scale photos are read by api/scale (window.kbScale in shim.js); if that fails the weight is typed in
-    ('const readScale=async b=>{try{', 'const readScale=async(b,f)=>{const dr=await window.kbReadDigits?.(f||b).catch(()=>null);if(dr&&dr.conf>=0.1)return dr.kg;if(window.KB_CONFIG?.aiScale&&window.kbScale)return window.kbScale(b);try{'),
+    ('const readScale=async b=>{try{', 'const readScale=async(b,f)=>{const dr=await window.kbReadDigits?.(f||b).catch(()=>null);if(dr&&dr.conf>=0.1&&wLike(dr.kg))return dr.kg;if(window.KB_CONFIG?.aiScale&&window.kbScale)return window.kbScale(b);try{'),
     ('const kg=await readScale(b);', 'const kg=await readScale(b,f);'),
     ('<button data-a="wst" data-w="${w}" data-d="0.1" aria-label="More">+</button></div></div></div></div>`};', '<button data-a="wst" data-w="${w}" data-d="0.1" aria-label="More">+</button></div>${beamUI(w,x)}</div></div></div>`};'),
     ('else toast("Couldn\'t read the number. Type it in.")', 'else{toast("Couldn\'t read the scale. Photo saved, type the weight in.");setTimeout(()=>document.querySelector(`[data-wk="${w}"]`)?.focus(),300)}'),
@@ -225,6 +225,74 @@ PATCHES += [
     ('</ul>`:""}${prov||e.review?', '</ul>`:""}${gMore(id)}${prov||e.review?'),
     ('<p style="margin:0">${esc(e.how||"No description yet.")}</p>\n', '<p style="margin:0">${esc(e.how||"No description yet.")}</p>${gSteps(id)}\n'),
     ('</ul>`:""}\n${prov||e.review?', '</ul>`:""}\n${gMore(id)}${prov||e.review?'),
+]
+
+# ---- Steady redraws (src/steady.js): typing a weight or swiping in Lock in no longer rebuilds the page underneath ----
+PATCHES += [
+    ('\nconst draw=()=>{\n', '\n' + _src("steady.js") + 'const draw=()=>{\n'),
+    ('else app.innerHTML=({train:', 'else paint(app,({train:'),
+    ('}[S.v]||vTrain)();', '}[S.v]||vTrain)());'),
+    ('const s=S.sheet;sh.innerHTML=s?', 'const s=S.sheet;paint(sh,s?'),
+    (':confirmForm(s)}</div></div>`:"";', ':confirmForm(s)}</div></div>`:"");'),
+    # weigh-in: show the number as soon as it's read (the photo keeps uploading), and never move the page or steal the cursor
+    ('saveDraft();await up;draw()};', 'saveDraft();redraw()};'),
+    ('S.wbusy=w;x.at=Date.now();draw();\n  const up=(async()=>', 'S.wbusy=w;x.at=Date.now();redraw();\n  (async()=>'),
+    ('type the weight in.");setTimeout(()=>document.querySelector(`[data-wk="${w}"]`)?.focus(),300)}', 'type the weight in.")}'),
+    ('const readScale=async(b,f)', '// A misread is far from the last weigh-in; better to leave the box empty than fill in a wrong number.\nconst wLike=kg=>{const l=sesList().some(([,s])=>s.weigh?.pre?.kg||s.weigh?.post?.kg)?wLast():0;return !l||Math.abs(kg-l)<=12};\nconst readScale=async(b,f)'),
+    ('.read=false;saveDraft();draw();return}if(t.dataset&&t.dataset.pf', '.read=false;saveDraft();redraw();return}if(t.dataset&&t.dataset.pf'),
+    ('=Math.max(0,+t.value||0);saveDraft();draw()}});', '=Math.max(0,+t.value||0);saveDraft();redraw()}});'),
+    ('+ +d.d)*10)/10);x.read=false;saveDraft();draw()}', '+ +d.d)*10)/10);x.read=false;saveDraft();redraw()}'),
+    ('w[f]=Math.max(0,Math.round((+w[f]+ +d.d)*10)/10);saveDraft();draw()}', 'w[f]=Math.max(0,Math.round((+w[f]+ +d.d)*10)/10);saveDraft();redraw()}'),
+    ('const ae=document.activeElement;if(ae&&ae.matches("input,textarea,select")&&ae.id)return;draw()}', 'if(typing())return;S.act&&S.anim!=="enter"?redraw():draw()}'),
+    # Lock in: a swipe from the screen edge is the phone's Back, which used to drop you into another tab mid-session
+    ('"train";if(nv!==S.v){', '"train";if(S.lock&&S.act&&S.v==="train"&&nv!=="train"&&!S.sheet){history.replaceState(null,"","#train");return}if(nv!==S.v){'),
+]
+
+# ---- Nothing lost (src/keep.js): typed edits survive a sync, ask before dropping them, undo a delete, sign-in + data cards ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("keep.js") + '\n// ---------- data\nroute();'),
+    ('({train:vTrain,library:vLib,history:vHist,', '({train:vTrainK,library:vLib,history:vHistK,'),
+    ('  after();lockDraw();fuBadge();\n};', '  keepEdits();after();lockDraw();fuBadge();\n};'),
+    ('()=>del("sessions/"+d.id)', '()=>delU("sessions",d.id,"Session deleted")'),
+    ('await del("routines/"+S.er.id);S.er=null', 'await delU("routines",S.er.id,"Routine deleted");S.er=null'),
+    ('()=>del("exercises/"+id)', '()=>delU("exercises",id,"Exercise deleted")'),
+    ('  rback:()=>{S.er=null;draw()},', '  rback:()=>{if(erDirty())return askDrop(()=>{S.er=null});S.er=null;draw()},'),
+    ('  close:()=>{S.sheet=null;draw()},', '  close:()=>{shut()},'),
+    ('if(ev.target.classList.contains("dim")){S.sheet=null;draw()}', 'if(ev.target.classList.contains("dim"))shut()'),
+]
+
+# ---- Bail out (src/bail.js): end the workout early from any exercise, warm-up step or round break ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("bail.js") + '\n// ---------- data\nroute();'),
+    ('Tap Finish to save it to your history.</p></div>`:""}\n', 'Tap Finish to save it to your history.</p></div>`:""}${allDone?"":bailBtn()}\n'),
+    ('data-a="lstep" data-p="wpre">Skip</button></div></div>`;', 'data-a="lstep" data-p="wpre">Skip</button></div></div><div class="lkb">${bailLk}</div>`;'),
+    ('Skip ${k==="stretch"?"stretch":"warm-up"}</button></div>`}', 'Skip ${k==="stretch"?"stretch":"warm-up"}</button>${bailLk}</div>`}'),
+    ('data-a="lskip">Skip</button>', 'data-a="lskip">Skip</button>${bailLk}'),
+    ('${rbBody(a,1)}</button>`;', '${rbBody(a,1)}</button><div class="lkb">${bailLk}</div>`;'),
+    # Lock in's Back steps belong to one workout only
+    ('const lockDraw=()=>{', 'const lockDraw=()=>{if(!S.act)LKH.length=0;'),
+]
+
+# ---- Modules: groups of 3-4 exercises to train alone or combine (src/modules.js) ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("modules.js") + '\n// ---------- data\nroute();'),
+    ('["sessions","ses"]].forEach(', '["sessions","ses"],["modules","md"]].forEach('),
+    ('if(!seen[k]){seen[k]=1;S.got++;', 'if(!seen[k]&&k!=="md"){seen[k]=1;S.got++;'),  # the page opens once the first three are in
+    ('s.k==="std"?stdForm():', 's.k==="std"?stdForm():s.k==="mdi"?mdInfoForm(s):s.k==="mdb"?mdBuildForm(s):s.k==="mde"?mdEditForm(s):s.k==="mda"?mdAddForm():'),
+    ('<div class="card bes"><div><h3>Bespoke session</h3>', '${mdCard()}<div class="card bes"><div><h3>Bespoke session</h3>'),
+    ('data-a="pick">+ Add exercise from library</button>', 'data-a="pick">+ Add exercise from library</button><button class="btn" style="width:100%;margin-top:8px" data-a="mdadda">+ Add a module</button>'),
+    ('const startR=id=>{const r=S.rt[id];', 'const startR=(id,made)=>{const r=made||S.rt[id];'),
+    ('return{ex:it.ex,name:e.name,unit:it.unit||e.unit,', 'return{ex:it.ex,mod:it.mod,name:e.name,unit:it.unit||e.unit,'),
+    ('items:a.items.map(i=>({ex:i.ex,name:i.name,', 'items:a.items.map(i=>({ex:i.ex,mod:i.mod,name:i.name,'),
+    ('return `<div class="tile ${k===a.cur&&!allDone', 'return mdHead(a,k)+`<div class="tile ${k===a.cur&&!allDone'),
+    # signed out with nothing saved on this device: the workouts are safe online, so say that rather than "No routines yet"
+    ('`<div class="empty">No routines yet. <a href="#routines">Build one</a>', '(needIn()&&!Object.keys(S.ex).length)?awayNote():`<div class="empty">No routines yet. <a href="#routines">Build one</a>'),
+    ('.map(([,r])=>r.name);if(used.length)', '.map(([,r])=>r.name).concat(mdUsing(id));if(used.length)'),
+]
+
+# ---- Tab bar pinned to the bottom of the screen (src/nav.js) ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("nav.js") + '\n// ---------- data\nroute();'),
 ]
 
 for old, new in PATCHES:

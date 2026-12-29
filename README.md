@@ -10,7 +10,9 @@ Home-screen web app version of the claude.ai "Kettlebell routines" artifact.
 
 ## Supplements + nutrition
 
-- `src/library.js` – the Library tab: routines and exercises behind one sliding pill.
+- `src/nav.js` – keeps the tab bar pinned to the bottom of the screen, including after the iPhone keyboard closes.
+- `src/library.js` – the Library tab: routines, modules and exercises behind one sliding pill.
+- `src/modules.js` – modules: groups of 3 or 4 exercises for one or two muscle groups, trained alone or combined. Saved as `modules/{id}`.
 - `src/standard.js` – 34 standard kettlebell moves to browse and add, plus form guides with sources.
 - `src/fuel.js` – the Nutrition tab. The plan and log stay on the phone (localStorage `kb-fuel`).
 - `src/fuelinfo.js` – what each ingredient and supplement contains, daily amounts, benefits and sources.
@@ -23,3 +25,9 @@ The muscle map shapes are traced from the BodyParts3D / Z-Anatomy 3D model, as p
 - Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0
 
 The derived shapes (src/body.js, tools/body3d/traced.json) are shared under CC BY-SA 4.0. To regenerate them, see tools/body3d/: render.html and rend.js render ID maps, trace.py traces them, and make_bodyjs.py writes src/body.js.
+
+## Sign-in and backups (kb-v41)
+
+- Syncing needs the owner's sign-in; the app still opens and records without one, and sends everything up afterwards.
+- `supabase/migrations/20261228000000_kb_backups.sql`: nightly copy (`kb_backups`, 90 days) and the old version of anything deleted (`kb_trash`).
+- `supabase/migrations/20261228000100_kb_require_sign_in.sql` closes the open access. Apply it only after the phone has signed in on kb-v41 or later.

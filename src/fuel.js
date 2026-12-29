@@ -125,7 +125,7 @@ const fuBadge=()=>{const a=document.querySelector('#nav a[data-v="nutrition"]');
 let fuDaySeen=fuKey(Date.now());
 const fuBeat=()=>{const k=fuKey(Date.now());if(k!==fuDaySeen){fuDaySeen=k;S.fday="";S.fwk=0;fuPushSoon()}if(S.v==="nutrition"&&!S.sheet)draw();else fuBadge()};
 setInterval(fuBeat,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)fuBeat()});
-navigator.serviceWorker?.addEventListener("message",e=>{if(e.data?.go==="nutrition"){S.fday="";S.fwk=0;S.sheet=null;if(location.hash==="#nutrition")draw();else location.hash="nutrition"}});
+navigator.serviceWorker?.addEventListener("message",e=>{if(e.data?.go==="nutrition"){S.fday="";S.fwk=0;S.sheet=null;S.lock=false;if(location.hash==="#nutrition")draw();else location.hash="nutrition"}});
 
 // Pasted plan. One line per item, "Name | drink | 1 glass | 07:00, 21:00 | Mon Wed | protein 22 g"; "- ingredient: amount" lines go inside it.
 const fuUnit=u=>{const x=u.toLowerCase().replace(/^teaspoons?$/,"tsp").replace(/^caps?$/,"capsule").replace(/^(grams?|gm)$/,"g").replace(/^glasses$/,"glass"),y=FUU.find(k=>k.toLowerCase()===x||k.toLowerCase()+"s"===x);return y||u.slice(0,20)};

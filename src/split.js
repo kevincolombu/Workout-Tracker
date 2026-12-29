@@ -31,16 +31,16 @@ const tmBody=(a,sk)=>{const w=a.pre.warm,km=tmKm(w),ph=S.tprev||w.photo,busy=S.t
   ${S.tmRead?`<p class="sm mute" style="margin:8px 0 0">Read from the photo${S.tmRead.n<4?`. Missed ${4-S.tmRead.n} number${4-S.tmRead.n===1?"":"s"}, type ${4-S.tmRead.n===1?"it":"them"} in`:""}. Check they're right.</p>`:""}
   <div class="nowb">${w.secs||w.climb||w.cals?`<button class="btn p big" data-a="pretick" data-p="warm">✓ Save</button><button class="btn" data-a="tphoto">${busy?"Reading…":ph?"Retake":"Photo"}</button>`:`<button class="btn p big" data-a="tphoto">${busy?"Reading…":"Photo of treadmill"}</button><button class="btn" data-a="pretick" data-p="warm">Done</button>`}${sk}</div>`};
 const tmFile=async f=>{if(!f||!S.act)return;const w=S.act.pre.warm;const b=await shrink(f);S.tprev=URL.createObjectURL(b);S.tbusy=true;draw();
-  const up=(async()=>{try{const as=await window.claude?.use?.("assets");if(!as)return;const r=await as.upload(b);w.photo="/_blob/"+r.id;w.pid=r.id;saveDraft()}catch(e){toast("Photo couldn't be saved, the numbers still will")}})();
+  (async()=>{try{const as=await window.claude?.use?.("assets");if(!as)return;const r=await as.upload(b);w.photo="/_blob/"+r.id;w.pid=r.id;saveDraft()}catch(e){toast("Photo couldn't be saved, the numbers still will")}})();
   let r=null;try{r=await window.kbReadTreadmill?.(f)}catch(e){}
   S.tbusy=false;const got={};let n=0;
   if(r){if(r.time){w.secs=r.time;got.secs=1;n++}if(r.incline!=null){w.incline=r.incline;got.incline=1;n++}if(r.cals){w.cals=r.cals;got.cals=1;n++}if(r.climb){w.climb=r.climb;got.climb=1;n++}if(r.dist){w.dist=r.dist;got.dist=1;n++}}
   got.n=n;S.tmRead=n?got:null;tmSync(w);w.at=Date.now();
-  toast(n?`Read ${n} number${n===1?"":"s"} from the photo. Check them.`:"Couldn't read the console. Photo saved, type the numbers in.");saveDraft();draw();await up;draw()};
+  toast(n?`Read ${n} number${n===1?"":"s"} from the photo. Check them.`:"Couldn't read the console. Photo saved, type the numbers in.");saveDraft();redraw()};
 document.addEventListener("change",ev=>{const t=ev.target;if(!t.dataset||!t.dataset.tm||!S.act)return;const w=S.act.pre.warm,f=t.dataset.tm,v=t.value.trim();
   if(f==="secs"){const m=v.match(/^(\d+)(?:[:.,](\d{1,2}))?$/);w.secs=m?(+m[1])*(m[2]!=null?60:60)+(m[2]!=null?+m[2]:0):null}
   else if(f==="incline"||f==="dist")w[f]=v===""?null:Math.max(0,+v);else w[f]=v===""?null:Math.max(0,Math.round(+v));
-  if(S.tmRead)delete S.tmRead[f];tmSync(w);saveDraft();draw()});
+  if(S.tmRead)delete S.tmRead[f];tmSync(w);saveDraft();redraw()});
 
 // ---- Kilos moved by a set (bells × load × reps, both sides, sets). Carries and holds have no reps: 10 m or 3 s counts as one rep. ----
 const setKg=(i,d)=>{const L=num(d.load)||0,n=i.n||1,k=(i.perSide?2:1)*(i.sets||1),a=num(d.amount)||0;return L*n*k*(i.unit==="m"?a/10:i.unit==="s"?a/3:a)};
@@ -83,7 +83,7 @@ Object.assign(acts,{
 // ---- Round break: a full card between rounds, with its own sound, until the next set starts ----
 const rbStats=(a,r)=>{let kg=0,sec=0,n=0;a.items.forEach(i=>{const d=i.done[r];if(!d)return;n++;sec+=d.sec||0;kg+=i.unit==="reps"?num(d.load)*(i.n||1)*num(d.amount)*(i.perSide?2:1)*(i.sets||1):0});
   const rest=(a.rests||[]).filter(x=>x.round===r).reduce((t,x)=>t+x.ms,0);return{kg,sec,n,rest}};
-const roundCue=()=>{setTimeout(()=>document.querySelector(".rbc")?.scrollIntoView({block:"center",behavior:RM?"auto":"smooth"}),80);try{beep(3);setTimeout(()=>beep(3),900)}catch(e){}try{navigator.vibrate?.([120,80,120,80,260])}catch(e){}};
+const roundCue=()=>{setTimeout(()=>S.lock||document.querySelector(".rbc")?.scrollIntoView({block:"center",behavior:RM?"auto":"smooth"}),80);try{beep(3);setTimeout(()=>beep(3),900)}catch(e){}try{navigator.vibrate?.([120,80,120,80,260])}catch(e){}};
 const rbBody=(a,lk)=>{const b=a.rbrk,st=rbStats(a,b.r),nr=b.r+1,ci=a.items[a.cur],t=restT(a);
   return `<div class="rbk${lk?" rbklk":""}"><div class="rbl">Round ${b.r} of ${a.rounds} done</div><div class="rbn"><span>Round</span><b class="dot">${nr}</b><em>of ${a.rounds}</em></div>
   <div class="rbs"><div><b class="dot">${st.n}</b><small>sets</small></div><div><b class="dot">${fmtEl(st.sec*1000+st.rest)}</b><small>round time</small></div><div><b class="dot">${Math.round(st.kg).toLocaleString()}</b><small>kg moved</small></div></div>
@@ -112,5 +112,5 @@ const roundBreak=a=>`<div class="card now rbc ${S.anim==="now"?"slide":""}">${rb
 // ---- One more round: after the last round, add a round of the same exercises ----
 const addRoundBtn=a=>`<button class="btn addr" data-a="addround">＋ Add another round <small>round ${a.rounds+1} · ${a.items.length} exercise${a.items.length===1?"":"s"}</small></button>`;
 acts.addround=()=>{const a=S.act;if(!a)return;const now=Date.now();a.rounds++;a.cur=0;a.curSince=null;a.restSince=a.run?now:null;a.rbrk={r:a.rounds-1,at:now};S.anim="now";saveDraft();draw();
-  setTimeout(()=>document.querySelector(".rbc")?.scrollIntoView({block:"center",behavior:RM?"auto":"smooth"}),80);toast(`Round ${a.rounds} added`)};
+  setTimeout(()=>S.lock||document.querySelector(".rbc")?.scrollIntoView({block:"center",behavior:RM?"auto":"smooth"}),80);toast(`Round ${a.rounds} added`)};
 (()=>{const c=document.createElement("style");c.textContent=`.addr{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px;margin:0 0 12px;border:1.5px dashed rgba(216,48,54,.7);background:rgba(216,48,54,.1);border-radius:22px;font-size:16px}.addr small{font-size:12px;color:var(--mute);font-weight:400}#lock .addr{margin:10px 0 0}`;document.head.appendChild(c)})();
