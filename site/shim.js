@@ -104,6 +104,10 @@
     if (!signedIn) return null;
     try { const { data, error } = await sb.storage.from("kb-models").download(path); return error ? null : data; } catch (e) { return null; }
   };
+  // Diagnostics from the 3D viewer: one row per failure in kb_docs (coll "diag"), owner-only like the rest.
+  window.KB_LOG = async (kind, data) => {
+    try { if (!signedIn) return; await sb.from("kb_docs").upsert({ coll: "diag", id: kind + "-" + Date.now(), data: { ...data, at: new Date().toISOString() } }); } catch (e) {}
+  };
   window.KB_SIGNIN = () => showGate();
   window.KB_SIGNOUT = async () => { await sb.auth.signOut({ scope: "local" }); LS.del("kb-cache"); LS.del("kb-queue"); LS.del("kb-stuck"); location.reload(); };
 

@@ -53,15 +53,30 @@
     <button data-view="angle" class="on">3/4</button>
   </div>
   <div class="ctrl">
-    <button data-style="terracotta" class="on">Terracotta</button>
-    <button data-style="grey">Grey</button>
+    <button data-style="grey" class="on">Grey</button>
+    <button data-style="terracotta">Terracotta</button>
   </div>
   <div class="legend" id="legend"></div>
   <div class="credit">Écorché model by Alex Lashko (Superhive), licensed to Kevin. Rigged to the swing by Claude.</div>
 </div>
+<script>
+// Show which step failed, so a problem on the phone can be reported and fixed. Also note it for Claude in the app's log.
+window.KB3D_STEP='starting';
+window.KB3D_FAIL=function(e){ var msg=(e&&(e.message||e.reason&&e.reason.message||e.reason))||String(e);
+  var el=document.getElementById('load'); if(!el){ el=document.createElement('div'); el.className='load'; el.id='load'; (document.getElementById('stage')||document.body).appendChild(el); }
+  if(el.dataset.failed) return; el.dataset.failed='1';
+  el.style.cssText+=';padding:20px;text-align:center;line-height:1.5';
+  el.innerHTML='<div><b>The 3D view didn\'t start.</b><br>Step: '+window.KB3D_STEP+'<br><small>'+String(msg).replace(/[<&]/g,'')+'</small><br><button onclick="location.reload()" style="margin-top:12px;border:0;border-radius:999px;padding:10px 18px;font:inherit;background:#fff;color:#1d1b19">Try again</button></div>';
+  try{ parent.KB_LOG&&parent.KB_LOG('3d', {step:window.KB3D_STEP, msg:String(msg).slice(0,300), ua:navigator.userAgent, standalone:!!navigator.standalone}); }catch(_){}
+};
+addEventListener('error',function(e){ KB3D_FAIL(e.error||e.message); });
+addEventListener('unhandledrejection',function(e){ KB3D_FAIL(e.reason); });
+setTimeout(function(){ if(!window.__frame) KB3D_FAIL('Timed out after 40 s'); },40000);
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from '/vendor3d/OrbitControls.js';
+import { gunzipSync } from '/vendor3d/fflate.js';
 {
 const EX = { m1:['glutes','hamstrings'], m2:['lower back','forearms','obliques'],
   phases:[['Hike','Hike back high, hinge not squat'],['Drive','Snap the hips and squeeze glutes at the top'],
@@ -100,13 +115,15 @@ function sampleSwing(u){            // u in [0,1): starts at the top (float)
 
 // ---------- load body ----------
 document.getElementById('close').onclick=()=>parent.postMessage('kb3d-close','*');
-const KM=parent.KB_MODEL; const fail=t=>{document.getElementById('load').textContent=t; throw new Error(t);};
+KB3D_STEP='downloading the model'; const KM=parent.KB_MODEL; const fail=t=>{document.getElementById('load').textContent=t; throw new Error(t);};
 if(!KM) fail('Open this from the app.');
-const [jb,bb,mb,pb]=await Promise.all(['swing/body.json','swing/body.bin.gz','swing/muscles.jpg','swing/bump.jpg'].map(p=>KM(p)));
+const [jb,bb,mb,pb]=await Promise.race([Promise.all(['swing/body.json','swing/body.bin.gz','swing/muscles.jpg','swing/bump.jpg'].map(p=>KM(p))),new Promise((_,no)=>setTimeout(()=>no(new Error('download timed out after 30 s')),30000))]);
+// Copy everything into this frame's own memory: iPhone Safari can stall on blobs and streams handed over from the app page.
+const ab=async b=>new Uint8Array(await b.arrayBuffer()).slice();
 if(!jb||!bb||!mb||!pb) fail('Couldn\'t load the 3D model. Check you\'re signed in and online, then try again.');
-const meta=JSON.parse(await jb.text());
-const buf=await new Response(bb.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-const texFrom=async b=>{ const t=new THREE.Texture(await createImageBitmap(b,{imageOrientation:'none'})); t.needsUpdate=true; return t; };
+KB3D_STEP='unpacking the model'; const meta=JSON.parse(new TextDecoder().decode(await ab(jb)));
+const buf=gunzipSync(await ab(bb)).slice().buffer;
+const texFrom=async b0=>{ const b=new Blob([await ab(b0)],{type:'image/jpeg'}); let im; try{ im=await createImageBitmap(b); }catch(e){ im=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('image decode failed')); i.src=URL.createObjectURL(b); }); } const t=new THREE.Texture(im); t.needsUpdate=true; return t; };
 const nv=meta.nv, nt=meta.nt; let o=0;
 const pos=new Float32Array(buf,o,nv*3); o+=nv*12;
 const idx=new Uint32Array(buf,o,nt*3); o+=nt*12;
@@ -157,7 +174,7 @@ const BONE=new THREE.Color(), REST=new THREE.Color(), MID=new THREE.Color(), HOT
 const gGlow=new Float32Array(NG), gStr=new Float32Array(NG), gHide=new Float32Array(NG), noHide=new Float32Array(NG);
 const CLOTH=new THREE.Color(0xa4a4a2);
 const MUSCLE=GROUPS.map(g=>!['bone','tendon','core','skin','eye','eyeM'].includes(g));
-const musTex=await texFrom(mb); musTex.flipY=false; musTex.colorSpace=THREE.NoColorSpace; musTex.anisotropy=8;
+KB3D_STEP='loading the textures'; const musTex=await texFrom(mb); musTex.flipY=false; musTex.colorSpace=THREE.NoColorSpace; musTex.anisotropy=8;
 const DETAIL={value:1.0};
 const bumpTex=await texFrom(pb); bumpTex.flipY=false; bumpTex.colorSpace=THREE.NoColorSpace; bumpTex.anisotropy=8;
 function makeMat(hide,strMul,opts){
@@ -213,7 +230,9 @@ const skeleton=new THREE.Skeleton(bones, bones.map(()=>new THREE.Matrix4()));
 
 // ---------- scene ----------
 const stage=document.getElementById('stage');
-const renderer=new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+KB3D_STEP='starting WebGL'; const renderer=new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:/[?#].*still/.test(location.href)});
+renderer.debug.onShaderError=(gl,prog,vs,fs)=>KB3D_FAIL('shader: '+(gl.getShaderInfoLog(vs)||'')+(gl.getShaderInfoLog(fs)||'')+(gl.getProgramInfoLog(prog)||''));
+renderer.domElement.addEventListener('webglcontextlost',()=>KB3D_FAIL('the phone dropped the 3D graphics (memory)'));
 renderer.setClearColor(0,0); renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -360,7 +379,7 @@ function loop(now){ const dt=Math.min(0.05,(now-last)/1000); last=now;
 window.__cam=(p,t)=>{camera.position.set(...p);controls.target.set(...t);controls.update();renderer.render(scene,camera);};
 window.__frame=(u,view)=>{ playing=false; if(view) setView(view); resize(); pose(u); renderer.render(scene,camera); return true; };
 window.__period=PERIOD; window.__body=body; window.__THREE=THREE; window.__sim=SIM.filter((_,i)=>i%40===0).map(r=>[+r[0].toFixed(3),+(r[1]*180/Math.PI).toFixed(1),r[2]]);
-if(!location.hash.includes('still')) requestAnimationFrame(loop);
+KB3D_STEP='drawing'; if(!location.hash.includes('still')) requestAnimationFrame(loop);
 }
 </script>
 </body>
