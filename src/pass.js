@@ -23,7 +23,7 @@ const passFile=async f=>{if(!f)return;let buf;
   try{await passDb("readwrite",st=>st.put(buf,"pass"))}catch(e){toast("Couldn't save the pass on this phone.");return}
   navigator.storage?.persist?.().catch(()=>{});passShow(buf)};
 Object.assign(acts,{
-  pass:async()=>{let b=null;try{b=await passDb("readonly",st=>st.get("pass"))}catch(e){}passShow(b)},
+  pass:async()=>{let b=null;try{b=await passDb("readonly",st=>st.get("pass"))}catch(e){}passShow(b);if(b)gymSeen()},
   passx:passClose,
   passpick:()=>{let f=document.getElementById("pfile");if(!f){f=document.createElement("input");f.type="file";f.accept="image/*";f.id="pfile";f.hidden=true;document.body.appendChild(f);f.addEventListener("change",()=>{const x=f.files[0];f.value="";passFile(x)})}f.click()},
 });

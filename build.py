@@ -300,6 +300,19 @@ PATCHES += [
     ('// ---------- data\nroute();', _src("nav.js") + '\n// ---------- data\nroute();'),
 ]
 
+# ---- Gym entry log + weight after the steam room (src/gymlog.js) ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("gymlog.js") + '\n// ---------- data\nroute();'),
+    ('["modules","md"]].forEach(', '["modules","md"],["gymlog","gymlog"]].forEach('),
+    ('if(!seen[k]&&k!=="md"){', 'if(!seen[k]&&k!=="md"&&k!=="gymlog"){'),
+    ('if(a&&!a.weigh)a.weigh={pre:{},post:{}};', 'if(a&&!a.weigh)a.weigh={pre:{},post:{}};if(a&&!a.weigh.steam)a.weigh.steam={};'),
+    ('value="${x.kg??""}" placeholder="${wLast()}"', 'value="${x.kg??""}" placeholder="${wBase(w)}"'),
+    ('((+x.kg||wLast())+ +d.d)', '((+x.kg||wBase(d.w))+ +d.d)'),
+    ('${stpF("steam","min",1,"Time","min",P.steam.min)}</div>', '${stpF("steam","min",1,"Time","min",P.steam.min)}</div>${steamW(a)}'),
+    ('data-p="steam" data-f="min" data-d="1" aria-label="More">+</button></div><small class="mute">min</small></div></div>', 'data-p="steam" data-f="min" data-d="1" aria-label="More">+</button></div><small class="mute">min</small></div></div>${steamW(a)}'),
+    ('weigh:(a.weigh&&(a.weigh.pre.kg||a.weigh.post.kg))?{pre:{kg:a.weigh.pre.kg||null,photo:a.weigh.pre.photo||null},post:{kg:a.weigh.post.kg||null,photo:a.weigh.post.photo||null}}:null,', 'weigh:wSave(a),gym:gymFor(a.start),'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
