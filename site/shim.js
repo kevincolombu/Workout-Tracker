@@ -767,6 +767,18 @@
     } catch (e) { return null; }
   };
 
+  /* ---------------- Gym gear: details from a product link (api/product) ---------------- */
+  // Always answers: the details, or {error} with a reason src/account.js can explain.
+  window.KB_PRODUCT = async url => {
+    try {
+      if (!navigator.onLine) return { error: "offline" };
+      const { data } = await sb.auth.getSession(); const tok = data.session?.access_token; if (!tok) return { error: "signin" };
+      const r = await fetch("/api/product", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ url }), signal: AbortSignal.timeout(30000) });
+      const j = await r.json().catch(() => null);
+      return j && (r.ok || j.error) ? j : { error: "unreachable" };
+    } catch (e) { return { error: "unreachable" }; }
+  };
+
   /* ---------------- The window.claude interface the page expects ---------------- */
   window.claude = {
     async use(name) {
