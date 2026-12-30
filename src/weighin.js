@@ -328,7 +328,7 @@
 
 // --- Beam (balance) scale picker: tap the big weight (tens), slide the fine weight (0-9.9) ---
 const beamUI=(w,x)=>{const open=S.wbeam===w;if(!open)return `<button class="btn g sm wbt" data-a="wbeam" data-w="${w}">Gym beam scale</button>`;
-  const kg=+x.kg||+wLast()||90,co=Math.min(180,Math.max(0,Math.floor(kg/10)*10)),fi=Math.round((kg-co)*10)/10;
+  const kg=+x.kg||+wBase(w)||90,co=Math.min(180,Math.max(0,Math.floor(kg/10)*10)),fi=Math.round((kg-co)*10)/10;
   const cs=[];for(let c=Math.max(0,co-30);c<=Math.min(180,co+30);c+=10)cs.push(c);
   return `<div class="wbm"><div class="wbh"><small>Big weight</small><button class="btn g sm" data-a="wbeam" data-w="${w}">Done</button></div>
   <div class="wbc">${cs.map(c=>`<button class="nch ${c===co&&x.kg?"on":""}" data-a="wbco" data-w="${w}" data-c="${c}">${c}</button>`).join("")}</div>

@@ -894,7 +894,7 @@ const beep=n=>{cue(n);const c=audio();if(!c)return;for(let k=0;k<n;k++){const o=
 const restT=a=>a.run&&!a.curSince&&a.restSince?Date.now()-a.restSince:0;
 const endRest=(a,now)=>{if(a.restSince){const ms=now-a.restSince;(a.rests=a.rests||[]).push({to:a.cur,round:curRound(a),ms});const i=a.items[a.cur];if(i)i.rest=(i.rest||0)+ms}a.restSince=null};
 const PRE0=()=>({stretch:{done:false,min:15},warm:{done:false,speed:7,incline:15,min:9},steam:{done:false,min:10}});
-const normAct=a=>{if(a&&!a.pre)a.pre=PRE0();if(a&&!a.pre.steam)a.pre.steam={done:false,min:10};if(a&&!a.weigh)a.weigh={pre:{},post:{}};if(a&&a.acc==null){a.acc=0;a.run=false;a.since=null;a.curSince=null;const cr=curRound(a);a.cur=Math.max(0,a.items.findIndex(i=>!i.done[cr]))}return a};
+const normAct=a=>{if(a&&!a.pre)a.pre=PRE0();if(a&&!a.pre.steam)a.pre.steam={done:false,min:10};if(a&&!a.weigh)a.weigh={pre:{},post:{}};if(a&&!a.weigh.steam)a.weigh.steam={};if(a&&a.acc==null){a.acc=0;a.run=false;a.since=null;a.curSince=null;const cr=curRound(a);a.cur=Math.max(0,a.items.findIndex(i=>!i.done[cr]))}return a};
 const actVol=a=>a.items.reduce((t,i)=>t+Object.values(i.done).reduce((x,d)=>x+(i.unit==="reps"?num(d.load)*(i.n||1)*num(d.amount)*(i.perSide?2:1)*(i.sets||1):0),0),0);
 const W=(id,v,l,fmt)=>`<div class="wd"><b class="cnt" data-id="${id}" data-v="${v}" data-f="${fmt||""}">${fmt==="t"?fmtEl(v*1000):Math.round(v).toLocaleString()}</b><span>${l}</span></div>`;
 const vSession=()=>{
@@ -930,7 +930,7 @@ const vSession=()=>{
   <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${k!==a.cur?`<button class="btn g sm" data-a="scur" data-k="${k}">Do this now</button>`:""}<button class="btn g sm" data-a="einfo" data-id="${esc(i.ex)}">Form</button>${(cl||ca)&&a.routineId&&S.rt[a.routineId]?`<button class="btn g sm" data-a="mkdef" data-k="${k}">Make new default</button>`:""}${cl||ca?`<button class="btn g sm" data-a="reset" data-k="${k}">Back to plan</button>`:""}</div></div></div>`:""}</div>`}).join("")}
   ${(()=>{const st=a.pre.steam,op=S.exp==="steam";return `<div class="sec2"><h3>After round ${a.rounds}</h3><span class="mute sm">${st.done?"Steamed":"Optional · part of warm-down"}</span></div>
   ${wTile("post")}<div class="tile pre ${st.done?"fin":""} ${op?"open":""}"><div class="th prer" data-a="prexp" data-p="steam"><button class="ckb" data-a="pretick" data-p="steam" aria-label="Mark steam room done"><span class="ckc ${st.done?"on":""}">${st.done?ICO.chk:""}</span></button><span class="rx">${st.min} min</span><div class="t"><strong>Steam room <span class="opt">optional</span></strong><div class="sm mute">Recovery after the workout</div></div><span class="mute" style="margin-left:auto">${op?"▴":"▾"}</span></div>
-  ${op?`<div class="tb grow"><div class="ctl3"><div><small>Time</small><div class="step"><button data-a="prest" data-p="steam" data-f="min" data-d="-1" aria-label="Less">−</button><input type="number" inputmode="decimal" data-pp="steam" data-pf="min" value="${st.min}"><button data-a="prest" data-p="steam" data-f="min" data-d="1" aria-label="More">+</button></div><small class="mute">min</small></div></div></div>`:""}</div>`})()}`};
+  ${op?`<div class="tb grow"><div class="ctl3"><div><small>Time</small><div class="step"><button data-a="prest" data-p="steam" data-f="min" data-d="-1" aria-label="Less">−</button><input type="number" inputmode="decimal" data-pp="steam" data-pf="min" value="${st.min}"><button data-a="prest" data-p="steam" data-f="min" data-d="1" aria-label="More">+</button></div><small class="mute">min</small></div></div>${steamW(a)}</div>`:""}</div>`})()}`};
 
 const vREdit=()=>{const r=S.er;
   return `<div class="bar"><button class="btn g" data-a="rback">← Back</button><div style="display:flex;gap:8px">${r.id&&S.rt[r.id]?`<button class="btn d" data-a="rdel">Delete</button>`:""}<button class="btn p" data-a="rsave">Save routine</button></div></div>
@@ -1011,7 +1011,7 @@ const wLast=()=>{for(const [,x] of sesList()){const w=x.weigh;if(w&&(w.post?.kg|
 const wLoss=w=>w&&w.pre?.kg&&w.post?.kg?Math.round((w.pre.kg-w.post.kg)*10)/10:null;
 const wTxt=w=>{const l=wLoss(w);return l==null?"":l>0?`−${l} kg · ~${(l).toFixed(1)} L sweat`:l<0?`+${-l} kg`:"no change"};
 const wImg=(w,x)=>{const u=S.wprev[w]||x.photo;return u?`<img class="wph" src="${esc(u)}" alt="Scale photo">`:""};
-const wBody=(w,nb)=>{const x=S.act.weigh[w],busy=S.wbusy===w;return `<div class="wb">${wImg(w,x)}<div class="wc">${nb?"":`<button class="btn p" data-a="wphoto" data-w="${w}">${busy?"Reading…":x.photo||S.wprev[w]?"Retake photo":"Photo of scales"}</button>`}<div><small>Weight, kg${x.read?" · read from photo, check it":""}</small><div class="step"><button data-a="wst" data-w="${w}" data-d="-0.1" aria-label="Less">−</button><input type="number" inputmode="decimal" step="0.1" data-wk="${w}" value="${x.kg??""}" placeholder="${wLast()}"><button data-a="wst" data-w="${w}" data-d="0.1" aria-label="More">+</button></div>${beamUI(w,x)}</div></div></div>`};
+const wBody=(w,nb)=>{const x=S.act.weigh[w],busy=S.wbusy===w;return `<div class="wb">${wImg(w,x)}<div class="wc">${nb?"":`<button class="btn p" data-a="wphoto" data-w="${w}">${busy?"Reading…":x.photo||S.wprev[w]?"Retake photo":"Photo of scales"}</button>`}<div><small>Weight, kg${x.read?" · read from photo, check it":""}</small><div class="step"><button data-a="wst" data-w="${w}" data-d="-0.1" aria-label="Less">−</button><input type="number" inputmode="decimal" step="0.1" data-wk="${w}" value="${x.kg??""}" placeholder="${wBase(w)}"><button data-a="wst" data-w="${w}" data-d="0.1" aria-label="More">+</button></div>${beamUI(w,x)}</div></div></div>`};
 const wTile=w=>{const x=S.act.weigh[w],op=S.exp==="w"+w,pre=w==="pre";return `<div class="tile pre ${x.kg?"fin":""} ${op?"open":""}"><div class="th prer" data-a="prexp" data-p="w${w}"><span class="ckc ${x.kg?"on":""}">${x.kg?ICO.chk:""}</span><span class="rx">${x.kg?x.kg+" kg":"–"}</span><div class="t"><strong>Weigh-in · ${pre?"before":"after"} <span class="opt">optional</span></strong><div class="sm mute">${!pre&&wLoss(S.act.weigh)!=null?esc(wTxt(S.act.weigh)):pre?"Photo the scales before you start":"Photo the scales when you're done"}</div></div><span class="mute" style="margin-left:auto">${op?"▴":"▾"}</span></div>${op?`<div class="tb grow">${wBody(w)}</div>`:""}</div>`};
 const shrink=f=>new Promise(res=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b||f),"image/jpeg",.82)};im.onerror=()=>{URL.revokeObjectURL(u);res(f)};im.src=u});
 // A misread is far from the last weigh-in; better to leave the box empty than fill in a wrong number.
@@ -1042,7 +1042,7 @@ const stepCard=(a,k,dn)=>{const pre=["wpre","stretch","warm"],post=["wpost","ste
   const body=k==="stretch"?`<div class="nowg"><div><h2 style="font-size:26px">Stretching</h2><div class="sm mute">${P.stretch.min} min full-body mobility. Counts as warm-up.</div></div><div class="xt"><b>${P.stretch.min}</b><span>min</span></div></div><div class="nowb"><button class="btn p big" data-a="pretick" data-p="stretch">✓ Done stretching</button>${sk}</div>`
   :k==="wpre"||k==="wpost"?(()=>{const ww=k==="wpre"?"pre":"post",x=a.weigh[ww],l=wLoss(a.weigh);return `<h2 style="font-size:26px">Weigh-in · ${ww==="pre"?"before":"after"}</h2><div class="sm mute" style="margin-bottom:10px">${ww==="pre"?"Photo the scales so you can see your water loss at the end.":a.weigh.pre.kg?`Before: ${a.weigh.pre.kg} kg.${l!=null?` <b class="wl">${esc(wTxt(a.weigh))}</b>`:""}`:"Photo the scales after your workout."}</div>${wBody(ww,1)}<div class="nowb">${x.kg?`<button class="btn p big" data-a="wok" data-w="${ww}">✓ Use ${x.kg} kg</button><button class="btn" data-a="wphoto" data-w="${ww}">${S.wbusy===ww?"Reading…":"Retake"}</button>`:`<button class="btn p big" data-a="wphoto" data-w="${ww}">${S.wbusy===ww?"Reading…":"Photo of scales"}</button>`}${sk}</div>`})()
   :k==="warm"?tmBody(a,sk)
-  :`<h2 style="font-size:26px">Steam room</h2><div class="sm mute" style="margin-bottom:10px">${dn} sets in ${fmtEl(clk(a))}. Part of your warm-down.</div><div class="ctl3">${stpF("steam","min",1,"Time","min",P.steam.min)}</div><div class="nowb"><button class="btn p big" data-a="pretick" data-p="steam">✓ Done steam room</button>${sk}</div>`;
+  :`<h2 style="font-size:26px">Steam room</h2><div class="sm mute" style="margin-bottom:10px">${dn} sets in ${fmtEl(clk(a))}. Part of your warm-down.</div><div class="ctl3">${stpF("steam","min",1,"Time","min",P.steam.min)}</div>${steamW(a)}<div class="nowb"><button class="btn p big" data-a="pretick" data-p="steam">✓ Done steam room</button>${sk}</div>`;
   return `<div class="card now stc ${S.anim==="now"?"slide":""}">${lbl}${body}</div>`};
 const cfFoot=c=>c.alt?`<div class="cfin"><button class="btn p big" data-a="yes">${esc(c.ok)}</button><div><button class="btn g d" data-a="cfalt">${esc(c.alt.ok)}</button><button class="btn g" data-a="close">${esc(c.keep||"Keep")}</button></div></div>`:`<div class="cfb">${c.alt?`<button class="btn d" data-a="cfalt">${esc(c.alt.ok)}</button><span style="flex:1"></span>`:""}<button class="btn" data-a="close">${esc(c.keep||"Keep")}</button><button class="btn ${c.danger?"d":"p"}" data-a="yes">${esc(c.ok)}</button></div>`;
 const confirmForm=c=>`<h2>${esc(c.t)}</h2><p class="mute">${esc(c.m)}</p>${c.keep==="Keep training"&&S.act&&c.alt&&!S.act.weigh.post.ok&&!S.act.weigh.post.skip?`<div class="eff wfs"><small>Weigh-in after${S.act.weigh.pre.kg?` · before ${S.act.weigh.pre.kg} kg`:""}${wLoss(S.act.weigh)!=null?` · <b>${esc(wTxt(S.act.weigh))}</b>`:""}</small>${wBody("post")}</div>`:c.keep==="Keep training"&&S.act&&c.alt&&wLoss(S.act.weigh)!=null?`<p class="sm mute">Weigh-in: ${S.act.weigh.pre.kg} → ${S.act.weigh.post.kg} kg · <b class="wl">${esc(wTxt(S.act.weigh))}</b></p>`:""}${c.keep==="Keep training"&&S.act&&c.alt?`<div class="eff"><small>How hard did that feel?</small><div class="effr">${Array.from({length:10},(_,k)=>k+1).map(v=>`<button class="${S.act.effort===v?"on":""}" data-a="eff" data-v="${v}" style="--e:${v}">${v}</button>`).join("")}</div><div class="effl"><span>Easy</span><span>All out</span></div><textarea id="snotes" rows="3" placeholder="Notes: how it felt, niggles, what to change next time">${esc(S.act.notes||"")}</textarea></div>`:""}${cfFoot(c)}`;
@@ -1099,7 +1099,7 @@ window.addEventListener("hashchange",route);
 const startEx=(name,rounds,ids)=>{S.wprev={};S.tprev=null;S.tmRead=null;S.act={acc:0,run:true,since:Date.now(),curSince:null,ph:[{p:"wu",at:0}],cur:0,id:uid("s"),routineId:null,name,rounds,start:Date.now(),items:ids.map(id=>{const e=exFor(id);const p={load:num(e.load),amount:num(e.amount,12)};return{ex:id,name:e.name,unit:e.unit||"reps",perSide:!!e.perSide,n:num(e.n,1),sets:num(e.sets,1),plan:p,load:p.load,amount:p.amount,done:{}}})};S.open={};S.sheet=null;saveDraft();location.hash="train";route();scrollTo(0,0)};
 const customName=s=>s.mode==="rand"&&s.groups.length?"Random: "+s.groups.join(" + "):"Custom session";
 const startR=(id,made)=>{const r=made||S.rt[id];if(!r)return;S.wprev={};S.tprev=null;S.tmRead=null;S.act={acc:0,run:true,since:Date.now(),curSince:null,ph:[{p:"wu",at:0}],cur:0,id:uid("s"),routineId:id,name:r.name,rounds:num(r.rounds,3),start:Date.now(),items:(r.items||[]).map(it=>{const e=exOf(it.ex);const p={load:num(it.load),amount:num(it.amount)};return{ex:it.ex,mod:it.mod,name:e.name,unit:it.unit||e.unit,perSide:!!it.perSide,n:num(it.n,1),sets:num(it.sets,1),plan:p,load:p.load,amount:p.amount,done:{}}})};S.open={};saveDraft();draw();scrollTo(0,0)};
-const finish=async()=>{const a=normAct(S.act);if(a.run)acts.spause(null,null,true);const s={routineId:a.routineId,name:a.name,date:today(),start:a.start,end:Date.now(),effort:a.effort||null,notes:a.notes||"",pre:a.pre||null,weigh:(a.weigh&&(a.weigh.pre.kg||a.weigh.post.kg))?{pre:{kg:a.weigh.pre.kg||null,photo:a.weigh.pre.photo||null},post:{kg:a.weigh.post.kg||null,photo:a.weigh.post.photo||null}}:null,active:a.acc||0,seg:segsOf(a),rest:(a.rests||[]).reduce((t,x)=>t+x.ms,0),rests:a.rests||[],rounds:a.rounds,items:a.items.map(i=>({ex:i.ex,mod:i.mod,name:i.name,unit:i.unit,perSide:i.perSide,n:i.n,sets:i.sets,plan:i.plan,done:i.done,t:i.t||0,rest:i.rest||0}))};await put("sessions/"+a.id,s);S.act=null;saveDraft();toast("Session saved to history");location.hash="history";route()};
+const finish=async()=>{const a=normAct(S.act);if(a.run)acts.spause(null,null,true);const s={routineId:a.routineId,name:a.name,date:today(),start:a.start,end:Date.now(),effort:a.effort||null,notes:a.notes||"",pre:a.pre||null,weigh:wSave(a),gym:gymFor(a.start),active:a.acc||0,seg:segsOf(a),rest:(a.rests||[]).reduce((t,x)=>t+x.ms,0),rests:a.rests||[],rounds:a.rounds,items:a.items.map(i=>({ex:i.ex,mod:i.mod,name:i.name,unit:i.unit,perSide:i.perSide,n:i.n,sets:i.sets,plan:i.plan,done:i.done,t:i.t||0,rest:i.rest||0}))};await put("sessions/"+a.id,s);S.act=null;saveDraft();toast("Session saved to history");location.hash="history";route()};
 const newEx=()=>({id:"",name:"",links:[],m1:[],m2:[],tags:[],equip:"kettlebell",unit:"reps",perSide:false,load:16,n:1,amount:12,sets:1,how:"",review:""});
 const acts={
 eff:d=>{S.act.effort=S.act.effort===+d.v?null:+d.v;saveDraft();document.querySelectorAll(".effr button").forEach(b=>b.classList.toggle("on",+b.dataset.v===S.act.effort))},
@@ -1113,7 +1113,7 @@ splsave:async()=>{const v=document.getElementById("spu").value,u=spUrl(v),nm=doc
 splclr:async()=>{const a=S.act,r=a&&a.routineId&&S.rt[a.routineId];if(r){const{playlist,playlistName,...rest}=r;await put("routines/"+a.routineId,rest)}else{try{localStorage.removeItem("kb-pl")}catch(e){}}S.sheet=null;toast("Playlist removed");draw()},
 stepskip:d=>{const a=S.act,m={stretch:a.pre.stretch,warm:a.pre.warm,steam:a.pre.steam,wpre:a.weigh.pre,wpost:a.weigh.post};m[d.p].skip=true;saveDraft();S.anim="now";draw()},
 wok:d=>{const x=S.act.weigh[d.w];if(!x.kg)return;x.ok=true;x.skip=false;saveDraft();S.anim="now";draw()},
-wst:d=>{const x=S.act.weigh[d.w];x.kg=Math.max(0,Math.round(((+x.kg||wLast())+ +d.d)*10)/10);x.read=false;saveDraft();redraw()},
+wst:d=>{const x=S.act.weigh[d.w];x.kg=Math.max(0,Math.round(((+x.kg||wBase(d.w))+ +d.d)*10)/10);x.read=false;saveDraft();redraw()},
 prexp:(d,ev)=>{if(ev&&ev.target.closest(".ckb"))return;const p=d.p||"warm";S.exp=S.exp===p?null:p;draw()},
 prest:d=>{const w=S.act.pre[d.p||"warm"],f=d.f;w[f]=Math.max(0,Math.round((+w[f]+ +d.d)*10)/10);saveDraft();redraw()},
 hday:d=>{S.hday=d.k&&S.hday!==d.k?d.k:"";const x=document.getElementById("htl")?.scrollLeft;draw();const n=document.getElementById("htl");if(n&&x!=null)n.scrollLeft=x;if(S.hday)document.querySelector(".hfil")?.scrollIntoView({behavior:"smooth",block:"start"})},
@@ -1434,9 +1434,11 @@ const heditInner=sh=>{const s=S.ses[sh.id];if(!s)return `<h2>Session not found</
   return `<div class="bar"><h2>Edit <em>session</em></h2><button class="btn g" data-a="close">Close</button></div>
   <div class="hed"><label class="f">Name<input type="text" id="he-name" value="${esc(s.name||"")}"></label>
   <label class="f">Started<input type="datetime-local" id="he-start" value="${dtLocal(s.start)}"></label>
+  <label class="f">Gym pass opened<input type="datetime-local" id="he-gym" value="${s.gym?.at?dtLocal(s.gym.at):""}"></label>
   <div class="he2"><label class="f">Active minutes<input type="number" inputmode="decimal" id="he-act" value="${Math.round((s.active||(s.end-s.start)||0)/6000)/10}"></label><label class="f">Rest minutes<input type="number" inputmode="decimal" id="he-rest" value="${Math.round((s.rest||0)/6000)/10}"></label></div>
   <div class="eff"><small>Effort</small><div class="effr">${Array.from({length:10},(_,k)=>k+1).map(v=>`<button class="${ef===v?"on":""}" data-a="heff" data-v="${v}" style="--e:${v}">${v}</button>`).join("")}</div><div class="effl"><span>Easy</span><span>All out</span></div></div>
   <div class="he2"><label class="f">Weight before (kg)<input type="number" inputmode="decimal" id="he-wpre" value="${W.pre?.kg??""}"></label><label class="f">Weight after (kg)<input type="number" inputmode="decimal" id="he-wpost" value="${W.post?.kg??""}"></label></div>
+  <div class="he2"><label class="f">After steam room (kg)<input type="number" inputmode="decimal" id="he-wst" value="${W.steam?.kg??""}"></label></div>
   <div class="he3"><label class="chk"><input type="checkbox" id="he-str" ${P.stretch?.done?"checked":""}> Stretched</label><label class="chk"><input type="checkbox" id="he-warm" ${P.warm?.done?"checked":""}> Treadmill warm-up</label><label class="chk"><input type="checkbox" id="he-steam" ${P.steam?.done?"checked":""}> Steam room</label></div>
   <h3 style="margin:8px 0 2px">Sets</h3><p class="sm mute" style="margin:0 0 8px">Weight (kg) and ${"reps or time"} for each round. Clear both to mark a round as not done.</p>
   ${(s.items||[]).map((i,k)=>`<div class="hei"><b>${esc(exFor(i.ex).name||i.name)}</b><small class="mute">${esc(unitL(i.unit))}${i.perSide?" each side":""}${(i.n||1)>1?" · "+i.n+" bells":""}</small><div class="her">${Array.from({length:s.rounds||1},(_,r)=>{const d=(i.done||{})[r+1];return `<div class="hec"><span>R${r+1}</span><input type="number" inputmode="decimal" data-hel="${k}:${r+1}" placeholder="kg" value="${d?esc(d.load):""}" aria-label="Round ${r+1} weight"><span>×</span><input type="number" inputmode="decimal" data-hea="${k}:${r+1}" placeholder="–" value="${d?esc(d.amount):""}" aria-label="Round ${r+1} ${esc(unitL(i.unit))}"></div>`}).join("")}</div></div>`).join("")}
@@ -1450,8 +1452,9 @@ Object.assign(acts,{
     const st=new Date(g("he-start").value).getTime();if(isFinite(st)){const len=(o.end||o.start)-o.start;s.start=st;s.end=st+len;const d=new Date(st);s.date=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
     const am=num(g("he-act").value,-1),rm=num(g("he-rest").value,-1);if(am>=0)s.active=Math.round(am*60000);if(rm>=0)s.rest=Math.round(rm*60000);
     s.effort=sh.eff||null;s.notes=g("he-notes").value;
-    const wk=v=>{const n=num(v,0);return n>0?Math.round(n*10)/10:null},wp=wk(g("he-wpre").value),wq=wk(g("he-wpost").value);
-    if(wp||wq||o.weigh){s.weigh={pre:{...(o.weigh?.pre||{}),kg:wp},post:{...(o.weigh?.post||{}),kg:wq}};if(!wp&&!wq&&!s.weigh.pre.photo&&!s.weigh.post.photo)s.weigh=null}
+    const wk=v=>{const n=num(v,0);return n>0?Math.round(n*10)/10:null},wp=wk(g("he-wpre").value),wq=wk(g("he-wpost").value),wr=wk(g("he-wst").value);
+    if(wp||wq||wr||o.weigh){s.weigh={pre:{...(o.weigh?.pre||{}),kg:wp},post:{...(o.weigh?.post||{}),kg:wq}};if(wr||o.weigh?.steam?.photo)s.weigh.steam={...(o.weigh?.steam||{}),kg:wr};if(!wp&&!wq&&!wr&&!s.weigh.pre.photo&&!s.weigh.post.photo&&!s.weigh.steam?.photo)s.weigh=null}
+    const gv=g("he-gym").value;if(gv!==(o.gym?.at?dtLocal(o.gym.at):"")){const gt=new Date(gv).getTime();s.gym=isFinite(gt)?{at:gt}:null}
     if(s.pre||g("he-str").checked||g("he-warm").checked||g("he-steam").checked){const p=s.pre||PRE0();["stretch","warm","steam"].forEach(k=>{p[k]=p[k]||PRE0()[k]});p.stretch.done=g("he-str").checked;p.warm.done=g("he-warm").checked;p.steam.done=g("he-steam").checked;s.pre=p}
     (s.items||[]).forEach((i,k)=>{i.done=i.done||{};for(let r=1;r<=(s.rounds||1);r++){const L=document.querySelector(`[data-hel="${k}:${r}"]`),A=document.querySelector(`[data-hea="${k}:${r}"]`);if(!L||!A)continue;
       const lv=L.value.trim(),av=A.value.trim();if(!lv&&!av){delete i.done[r];continue}const prev=i.done[r]||{};i.done[r]={...prev,load:num(lv,num(prev.load,num(i.plan?.load))),amount:num(av,num(prev.amount,num(i.plan?.amount)))}}});
@@ -1892,7 +1895,7 @@ body.restcue #lock .lkcb{animation:lkf2 1.2s ease}
 
 // --- Beam (balance) scale picker: tap the big weight (tens), slide the fine weight (0-9.9) ---
 const beamUI=(w,x)=>{const open=S.wbeam===w;if(!open)return `<button class="btn g sm wbt" data-a="wbeam" data-w="${w}">Gym beam scale</button>`;
-  const kg=+x.kg||+wLast()||90,co=Math.min(180,Math.max(0,Math.floor(kg/10)*10)),fi=Math.round((kg-co)*10)/10;
+  const kg=+x.kg||+wBase(w)||90,co=Math.min(180,Math.max(0,Math.floor(kg/10)*10)),fi=Math.round((kg-co)*10)/10;
   const cs=[];for(let c=Math.max(0,co-30);c<=Math.min(180,co+30);c+=10)cs.push(c);
   return `<div class="wbm"><div class="wbh"><small>Big weight</small><button class="btn g sm" data-a="wbeam" data-w="${w}">Done</button></div>
   <div class="wbc">${cs.map(c=>`<button class="nch ${c===co&&x.kg?"on":""}" data-a="wbco" data-w="${w}" data-c="${c}">${c}</button>`).join("")}</div>
@@ -2289,7 +2292,7 @@ const passFile=async f=>{if(!f)return;let buf;
   try{await passDb("readwrite",st=>st.put(buf,"pass"))}catch(e){toast("Couldn't save the pass on this phone.");return}
   navigator.storage?.persist?.().catch(()=>{});passShow(buf)};
 Object.assign(acts,{
-  pass:async()=>{let b=null;try{b=await passDb("readonly",st=>st.get("pass"))}catch(e){}passShow(b)},
+  pass:async()=>{let b=null;try{b=await passDb("readonly",st=>st.get("pass"))}catch(e){}passShow(b);if(b)gymSeen()},
   passx:passClose,
   passpick:()=>{let f=document.getElementById("pfile");if(!f){f=document.createElement("input");f.type="file";f.accept="image/*";f.id="pfile";f.hidden=true;document.body.appendChild(f);f.addEventListener("change",()=>{const x=f.files[0];f.value="";passFile(x)})}f.click()},
 });
@@ -2344,13 +2347,13 @@ const hStrip=all=>{const td=new Date(day0(Date.now())),first=new Date(day0(all.l
   return `<div class="htl" id="htl">${days.map((d,j)=>{const k=dKey(d),n=cnt[k]||0;return `<button class="hd ${n?"did":""} ${S.hday===k?"sel":""} ${inP.has(k)?"inp":""} ${k===dKey(td)?"tod":""}" ${n?`data-a="hday" data-k="${k}" data-t="${+d}"`:"disabled"} aria-label="${esc(d.toDateString())}${n?`, ${n} session${n>1?"s":""}`:""}"><span class="hm">${d.getDate()===1||!j?d.toLocaleDateString(undefined,{month:"short"}):""}</span><i></i><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined,{weekday:"short"}).slice(0,2)}</span></button>`}).join("")}</div>`};
 
 const hCard=([id,s],tot)=>{const o=S.open["h"+id],sk="h"+id,r=hStrain(s),pc=tot?Math.round(r.tot/tot*100):0;
-  const bits=[s.seg?.wu?"warm-up "+Math.round(s.seg.wu/60000)+" min":"",s.seg?.wd?"warm-down "+Math.round(s.seg.wd/60000)+" min":"",s.pre?.stretch?.done?"stretched":"",s.pre?.warm?.done?"treadmill "+tmTxt(s.pre.warm):"",s.pre?.steam?.done?`steam room ${s.pre.steam.min} min`:"",s.rest?Math.round(s.rest/60000)+" min rest":""].filter(Boolean);
+  const bits=[s.seg?.wu?"warm-up "+Math.round(s.seg.wu/60000)+" min":"",s.seg?.wd?"warm-down "+Math.round(s.seg.wd/60000)+" min":"",s.pre?.stretch?.done?"stretched":"",s.pre?.warm?.done?"treadmill "+tmTxt(s.pre.warm):"",s.pre?.steam?.done?`steam room ${s.pre.steam.min} min`:"",s.rest?Math.round(s.rest/60000)+" min rest":"",gymTxt(s)].filter(Boolean);
   return `<div class="sww hsw"><div class="swa"><button class="rm" data-a="hdel" data-id="${esc(id)}">Delete</button></div><div class="card hcard" data-sw="${esc(sk)}" data-sww="96"${S.swiped===sk?' style="transform:translateX(-96px)"':""}>
   <button class="hct" data-a="hopen" data-id="${esc(id)}" aria-expanded="${!!o}"><span class="t"><strong>${esc(s.name)}</strong><small>${esc(fmtD(s.start))} · ${sMin(s)} min · ${Math.round(vol(s)).toLocaleString()} kg${s.effort?` · effort ${s.effort}`:""}${wLoss(s.weigh)!=null?` · ${esc(wTxt(s.weigh))}`:""}</small></span><span class="hsv"><b class="dot">${pts(r.tot)}</b><small>strain</small></span></button>
   ${tot?`<div class="hsb" role="img" aria-label="${pc}% of the strain shown above"><i class="${s.effort?"":"est"}" style="width:${pc}%"></i></div>`:""}
   ${s.effort?"":`<button class="hef" data-a="hedit" data-id="${esc(id)}"><span>Estimated at effort 6</span><b>Add your score</b></button>`}
   ${o?`${bits.length?`<p class="sm mute" style="margin:10px 0 0">${esc(cap(bits.join(" · ")))}</p>`:""}<div class="scroll"><table class="hx" style="border-collapse:collapse;width:100%;margin-top:8px"><tbody>${(s.items||[]).map(i=>`<tr><td>${esc(exFor(i.ex).name||i.name)}</td>${Array.from({length:s.rounds},(_,q)=>{const d=(i.done||{})[q+1];return `<td class="${d&&(d.load!==i.plan.load||d.amount!==i.plan.amount)?"ov":""}">${d?esc(d.load||"BW")+"×"+esc(d.amount):"–"}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>
-  ${s.weigh?`<div class="hw">${["pre","post"].map(k=>s.weigh[k]?.kg||s.weigh[k]?.photo?`<figure>${s.weigh[k].photo?`<img src="${esc(s.weigh[k].photo)}" alt="Scales ${k==="pre"?"before":"after"}">`:""}<figcaption>${k==="pre"?"Before":"After"} · ${s.weigh[k].kg?esc(s.weigh[k].kg)+" kg":"–"}</figcaption></figure>`:"").join("")}</div>`:""}
+  ${s.weigh?`<div class="hw">${["pre","post","steam"].map(k=>s.weigh[k]?.kg||s.weigh[k]?.photo?`<figure>${s.weigh[k].photo?`<img src="${esc(s.weigh[k].photo)}" alt="Scales ${k==="pre"?"before":k==="post"?"after":"after the steam room"}">`:""}<figcaption>${k==="pre"?"Before":k==="post"?"After":"After steam"} · ${s.weigh[k].kg?esc(s.weigh[k].kg)+" kg":"–"}</figcaption></figure>`:"").join("")}</div>${steamTxt(s.weigh)?`<p class="sm mute" style="margin:8px 0 0">${esc(steamTxt(s.weigh))}</p>`:""}`:""}
   ${s.pre?.warm?.photo?`<div class="hw"><figure><img src="${esc(s.pre.warm.photo)}" alt="Treadmill console"><figcaption>Treadmill · ${esc(tmTxt(s.pre.warm))}</figcaption></figure></div>`:""}${s.notes?`<p class="hnote">“${esc(s.notes)}”</p>`:""}
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" data-a="hedit" data-id="${esc(id)}">Edit stats</button><button class="btn d sm" data-a="hdel" data-id="${esc(id)}">Delete session</button></div>`:""}</div></div>`};
 
@@ -3277,6 +3280,34 @@ body.dk #nav{background:#2b2727;-webkit-backdrop-filter:none;backdrop-filter:non
 body.kbup #nav{visibility:hidden}
 `;document.head.appendChild(st)}
 
+// ===== Gym entry log + weight after the steam room =====
+// Injected by build.py after pass.js.
+// Opening the gym pass is the nearest thing to a gym entry the app can see. Only the time is saved (kb_docs coll "gymlog");
+// the pass photo itself never leaves the phone, see pass.js.
+S.gymlog={};
+const GYMW=3*3600000;
+const tOf=t=>new Date(t).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+const gymTimes=()=>Object.values(S.gymlog).map(x=>+x.at).filter(Boolean).sort((a,b)=>a-b);
+let gymLast=0;
+const gymSeen=(at=Date.now(),n=0)=>{
+  if(!n){if(at-gymLast<120000)return;gymLast=at} // closed and reopened at the gate: one entry
+  if(S.db)put("gymlog/"+uid("g"),{at});else if(n<60)setTimeout(()=>gymSeen(at,n+1),500)}; // the pass can be opened before the app has finished loading
+// The last opening in the three hours before the session. If there's none, one in its first half hour: he may start the session first.
+const gymFor=st=>{const l=gymTimes(),b=l.filter(t=>t<=st&&st-t<=GYMW).pop(),t=b||l.find(x=>x>st&&x-st<=1800000);return t?{at:t}:null};
+const gymTxt=s=>s.gym?.at?"gym pass opened "+tOf(s.gym.at):"";
+
+// The steam room weight is a third reading, so sweat from the workout and sweat from the steam stay separate.
+const kgd=n=>{const v=Math.round(n*10)/10;return v>0?`−${v} kg`:v<0?`+${-v} kg`:"no change"};
+const steamTxt=w=>!w?.steam?.kg?"":w.post?.kg?`Steam room: ${kgd(w.post.kg-w.steam.kg)}`:w.pre?.kg?`${kgd(w.pre.kg-w.steam.kg)} since before the workout`:"";
+// Where the +/- buttons start from: today's reading if there is one, otherwise the last session's.
+const wBase=w=>{const W=S.act?.weigh||{};return w==="steam"?+(W.post?.kg||W.pre?.kg)||wLast():wLast()};
+const steamW=a=>`<div class="stw"><small>Weight after the steam room <span class="opt">optional</span></small>${wBody("steam")}${steamTxt(a.weigh)?`<p class="sm wl">${esc(steamTxt(a.weigh))}</p>`:""}</div>`;
+const wSave=a=>{const o={},W=a.weigh||{},st=a.pre?.steam||{};
+  if(W.steam?.kg&&!st.skip)st.done=true; // weighed after it, so he did it
+  ["pre","post","steam"].forEach(k=>{const x=W[k];if(k!=="steam"||(st.done&&x?.kg))o[k]={kg:x?.kg||null,photo:x?.photo||null}});
+  return o.pre.kg||o.post.kg||o.steam?o:null};
+{const st=document.createElement("style");st.textContent=`.stw{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.stw>small{display:block;margin-bottom:8px}.stw p{margin:10px 0 0}.stc .stw{margin-bottom:14px}.stw [data-a="wphoto"]{background:var(--fill);color:var(--ink);box-shadow:none}`;document.head.appendChild(st)}
+
 // ===== UX review, 31 Dec 2026 =====
 // Injected last by build.py. Leaving a workout without ending it, a Resume bar, going back into Lock in after a weigh-in,
 // fairer numbers, and the styles for the reordered workout screen, named tabs and larger tap areas.
@@ -3344,7 +3375,7 @@ route();
 const tmo=setTimeout(()=>{if(S.got<3){S.err="Still loading. Check your connection, and reload.";draw()}},10000);
 (async()=>{const db=await window.claude?.use?.("db");if(!db){S.err="Your data couldn't be reached. Check your connection and reload.";clearTimeout(tmo);draw();return}S.db=db;
   const seen={};
-  [["exercises","ex"],["routines","rt"],["sessions","ses"],["modules","md"]].forEach(([c,k])=>{db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>o[d.id]=d.data());S[k]=o;if(!seen[k]&&k!=="md"){seen[k]=1;S.got++;if(S.got===3)S.anim="enter"}if(S.got>=3)clearTimeout(tmo);
+  [["exercises","ex"],["routines","rt"],["sessions","ses"],["modules","md"],["gymlog","gymlog"]].forEach(([c,k])=>{db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>o[d.id]=d.data());S[k]=o;if(!seen[k]&&k!=="md"&&k!=="gymlog"){seen[k]=1;S.got++;if(S.got===3)S.anim="enter"}if(S.got>=3)clearTimeout(tmo);
     if(typing())return;S.act&&S.anim!=="enter"?redraw():draw()},err=>{clearTimeout(tmo);S.err="Couldn't load "+c+": "+(err?.message||err);draw()})});
 })();
 }
