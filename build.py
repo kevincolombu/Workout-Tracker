@@ -32,7 +32,7 @@ LIBROW_NEW = ('const libRow=([id,e])=>{const prov=/^Not identified/.test(e.how||
  '${cu.length?`<h4>Form cues</h4><ul>${cu.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}'
  '${mi.length?`<h4>Common mistakes</h4><ul>${mi.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}'
  '${prov||e.review?`<div class="prov">${prov?"Move not confirmed yet, so muscles and form notes are provisional. ":""}${esc(e.review||"")}</div>`:""}</div>'
- '<div class="xa"><button class="btn p sm" data-a="lquick" data-id="${esc(id)}">Train it now</button><button class="btn sm" data-a="einfo" data-id="${esc(id)}">Details</button><button class="btn sm" data-a="eedit" data-id="${esc(id)}">Edit</button><button class="btn d sm" data-a="ldel" data-id="${esc(id)}">Delete</button></div></div></div></div>`};')
+ '<div class="xa">${window.KB3D?.has(id)?`<button class="btn p sm" data-a="v3d" data-id="${esc(id)}">Watch in 3D</button>`:""}<button class="btn p sm" data-a="lquick" data-id="${esc(id)}">Train it now</button><button class="btn sm" data-a="einfo" data-id="${esc(id)}">Details</button><button class="btn sm" data-a="eedit" data-id="${esc(id)}">Edit</button><button class="btn d sm" data-a="ldel" data-id="${esc(id)}">Delete</button></div></div></div></div>`};')
 
 VMUS_OLD = 'const vMus=()=>{const sc=musWeek(),rows=Object.entries(sc).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]),mx=rows[0]?.[1]||1,miss=ALLM.filter(m=>!(sc[m]>0));\n  return `<div class="card"><h3>Muscles worked <em>this week</em></h3><p class="sm mute" style="margin:4px 0 10px">Sets where it\'s a main muscle count 1, “also works” counts ½. Week starts Monday.</p>${bodyMap({},{heat:sc,ctx:"heat"})}${rows.length?rows.map(([m,v])=>`<div class="mb"><span class="mbn">${micon(m,24)}${esc(cap(m))}</span><span class="tr"><i style="width:${v/mx*100}%"></i></span><span class="v">${Math.round(v*10)/10}</span></div>`).join(""):`<p class="mute">No sets logged this week yet.</p>`}${rows.length&&miss.length?`<p class="sm mute" style="margin-top:10px">Not hit yet: ${esc(miss.join(", "))}</p>`:""}</div>`};\n'
 VMUS_NEW = 'const vMus=()=>{const sc=musWeek(),rows=Object.entries(sc).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]),mx=rows[0]?.[1]||1,miss=ALLM.filter(m=>!(sc[m]>0));const ls=sesList()[0]?.[1]?.start,t0=new Date().setHours(0,0,0,0),ds=ls?Math.max(0,Math.round((t0-new Date(ls).setHours(0,0,0,0))/86400000)):null;\n  return `<div class="card mhv"><h3>Muscles worked <em>this week</em></h3><div class="mhs"><div><b class="dot">${ds===null?"–":ds}</b><span>Days since your<br>last workout</span></div><div><b class="dot">${miss.length}</b><span>Fresh muscle<br>groups</span></div></div>${bodyMap({},{heat:sc,ctx:"heat"})}${rows.length?`<div class="mth">${rows.map(([m,v],k)=>`<button class="mtb" data-mt="${m}" style="--k:${k}">${micon(m,52)}<b>${Math.round(v/mx*100)}%</b><small>${esc(cap(m))}</small></button>`).join("")}</div>`:`<p class="mute" style="text-align:center">No sets logged this week yet.</p>`}<p class="sm mute" style="margin:12px 0 0;text-align:center">A set counts 1 for its main muscles and ½ for “also works”. Week starts Monday.</p></div>`};\n'
@@ -209,7 +209,7 @@ PATCHES += [
     ("${musLine(e)}${vids(e)}<div class=\"notes\"><h4>How it's done", "${usedHTML(id)}${musLine(e)}${vids(e)}<div class=\"notes\"><h4>How it's done"),
     (_cut('const vRoutines=()=>{', 'const vREdit='), ''),
     (_cut('const vLibrary=()=>{', 'const weekStart='), ''),
-    ('<div class="xa"><button class="btn p sm" data-a="lquick"', '${usedHTML(id)}<div class="xa"><button class="btn p sm" data-a="lquick"'),
+    ('<div class="xa">${window.KB3D?.has(id)', '${usedHTML(id)}<div class="xa">${window.KB3D?.has(id)'),
 ]
 
 # ---- Standard moves: built-in catalogue + form guides (src/standard.js) ----
@@ -288,6 +288,11 @@ PATCHES += [
     # signed out with nothing saved on this device: the workouts are safe online, so say that rather than "No routines yet"
     ('`<div class="empty">No routines yet. <a href="#routines">Build one</a>', '(needIn()&&!Object.keys(S.ex).length)?awayNote():`<div class="empty">No routines yet. <a href="#routines">Build one</a>'),
     ('.map(([,r])=>r.name);if(used.length)', '.map(([,r])=>r.name).concat(mdUsing(id));if(used.length)'),
+]
+
+# ---- 3D anatomy demo (src/anim3d.js): Watch in 3D on the Single-arm Swing, model from the owner-only kb-models bucket ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("anim3d.js") + '\n// ---------- data\nroute();'),
 ]
 
 # ---- Tab bar pinned to the bottom of the screen (src/nav.js) ----

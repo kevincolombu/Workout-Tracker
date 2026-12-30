@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Single-arm swing, anatomy view</title>
+<meta name="claude:search" content="An interactive 3D anatomy model, muscles and skeleton like an anatomy chart, performing a single-arm kettlebell swing. The working muscles light up red with effort while the rest stay pale. The swing timing follows pendulum physics: the hip snap adds energy, the bell floats at the top and falls under gravity. Viewers can pause, slow down, turn the model and pick side, front or three-quarter views.">
+<style>
+  :root { --bg:#f3f0ea; --ink:#1d1b19; --muted:#6b655d; --card:#fffdfa; --line:#e1dbd1; }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .app { display:flex; flex-direction:column; height:100%; max-width:600px; margin:0 auto; }
+  header { padding:14px 16px 6px; }
+  h1 { font-size:19px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:13px; }
+  .stage { position:relative; flex:1; min-height:360px; margin:8px 12px 0; border-radius:16px; overflow:hidden;
+    background:radial-gradient(110% 85% at 50% 35%, #46464a, #1b1b1d 75%); border:1px solid #2a2a2c; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  .cue { position:absolute; left:10px; bottom:10px; max-width:62%; background:rgba(20,20,22,.72); color:#f2ede6;
+    border:1px solid #3a3a3d; border-radius:12px; padding:8px 12px; font-size:14px; }
+  .cue b { display:block; font-size:12px; color:#c9bfb2; }
+  .stage.light .cue { background:rgba(255,255,255,.85); color:#1d1b19; border-color:#ddd; }
+  .stage.light .cue b { color:#6b655d; }
+  .load { position:absolute; inset:0; display:grid; place-items:center; color:#c9bfb2; font-size:14px; }
+  .ctrl { display:flex; flex-wrap:wrap; gap:8px; padding:10px 16px 4px; }
+  .ctrl button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px;
+    padding:9px 14px; font:inherit; font-size:14px; cursor:pointer; min-height:40px; }
+  .ctrl button.on { background:#2b2825; color:#fff; border-color:#2b2825; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; padding:6px 16px; font-size:13px; color:var(--muted); }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:5px; }
+  .credit { padding:2px 16px 16px; font-size:12px; color:var(--muted); }
+  .credit a { color:inherit; }
+</style>
+<script type="importmap">{ "imports": { "three": "/vendor3d/three.module.min.js" } }</script>
+<meta name="robots" content="noindex">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Single-arm Kettlebell Swing</h1><button id="close" style="border:0;background:#2b2825;color:#fff;border-radius:999px;padding:9px 16px;font:inherit;min-height:40px">Close</button></div>
+    <div class="sub">Drag to turn, pinch to zoom. Red shows the muscles doing the work.</div>
+  </header>
+  <div class="stage" id="stage">
+    <div class="load" id="load">Loading the 3D model (about 5 MB, once)…</div>
+    <div class="cue"><b id="phase">Hike</b><span id="cuetext">Hike back high, hinge not squat</span></div>
+  </div>
+  <div class="ctrl">
+    <button id="play">Pause</button>
+    <button id="slow">Slow-mo</button>
+    <button data-view="side">Side</button>
+    <button data-view="front">Front</button>
+    <button data-view="angle" class="on">3/4</button>
+  </div>
+  <div class="ctrl">
+    <button data-style="terracotta" class="on">Terracotta</button>
+    <button data-style="grey">Grey</button>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="credit">Écorché model by Alex Lashko (Superhive), licensed to Kevin. Rigged to the swing by Claude.</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from '/vendor3d/OrbitControls.js';
+{
+const EX = { m1:['glutes','hamstrings'], m2:['lower back','forearms','obliques'],
+  phases:[['Hike','Hike back high, hinge not squat'],['Drive','Snap the hips and squeeze glutes at the top'],
+          ['Float','Resist rotation, shoulder packed'],['Drop','Wait for the bell, then hinge as it reaches the hips']] };
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z), rad=d=>d*Math.PI/180;
+const sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+// ---------- swing timing from pendulum physics ----------
+// The bell swings on the arm like a pendulum around the shoulder. Gravity slows it on the way up
+// (the float) and speeds it up on the drop. The hip snap adds energy as the bell passes the knees;
+// the hinge soaks it up again as the bell travels back into the hike.
+const G=9.81, LP=0.74, TH_MAX=rad(84), TH_MIN=rad(-48);
+function cTurn(th,dir){            // cos of the turning angle this energy level reaches
+  if(dir>0){ const s=sm((th-rad(-28))/rad(30)); return lerp(Math.cos(TH_MIN),Math.cos(TH_MAX),s); }
+  const s=sm((rad(14)-th)/rad(30)); return lerp(Math.cos(TH_MAX),Math.cos(TH_MIN),s);
+}
+function simulate(){
+  let th=TH_MAX-1e-4, w=0, t=0; const dt=1/2000, out=[]; let dir=-1, turns=0;
+  while(turns<2 && t<6){
+    const h=1e-4, dc=(cTurn(th+h,dir)-cTurn(th-h,dir))/(2*h);
+    const acc=-(G/LP)*(Math.sin(th)+dc);
+    w+=acc*dt; th+=w*dt; t+=dt;
+    if(dir<0 && w>0){ dir=1; turns++; }
+    if(dir>0 && w<0){ dir=-1; turns++; }
+    out.push([t,th,dir]);
+  }
+  return out;
+}
+const SIM=simulate(), PERIOD=SIM[SIM.length-1][0];
+function sampleSwing(u){            // u in [0,1): starts at the top (float)
+  const t=u*PERIOD; let lo=0,hi=SIM.length-1; while(hi-lo>1){const m=(lo+hi)>>1; if(SIM[m][0]<t) lo=m; else hi=m;}
+  return {th:SIM[hi][1], dir:SIM[hi][2]};
+}
+
+// ---------- load body ----------
+document.getElementById('close').onclick=()=>parent.postMessage('kb3d-close','*');
+const KM=parent.KB_MODEL; const fail=t=>{document.getElementById('load').textContent=t; throw new Error(t);};
+if(!KM) fail('Open this from the app.');
+const [jb,bb,mb,pb]=await Promise.all(['swing/body.json','swing/body.bin.gz','swing/muscles.jpg','swing/bump.jpg'].map(p=>KM(p)));
+if(!jb||!bb||!mb||!pb) fail('The 3D model loads only when you are signed in to your account.');
+const meta=JSON.parse(await jb.text());
+const buf=await new Response(bb.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+const texFrom=async b=>{ const t=new THREE.Texture(await createImageBitmap(b,{imageOrientation:'none'})); t.needsUpdate=true; return t; };
+const nv=meta.nv, nt=meta.nt; let o=0;
+const pos=new Float32Array(buf,o,nv*3); o+=nv*12;
+const idx=new Uint32Array(buf,o,nt*3); o+=nt*12;
+const nrm=new Int8Array(buf,o,nv*3); o+=nv*3;
+const sidx=new Uint8Array(buf,o,nv*4); o+=nv*4;
+const swt=new Uint8Array(buf,o,nv*4); o+=nv*4;
+const grp=new Uint8Array(buf,o,nv); o+=nv;
+const fib=new Int8Array(buf,o,nv*3); o+=nv*3;
+const endf=new Uint8Array(buf,o,nv); o+=nv;
+const aoA=null;
+const uvs=meta.uv? new Uint16Array(buf.slice(o,o+nv*4)) : new Uint16Array(nv*2); o+=nv*4;
+document.getElementById('load').remove();
+
+// recentre: feet at z = 0
+const J={}; const zc=(meta.joints.ankL[2]+meta.joints.ankR[2])/2;
+for(const [k,v] of Object.entries(meta.joints)) J[k]=V(v[0],v[1],v[2]-zc);
+for(let i=0;i<nv;i++) pos[i*3+2]-=zc;
+
+const geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+geo.setAttribute('normal',new THREE.BufferAttribute(nrm,3,true));
+geo.setAttribute('skinIndex',new THREE.BufferAttribute(sidx,4));
+geo.setAttribute('skinWeight',new THREE.BufferAttribute(swt,4,true));
+const grpF=new Float32Array(nv); for(let i=0;i<nv;i++) grpF[i]=grp[i];
+geo.setAttribute('grp',new THREE.BufferAttribute(grpF,1));
+geo.setAttribute('fib',new THREE.BufferAttribute(fib,3,true));
+geo.setAttribute('endf',new THREE.BufferAttribute(endf,1,true));
+geo.setAttribute('aux',new THREE.BufferAttribute(new Uint8Array(nv*2),2,true));
+geo.setAttribute('uv',new THREE.BufferAttribute(uvs,2,true));
+if(meta.ao){ geo.setAttribute('ao',new THREE.BufferAttribute(new Uint8Array(buf,o,nv),1,true)); o+=nv; }
+const g2=new Float32Array(nv), gb=new Float32Array(nv);
+if(meta.fused){ const a=new Uint8Array(buf,o,nv); o+=nv; const b=new Uint8Array(buf,o,nv); o+=nv; for(let i=0;i<nv;i++){g2[i]=a[i]; gb[i]=b[i]/255;} } else g2.set(grpF);
+geo.setAttribute('grp2',new THREE.BufferAttribute(g2,1)); geo.setAttribute('gblend',new THREE.BufferAttribute(gb,1));
+geo.setIndex(new THREE.BufferAttribute(idx,1));
+geo.computeBoundingSphere();
+
+// colours per group, anatomy-chart style
+const GROUPS=meta.groups, NG=GROUPS.length;
+const gCol=Array.from({length:NG},()=>new THREE.Color());
+const STYLES={
+  terracotta:{bone:0xe6d3ad, rest:0x9c4626, mid:0xe2733a, hot:0xff3a16, tendon:0xead9b4, core:0xc9b087, skin:0xd9bf94, eye:0xf1ece2,
+    stripe:0.24, glow:1, bg:'radial-gradient(110% 85% at 50% 35%, #46464a, #1b1b1d 75%)', shadow:0.45, exposure:1.05, dark:true},
+  grey:{bone:0xd8d8d6, rest:0xd8d8d6, mid:0xe5aaa3, hot:0xd9473d, tendon:0xd8d8d6, core:0xcfcfcd, skin:0xdcdcda, eye:0xd8d8d6,
+    stripe:0.10, glow:0.25, bg:'radial-gradient(110% 85% at 50% 35%, #ffffff, #e4e4e4 75%)', shadow:0.22, exposure:1.0, dark:false},
+};
+let ST=STYLES.terracotta;
+const BONE=new THREE.Color(), REST=new THREE.Color(), MID=new THREE.Color(), HOT=new THREE.Color(), TENDON=new THREE.Color(), CORE=new THREE.Color(), SKIN=new THREE.Color(), EYE=new THREE.Color();
+const gGlow=new Float32Array(NG), gStr=new Float32Array(NG), gHide=new Float32Array(NG), noHide=new Float32Array(NG);
+const CLOTH=new THREE.Color(0xa4a4a2);
+const MUSCLE=GROUPS.map(g=>!['bone','tendon','core','skin','eye','eyeM'].includes(g));
+const musTex=await texFrom(mb); musTex.flipY=false; musTex.colorSpace=THREE.NoColorSpace; musTex.anisotropy=8;
+const DETAIL={value:1.0};
+const bumpTex=await texFrom(pb); bumpTex.flipY=false; bumpTex.colorSpace=THREE.NoColorSpace; bumpTex.anisotropy=8;
+function makeMat(hide,strMul,opts){
+const mat=new THREE.MeshPhysicalMaterial({side:THREE.DoubleSide, roughness:0.55, metalness:0.0, clearcoat:0.35, clearcoatRoughness:0.45, sheen:0.25, sheenRoughness:0.6, sheenColor:new THREE.Color(0xffc9a8)});
+mat.bumpMap=bumpTex; mat.bumpScale=1.6;
+mat.onBeforeCompile=sh=>{
+  sh.uniforms.gCol={value:gCol}; sh.uniforms.gGlow={value:gGlow}; sh.uniforms.gStr={value:gStr}; sh.uniforms.gHide={value:hide}; sh.uniforms.uStrMul={value:strMul}; sh.uniforms.uCloth={value:CLOTH}; sh.uniforms.uRest={value:REST}; sh.uniforms.uCream={value:TENDON}; sh.uniforms.uCore={value:CORE}; sh.uniforms.uMus={value:musTex}; sh.uniforms.uDetail=DETAIL;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
+attribute float grp; attribute vec3 fib; attribute float endf; attribute vec2 aux; varying vec2 vAux;
+uniform vec3 gCol[${NG}]; uniform float gGlow[${NG}]; uniform float gStr[${NG}]; uniform float gHide[${NG}];
+varying vec3 vCol; varying float vGlow; varying float vStr; varying float vHide;
+varying float vEnd; varying float vStripe; varying float vAlong; varying float vFib; varying vec2 vMuv; const bool FUSED=${meta.fused?'true':'false'}; attribute float ao; varying float vAo; attribute float grp2; attribute float gblend;`)
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+int gi=int(grp+0.5), gj=int(grp2+0.5); vCol=mix(gCol[gi],gCol[gj],gblend); vGlow=mix(gGlow[gi],gGlow[gj],gblend); vStr=mix(gStr[gi],gStr[gj],gblend); vHide=gHide[gi]; vEnd=endf; vAux=aux; vMuv=uv; vAo=ao; vFib=smoothstep(0.3,0.7,length(fib));
+if(grp>0.5 && !FUSED) transformed += normal*0.0016;
+vec3 perp=normalize(cross(normalize(fib+vec3(1e-4)),normal));
+vStripe=dot(position,perp)*420.0; vAlong=dot(position,normalize(fib+vec3(1e-4)));`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform vec3 uCream; uniform vec3 uCore; uniform float uStrMul; uniform vec3 uCloth; uniform vec3 uRest; varying vec2 vAux;
+varying vec3 vCol; varying float vGlow; varying float vStr; varying float vHide; varying float vEnd; varying float vStripe; varying float vAlong; varying float vFib; varying vec2 vMuv; uniform sampler2D uMus; uniform float uDetail; varying float vAo;`)
+    .replace('vec4 diffuseColor = vec4( diffuse, opacity );',`if(vHide>0.5) discard;
+vec3 col=vCol;
+float isM = smoothstep(0.0,0.02,vStr);
+vec4 mt=texture2D(uMus,vMuv); float texOn=step(0.5,vEnd);
+float e=mt.r*texOn;
+float det=mix(1.0, clamp(mt.g/mix(0.40,0.80,e),0.55,1.35), texOn*uDetail);
+col=mix(col,uCream,e);
+float fw=fwidth(vStripe);
+float st=abs(fract(vStripe)-0.5)*2.0;
+float line=smoothstep(0.05,0.55,st);
+float amp=isM*(1.0-0.55*e)*(1.0-smoothstep(0.35,0.9,fw))*vStr*uStrMul*(1.0-vAux.y)*vFib;
+col*=1.0-amp*(1.0-line);
+col*=1.0+isM*vFib*0.05*sin(vAlong*90.0+vStripe*0.21);
+col*=det;
+col*=mix(0.45,1.0,pow(clamp(vAo,0.0,1.0),1.2));
+col*=1.0-0.30*vAux.x*vAux.x;
+if(vAux.y>0.0) col=mix(col, uCloth+(col-uRest)*0.85, vAux.y);
+if(!gl_FrontFacing) col=uCore*0.82;
+vec4 diffuseColor = vec4( col, opacity );`)
+    .replace('#include <normal_fragment_maps>',`
+#ifdef USE_BUMPMAP
+  normal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd() * step(0.5,vEnd) * uDetail, faceDirection );
+#endif`)
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+totalEmissiveRadiance += diffuseColor.rgb * vGlow * (1.0-e);`);
+};
+if(opts) Object.assign(mat,opts);
+return mat; }
+const mat=makeMat(gHide,1.0);
+const body=new THREE.SkinnedMesh(geo,mat); body.castShadow=true; body.frustumCulled=false;
+const bones=meta.bones.map(n=>{const b=new THREE.Bone(); b.name=n; return b;});
+const skeleton=new THREE.Skeleton(bones, bones.map(()=>new THREE.Matrix4()));
+
+// ---------- scene ----------
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+renderer.setClearColor(0,0); renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+bones.forEach(b=>scene.add(b)); scene.add(body); body.bind(skeleton,new THREE.Matrix4());
+const camera=new THREE.PerspectiveCamera(30,1,0.05,50);
+const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.minDistance=1.2; controls.maxDistance=7;
+scene.add(new THREE.HemisphereLight(0xfff4ea,0x6a6460,0.9));
+const under=new THREE.DirectionalLight(0xfff6ee,0.9); under.position.set(0.3,-0.6,3); scene.add(under);
+const key=new THREE.DirectionalLight(0xfff0e2,2.8); key.position.set(1.8,3.6,3.2); key.castShadow=true;
+key.shadow.mapSize.set(2048,2048); key.shadow.bias=-0.0004; key.shadow.normalBias=0.012; Object.assign(key.shadow.camera,{left:-1.3,right:1.3,top:2.3,bottom:-0.3}); scene.add(key);
+const fill=new THREE.DirectionalLight(0xdfe8ff,0.8); fill.position.set(-3,1.6,1.5); scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffffff,2.2); rim.position.set(-1.5,2.8,-3); scene.add(rim);
+const rim2=new THREE.DirectionalLight(0xffe6d0,1.3); rim2.position.set(2.5,2.2,-2.5); scene.add(rim2);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.ShadowMaterial({opacity:0.45}));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+const iron=new THREE.MeshStandardMaterial({color:0x34363b,roughness:0.32,metalness:0.6});
+const bell=new THREE.Mesh(new THREE.SphereGeometry(0.105,40,24),iron); bell.castShadow=true; scene.add(bell);
+const handle=new THREE.Mesh(new THREE.TorusGeometry(0.068,0.0135,12,40,Math.PI*1.2),iron); handle.castShadow=true; scene.add(handle);
+
+// ---------- rig helpers ----------
+const M=new THREE.Matrix4(), Q=new THREE.Quaternion();
+function setBone(name, R, restPivot, newPivot){        // world = T(new) R T(-rest)
+  const b=bones[meta.bones.indexOf(name)];
+  b.quaternion.setFromRotationMatrix(R);
+  b.position.copy(restPivot).applyMatrix4(R).negate().add(newPivot);
+}
+function basis(u,n){ const x=n.clone().sub(u.clone().multiplyScalar(n.dot(u))).normalize();
+  const z=new THREE.Vector3().crossVectors(x,u); return new THREE.Matrix4().makeBasis(x,u,z); }
+function aim(restA,restB,restN,a,b,n,twist=0){
+  const u0=restB.clone().sub(restA).normalize(), u=b.clone().sub(a).normalize();
+  const B0=basis(u0,restN), B1=basis(u,n);
+  if(twist) B1.premultiply(new THREE.Matrix4().makeRotationAxis(u,twist));
+  return B1.multiply(B0.clone().transpose());
+}
+function ik(S,T,a,b,pole){ const v=T.clone().sub(S); let d=Math.min(v.length(),a+b-1e-4); const n=v.normalize();
+  const x=(a*a-b*b+d*d)/(2*d), h=Math.sqrt(Math.max(0,a*a-x*x));
+  const p=pole.clone().sub(n.clone().multiplyScalar(pole.dot(n))).normalize();
+  return S.clone().add(n.clone().multiplyScalar(x)).add(p.multiplyScalar(h)); }
+function bendNormal(a,b,c,fallback){ const n=new THREE.Vector3().crossVectors(b.clone().sub(a),c.clone().sub(b));
+  const k=sm((n.length()-0.004)/0.02); return fallback.clone().multiplyScalar(1-k).add(n.normalize().multiplyScalar(k)).normalize(); }
+
+const L={ th:J.hipL.distanceTo(J.kneeL), sh:J.kneeL.distanceTo(J.ankL), ua:J.shR.distanceTo(J.elbR), fa:J.elbR.distanceTo(J.wriR) };
+const ARM=L.ua+L.fa, X=V(1,0,0);
+
+// ---------- pose from the bell angle ----------
+function pose(u){
+  const {th,dir}=sampleSwing(u);
+  // hips lead on the way up, wait for the bell on the way down
+  let h = dir>0 ? 1-sm((th-TH_MIN)/(rad(38)-TH_MIN)) : sm((rad(24)-th)/(rad(24)-TH_MIN));
+  const trunk=lerp(-3,60,h), headBack=lerp(0,26,h);
+  const Rt=new THREE.Matrix4().makeRotationX(rad(trunk));
+  const P=J.hipMid.clone().add(V(0,-0.13*h+0.005*(1-h),-0.20*h));
+  const tor=p=>p.clone().sub(J.hipMid).applyMatrix4(Rt).add(P);
+  for(const b of ['pelvis','lumbar','thorax','girL','girR']) setBone(b,Rt,J.hipMid,P);
+  // shoulder blade + collarbone follow part of the arm's elevation (scapulohumeral rhythm),
+  // so the pec and delts stretch over a moving shoulder instead of tearing at the chest
+  const girdle=(s,dirW,k)=>{ const down=V(0,-1,0).applyMatrix4(Rt).normalize();
+    const q=new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(down,dirW.clone().normalize()),k);
+    const Rg=new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(Rt), piv=tor(J['scl'+s]);
+    setBone('gir'+s,Rg,J['scl'+s],piv);
+    return p=>p.clone().sub(J['scl'+s]).applyMatrix4(Rg).add(piv); };
+  const C7=tor(J.C7), Rh=new THREE.Matrix4().makeRotationX(rad(trunk-headBack));
+  setBone('neck',Rh,J.C7,C7); setBone('head',Rh,J.C7,C7);
+  // legs: feet planted a little wider than the hips, toes slightly out
+  for(const s of ['L','R']){ const sg=s==='L'?1:-1;
+    const ank=V(J['hip'+s].x+sg*0.05,J['ank'+s].y,J['ank'+s].z), hip=tor(J['hip'+s]);
+    const knee=ik(hip,ank,L.th,L.sh,V(sg*0.25,0,1));
+    const n=bendNormal(hip,knee,ank,X);
+    setBone('th'+s,aim(J['hip'+s],J['knee'+s],X,hip,knee,n),J['hip'+s],hip);
+    setBone('shn'+s,aim(J['knee'+s],J['ank'+s],X,knee,ank,n),J['knee'+s],knee);
+    setBone('ft'+s,new THREE.Matrix4().makeRotationY(sg*rad(4)),J['ank'+s],ank);
+  }
+  const front=V(0,0,1).applyMatrix4(Rt), Xt=X.clone().applyMatrix4(Rt);
+  // working arm (right): straight, in line with the bell
+  const S0=tor(J.shR);
+  const hx=lerp(-0.035,-0.005, sm((rad(10)-th)/rad(50)));
+  const dir3=V((hx-S0.x)/ARM,-Math.cos(th),Math.sin(th)).normalize();
+  const S=girdle('R',dir3,0.32)(J.shR);
+  const hand=S.clone().addScaledVector(dir3,ARM), elb=S.clone().addScaledVector(dir3,L.ua);
+  const nA=Xt.clone().negate();
+  const tw=-rad(lerp(80,95,sm(th/TH_MAX)));
+  setBone('uaR',aim(J.shR,J.elbR,nA,S,elb,nA,tw*0.45),J.shR,S);
+  setBone('faR',aim(J.elbR,J.wriR,nA,elb,hand,nA,tw),J.elbR,elb);
+  setBone('haR',aim(J.wriR,J.tipR,nA,hand,hand.clone().addScaledVector(dir3,0.1),nA,tw),J.wriR,hand);
+  // free arm (left): relaxed, a little behind the working arm
+  const fb=th*0.3-rad(4); const SL=girdle('L',V(0,-Math.cos(fb),Math.sin(fb)),0.32)(J.shL);
+  const handL=SL.clone().add(V(0.05,-Math.cos(fb)*ARM*0.98,Math.sin(fb)*ARM*0.98));
+  const elbL=ik(SL,handL,L.ua,L.fa,V(0.3,0,-1).add(front.clone().multiplyScalar(-0.2)));
+  const nL=bendNormal(SL,elbL,handL,nA);
+  setBone('uaL',aim(J.shL,J.elbL,nA,SL,elbL,nL),J.shL,SL);
+  setBone('faL',aim(J.elbL,J.wriL,nA,elbL,handL,nL),J.elbL,elbL);
+  setBone('haL',aim(J.wriL,J.tipL,nA,handL,handL.clone().add(handL.clone().sub(elbL).normalize().multiplyScalar(0.1)),nL),J.wriL,handL);
+  // bell: handle in the fist, bell body on the line of the arm (centrifugal pull)
+  const grip=hand.clone().addScaledVector(dir3,0.075);
+  bell.position.copy(grip).addScaledVector(dir3,0.16);
+  const side=Xt.clone(), up=dir3.clone().negate(), fw=new THREE.Vector3().crossVectors(side,up).normalize();
+  handle.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,up,fw)); handle.rotateZ(-Math.PI*0.1);
+  handle.position.copy(bell.position).addScaledVector(up,0.045);
+  // effort: hips work hardest from the hike to the lockout, load again on the hinge
+  const effort = dir>0 ? lerp(1,0.35,sm((th-rad(30))/rad(40))) : lerp(0.3,0.85,sm((rad(20)-th)/rad(50)));
+  for(let i=0;i<NG;i++){ const g=GROUPS[i]; gGlow[i]=0; gStr[i]=MUSCLE[i]?ST.stripe:(g==='tendon'?ST.stripe*0.4:0);
+    gHide[i]= (g==='skin'||g==='eyeM') ? 1:0;
+    if(!MUSCLE[i]) gCol[i].copy({bone:BONE,tendon:TENDON,core:CORE,skin:SKIN,eye:EYE,eyeM:EYE}[g]||REST);
+    else if(EX.m1.includes(g)){ gCol[i].copy(MID).lerp(HOT,0.4+0.6*effort); gGlow[i]=(0.10+0.32*effort)*ST.glow; }
+    else if(EX.m2.includes(g)){ gCol[i].copy(REST).lerp(MID,0.55+0.45*effort); gGlow[i]=(0.04+0.08*effort)*ST.glow; }
+    else gCol[i].copy(REST);
+  }
+  const ph = dir>0 ? (th<rad(-15)?0:th<rad(55)?1:2) : (th>rad(30)?2:th>rad(-30)?3:0);
+  document.getElementById('phase').textContent=EX.phases[ph][0];
+  document.getElementById('cuetext').textContent=EX.phases[ph][1];
+}
+
+// ---------- UI ----------
+let playing=true, speed=1, clock=0.5, last=performance.now();
+const VIEWS={ side:[3.9,1.1,0.15], front:[0.0,1.15,3.9], angle:[3.0,1.4,2.7] };
+function setView(v){ camera.position.set(...VIEWS[v]); controls.target.set(0,0.93,0.12); controls.update();
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v)); }
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+document.getElementById('play').addEventListener('click',e=>{ playing=!playing; e.target.textContent=playing?'Pause':'Play'; });
+document.getElementById('slow').addEventListener('click',e=>{ speed=speed===1?0.35:1; e.target.classList.toggle('on',speed!==1); });
+function setStyle(k){ ST=STYLES[k];
+  BONE.set(ST.bone); REST.set(ST.rest); MID.set(ST.mid); HOT.set(ST.hot); TENDON.set(ST.tendon); CORE.set(ST.core); SKIN.set(ST.skin); EYE.set(ST.eye);
+  stage.style.background=ST.bg; DETAIL.value=ST.dark?1.0:0.75; floor.material.opacity=ST.shadow; renderer.toneMappingExposure=ST.exposure;
+  stage.classList.toggle('light',!ST.dark);
+  document.querySelectorAll('[data-style]').forEach(b=>b.classList.toggle('on',b.dataset.style===k));
+  const lg=document.getElementById('legend'); lg.innerHTML='';
+  [[ST.hot,'Main: '+EX.m1.join(', ')],[ST.mid,'Also: '+EX.m2.join(', ')],[ST.rest,'Resting'],[ST.tendon,'Tendon and bone']].forEach(([c,t])=>{
+    const sp=document.createElement('span'), i=document.createElement('i'); i.style.background='#'+c.toString(16).padStart(6,'0'); sp.append(i,t); lg.append(sp); });
+  try{ localStorage.setItem('kbAnatomyStyle',k); }catch(e){}
+}
+document.querySelectorAll('[data-style]').forEach(b=>b.addEventListener('click',()=>setStyle(b.dataset.style)));
+let saved='grey'; try{ saved=localStorage.getItem('kbAnatomyStyle')||saved; }catch(e){}
+if(saved==='sculpt') saved='grey';
+setStyle(STYLES[saved]?saved:'grey');
+window.__style=setStyle;
+setView('angle');
+function resize(){ const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+function loop(now){ const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(playing) clock+=dt*speed/PERIOD;
+  pose(((clock%1)+1)%1); controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop); }
+window.__cam=(p,t)=>{camera.position.set(...p);controls.target.set(...t);controls.update();renderer.render(scene,camera);};
+window.__frame=(u,view)=>{ playing=false; if(view) setView(view); resize(); pose(u); renderer.render(scene,camera); return true; };
+window.__period=PERIOD; window.__body=body; window.__THREE=THREE; window.__sim=SIM.filter((_,i)=>i%40===0).map(r=>[+r[0].toFixed(3),+(r[1]*180/Math.PI).toFixed(1),r[2]]);
+if(!location.hash.includes('still')) requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

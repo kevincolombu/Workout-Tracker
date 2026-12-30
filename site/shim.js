@@ -99,6 +99,11 @@
     if (ev !== "SIGNED_OUT" || !signedIn) return;
     signedIn = false; setTimeout(() => Object.keys(listeners).forEach(notify), 0);
   });
+  // 3D demo models: private bucket, readable only by the owner's signed-in account. Returns a Blob, or null.
+  window.KB_MODEL = async path => {
+    if (!signedIn) return null;
+    try { const { data, error } = await sb.storage.from("kb-models").download(path); return error ? null : data; } catch (e) { return null; }
+  };
   window.KB_SIGNIN = () => showGate();
   window.KB_SIGNOUT = async () => { await sb.auth.signOut({ scope: "local" }); LS.del("kb-cache"); LS.del("kb-queue"); LS.del("kb-stuck"); location.reload(); };
 
