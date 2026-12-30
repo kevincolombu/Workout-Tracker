@@ -12,6 +12,7 @@ Home-screen web app version of the claude.ai "Kettlebell routines" artifact.
 
 - `src/nav.js` – keeps the tab bar pinned to the bottom of the screen, including after the iPhone keyboard closes.
 - `src/ux.js` – UX review changes: leaving a workout running with a Resume bar, going back to Lock in after a weigh-in, fairer numbers, named tabs and larger tap areas.
+- `src/breathe.js` – the breathing guide at rest (patterns, blue circle) and the edge glow: red in a set, blue at rest. The choice stays on the phone (localStorage `kb-breathe`).
 - `src/library.js` – the Library tab: routines, modules and exercises behind one sliding pill.
 - `src/modules.js` – modules: groups of 3 or 4 exercises for one or two muscle groups, trained alone or combined. Saved as `modules/{id}`.
 - `src/standard.js` – 34 standard kettlebell moves to browse and add, plus form guides with sources.
