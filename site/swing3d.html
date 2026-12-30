@@ -294,6 +294,19 @@ function ik(S,T,a,b,pole){ const v=T.clone().sub(S); let d=Math.min(v.length(),a
 function bendNormal(a,b,c,fallback){ const n=new THREE.Vector3().crossVectors(b.clone().sub(a),c.clone().sub(b));
   const k=sm((n.length()-0.004)/0.02); return fallback.clone().multiplyScalar(1-k).add(n.normalize().multiplyScalar(k)).normalize(); }
 
+function setBoneM(name,M){ const i=meta.bones.indexOf(name); if(i<0) return; const b=bones[i]; b.position.setFromMatrixPosition(M); b.quaternion.setFromRotationMatrix(M); }
+const boneM=(R,rest,piv)=>new THREE.Matrix4().makeTranslation(piv.x,piv.y,piv.z).multiply(R).multiply(new THREE.Matrix4().makeTranslation(-rest.x,-rest.y,-rest.z));
+// Finger curl axes come from the model's own relaxed hand: each finger already bends a little toward the palm.
+const HASF=meta.bones.includes('fR2a'), FAX={};
+if(HASF) for(const s of ['L','R']) for(const d of '12345'){ const a=J['f'+s+d+'a'], b=J['f'+s+d+'b'], ct=J['f'+s+d+'ct'];
+  const dd=b.clone().sub(a).normalize(), v=ct.clone().sub(a), p=v.sub(dd.clone().multiplyScalar(v.dot(dd))).normalize();
+  FAX[s+d]=new THREE.Vector3().crossVectors(dd,p).normalize(); FAX['p'+s+d]=p; }
+window.GRIP=[0,0.026]; const PALM={}; if(HASF) for(const s of ['L','R']){ PALM[s]=V(0,0,0); for(const d of '2345') PALM[s].add(FAX['p'+s+d]); PALM[s].normalize(); }
+// curl: [knuckle, middle, tip] angles in degrees per finger; thumb gets its own
+function fingers(s,Mh,curl,thumb){ if(!HASF) return;
+  for(const d of '12345'){ const c=d==='1'?thumb:curl[d]||curl.all; let M=Mh.clone();
+    ['a','b','c'].forEach((seg,k)=>{ const piv=J['f'+s+d+seg]; const Rk=new THREE.Matrix4().makeRotationAxis(FAX[s+d],rad(c[k]));
+      M=M.clone().multiply(boneM(Rk,piv,piv)); setBoneM('f'+s+d+seg,M); }); } }
 const L={ th:J.hipL.distanceTo(J.kneeL), sh:J.kneeL.distanceTo(J.ankL), ua:J.shR.distanceTo(J.elbR), fa:J.elbR.distanceTo(J.wriR) };
 const ARM=L.ua+L.fa, X=V(1,0,0);
 
@@ -302,19 +315,33 @@ function pose(u){
   const {th,dir}=sampleSwing(u);
   // hips lead on the way up, wait for the bell on the way down
   let h = dir>0 ? 1-sm((th-TH_MIN)/(rad(38)-TH_MIN)) : sm((rad(24)-th)/(rad(24)-TH_MIN));
-  const trunk=lerp(-3,60,h), headBack=lerp(0,26,h);
-  const Rt=new THREE.Matrix4().makeRotationX(rad(trunk));
-  const P=J.hipMid.clone().add(V(0,-0.13*h+0.005*(1-h),-0.20*h));
-  const tor=p=>p.clone().sub(J.hipMid).applyMatrix4(Rt).add(P);
-  for(const b of ['pelvis','lumbar','thorax','girL','girR']) setBone(b,Rt,J.hipMid,P);
+  // the chest follows the hips a beat later, and the head later still (it keeps the eyes level)
+  const hAt=uu=>{ const q=sampleSwing((uu%1+1)%1); return q.dir>0 ? 1-sm((q.th-TH_MIN)/(rad(38)-TH_MIN)) : sm((rad(24)-q.th)/(rad(24)-TH_MIN)); };
+  const hC=hAt(u-0.035), hH=hAt(u-0.07);
+  const lock=sm(1-h*4)*(dir>0?1:0.6);                       // stand tall at the top: glutes squeezed, ribs down
+  const trunk=lerp(-3,60,h)-1.5*lock, chest=lerp(-3,60,hC)*0.6+trunk*0.4, headBack=lerp(4,28,hH);
+  // weight shifts slightly away from the bell; hips turn a touch toward it in the hike
+  const yaw=rad(-5*h), shiftX=0.012*(1-h)+0.006*Math.sin(u*2*Math.PI);
+  const Ry=new THREE.Matrix4().makeRotationY(yaw);
+  const Rt=Ry.clone().multiply(new THREE.Matrix4().makeRotationX(rad(trunk)));
+  const Rc=new THREE.Matrix4().makeRotationY(yaw*1.6).multiply(new THREE.Matrix4().makeRotationX(rad(chest)));
+  const P=J.hipMid.clone().add(V(shiftX,-0.13*h+0.005*(1-h)+0.004*lock,-0.20*h+0.01*lock));
+  const torP=p=>p.clone().sub(J.hipMid).applyMatrix4(Rt).add(P);
+  // chest pivots at T12 so the low back bends a little between pelvis and ribs
+  const T12=torP(J.T12);
+  const tor=p=>p.y>J.T12.y ? p.clone().sub(J.T12).applyMatrix4(Rc).add(T12) : torP(p);
+  setBone('pelvis',Rt,J.hipMid,P);
+  const Rl=new THREE.Matrix4().makeRotationY(yaw*1.3).multiply(new THREE.Matrix4().makeRotationX(rad((trunk+chest)/2)));
+  setBone('lumbar',Rl,J.L5,torP(J.L5));
+  for(const b of ['thorax','girL','girR']) setBone(b,Rc,J.T12,T12);
   // shoulder blade + collarbone follow part of the arm's elevation (scapulohumeral rhythm),
   // so the pec and delts stretch over a moving shoulder instead of tearing at the chest
-  const girdle=(s,dirW,k)=>{ const down=V(0,-1,0).applyMatrix4(Rt).normalize();
+  const girdle=(s,dirW,k)=>{ const down=V(0,-1,0).applyMatrix4(Rc).normalize();
     const q=new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(down,dirW.clone().normalize()),k);
-    const Rg=new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(Rt), piv=tor(J['scl'+s]);
+    const Rg=new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(Rc), piv=tor(J['scl'+s]);
     setBone('gir'+s,Rg,J['scl'+s],piv);
     return p=>p.clone().sub(J['scl'+s]).applyMatrix4(Rg).add(piv); };
-  const C7=tor(J.C7), Rh=new THREE.Matrix4().makeRotationX(rad(trunk-headBack));
+  const C7=tor(J.C7), Rh=new THREE.Matrix4().makeRotationY(yaw*1.2).multiply(new THREE.Matrix4().makeRotationX(rad(chest-headBack)));
   setBone('neck',Rh,J.C7,C7); setBone('head',Rh,J.C7,C7);
   // legs: feet planted a little wider than the hips, toes slightly out
   for(const s of ['L','R']){ const sg=s==='L'?1:-1;
@@ -325,7 +352,7 @@ function pose(u){
     setBone('shn'+s,aim(J['knee'+s],J['ank'+s],X,knee,ank,n),J['knee'+s],knee);
     setBone('ft'+s,new THREE.Matrix4().makeRotationY(sg*rad(4)),J['ank'+s],ank);
   }
-  const front=V(0,0,1).applyMatrix4(Rt), Xt=X.clone().applyMatrix4(Rt);
+  const front=V(0,0,1).applyMatrix4(Rc), Xt=X.clone().applyMatrix4(Rc);
   // working arm (right): straight, in line with the bell
   const S0=tor(J.shR);
   const hx=lerp(-0.035,-0.005, sm((rad(10)-th)/rad(50)));
@@ -336,21 +363,31 @@ function pose(u){
   const tw=-rad(lerp(80,95,sm(th/TH_MAX)));
   setBone('uaR',aim(J.shR,J.elbR,nA,S,elb,nA,tw*0.45),J.shR,S);
   setBone('faR',aim(J.elbR,J.wriR,nA,elb,hand,nA,tw),J.elbR,elb);
-  setBone('haR',aim(J.wriR,J.tipR,nA,hand,hand.clone().addScaledVector(dir3,0.1),nA,tw),J.wriR,hand);
+  const RhR=aim(J.wriR,J.tipR,nA,hand,hand.clone().addScaledVector(dir3,0.1),nA,tw);
+  setBone('haR',RhR,J.wriR,hand);
+  fingers('R',boneM(RhR,J.wriR,hand),window.CURL||{all:[45,70,35],'4':[50,75,38],'5':[56,80,40]},window.THUMB||[10,20,15]);
   // free arm (left): relaxed, a little behind the working arm
-  const fb=th*0.3-rad(4); const SL=girdle('L',V(0,-Math.cos(fb),Math.sin(fb)),0.32)(J.shL);
+  const fb=th*0.42-rad(6)+rad(4)*Math.sin(u*2*Math.PI-0.6); const SL=girdle('L',V(0,-Math.cos(fb),Math.sin(fb)),0.32)(J.shL);
   const handL=SL.clone().add(V(0.05,-Math.cos(fb)*ARM*0.98,Math.sin(fb)*ARM*0.98));
   const elbL=ik(SL,handL,L.ua,L.fa,V(0.3,0,-1).add(front.clone().multiplyScalar(-0.2)));
   const nL=bendNormal(SL,elbL,handL,nA);
   setBone('uaL',aim(J.shL,J.elbL,nA,SL,elbL,nL),J.shL,SL);
   setBone('faL',aim(J.elbL,J.wriL,nA,elbL,handL,nL),J.elbL,elbL);
-  setBone('haL',aim(J.wriL,J.tipL,nA,handL,handL.clone().add(handL.clone().sub(elbL).normalize().multiplyScalar(0.1)),nL),J.wriL,handL);
+  const RhL=aim(J.wriL,J.tipL,nA,handL,handL.clone().add(handL.clone().sub(elbL).normalize().multiplyScalar(0.1)),nL);
+  setBone('haL',RhL,J.wriL,handL);
+  fingers('L',boneM(RhL,J.wriL,handL),{all:[16,28,14],'5':[22,32,16],'2':[10,20,10]},[6,10,10]);
   // bell: handle in the fist, bell body on the line of the arm (centrifugal pull)
-  const grip=hand.clone().addScaledVector(dir3,0.075);
-  bell.position.copy(grip).addScaledVector(dir3,0.16);
-  const side=Xt.clone(), up=dir3.clone().negate(), fw=new THREE.Vector3().crossVectors(side,up).normalize();
+  // the handle sits across the palm, inside the curled fingers
+  const up=dir3.clone().negate(); let bar, side;
+  if(HASF){ const Mh=boneM(RhR,J.wriR,hand), Rr=new THREE.Matrix4().extractRotation(Mh);
+    bar=J.fR3a.clone().addScaledVector(J.fR3b.clone().sub(J.fR3a).normalize(),GRIP[0]).addScaledVector(PALM.R,GRIP[1]).applyMatrix4(Mh);
+    side=J.fR2a.clone().sub(J.fR5a).applyMatrix4(Rr); }
+  else { bar=hand.clone().addScaledVector(dir3,0.122); side=Xt.clone(); }
+  side.sub(up.clone().multiplyScalar(side.dot(up))).normalize(); window.__bar=bar;
+  const fw=new THREE.Vector3().crossVectors(side,up).normalize();
   handle.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,up,fw)); handle.rotateZ(-Math.PI*0.1);
-  handle.position.copy(bell.position).addScaledVector(up,0.045);
+  handle.position.copy(bar).addScaledVector(up,-0.068);
+  bell.position.copy(handle.position).addScaledVector(up,-0.045);
   // effort: hips work hardest from the hike to the lockout, load again on the hinge
   const effort = dir>0 ? lerp(1,0.35,sm((th-rad(30))/rad(40))) : lerp(0.3,0.85,sm((rad(20)-th)/rad(50)));
   for(let i=0;i<NG;i++){ const g=GROUPS[i]; gGlow[i]=0; gStr[i]=MUSCLE[i]?ST.stripe:(g==='tendon'?ST.stripe*0.4:0);
@@ -395,7 +432,7 @@ function loop(now){ if(!__t.firstFrame){ KB3D_MARK("firstFrame"); } const dt=Mat
   pose(((clock%1)+1)%1); controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop); }
 window.__cam=(p,t)=>{camera.position.set(...p);controls.target.set(...t);controls.update();renderer.render(scene,camera);};
 window.__frame=(u,view)=>{ playing=false; if(view) setView(view); resize(); pose(u); renderer.render(scene,camera); return true; };
-window.__period=PERIOD; window.__body=body; window.__THREE=THREE; window.__sim=SIM.filter((_,i)=>i%40===0).map(r=>[+r[0].toFixed(3),+(r[1]*180/Math.PI).toFixed(1),r[2]]);
+window.__J=J; window.__bones=bones; window.__shot=(p,t,fov)=>{ camera.position.set(...p); camera.lookAt(...t); if(fov){camera.fov=fov;camera.updateProjectionMatrix();} renderer.render(scene,camera); return renderer.domElement.toDataURL("image/png"); }; window.__period=PERIOD; window.__body=body; window.__THREE=THREE; window.__sim=SIM.filter((_,i)=>i%40===0).map(r=>[+r[0].toFixed(3),+(r[1]*180/Math.PI).toFixed(1),r[2]]);
 KB3D_STEP='drawing'; if(!location.hash.includes('still')) requestAnimationFrame(loop);
 }
 </script>
