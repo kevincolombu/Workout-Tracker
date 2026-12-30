@@ -103,7 +103,7 @@ document.getElementById('close').onclick=()=>parent.postMessage('kb3d-close','*'
 const KM=parent.KB_MODEL; const fail=t=>{document.getElementById('load').textContent=t; throw new Error(t);};
 if(!KM) fail('Open this from the app.');
 const [jb,bb,mb,pb]=await Promise.all(['swing/body.json','swing/body.bin.gz','swing/muscles.jpg','swing/bump.jpg'].map(p=>KM(p)));
-if(!jb||!bb||!mb||!pb) fail('The 3D model loads only when you are signed in to your account.');
+if(!jb||!bb||!mb||!pb) fail('Couldn\'t load the 3D model. Check you\'re signed in and online, then try again.');
 const meta=JSON.parse(await jb.text());
 const buf=await new Response(bb.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 const texFrom=async b=>{ const t=new THREE.Texture(await createImageBitmap(b,{imageOrientation:'none'})); t.needsUpdate=true; return t; };
