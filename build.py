@@ -343,6 +343,21 @@ PATCHES += [
 ]
 REPLACE_ALL += [("Finish or discard the current session first", "Finish the workout that's running first")]
 
+# ---- Account screen with gym gear (src/account.js); "Your data" moves here from History ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("account.js") + '\n// ---------- data\nroute();'),
+    ('<span class="mark" aria-hidden="true">', '<button class="mark" data-a="account" aria-label="Account" title="Account">'),
+    ('<circle cx="12" cy="15" r="6" fill="currentColor"/></svg></span><div><h1 id="greet">', '<circle cx="12" cy="15" r="6" fill="currentColor"/></svg></button><div><h1 id="greet">'),
+    ('insights:"Insights",nutrition:"Nutrition"}[S.v]||"Kettlebell routines"', 'insights:"Insights",nutrition:"Nutrition",account:"Account"}[S.v]||"Kettlebell routines"'),
+    ('["train","library","history","insights","nutrition"].includes(h)', '["train","library","history","insights","nutrition","account"].includes(h)'),
+    ('insights:vInsights,nutrition:vFuel}[S.v]', 'insights:vInsights,nutrition:vFuel,account:vAcct}[S.v]'),
+    ('const vHistK=()=>vHist()+dataCard();', 'const vHistK=()=>vHist();'),
+    ('s.k==="mda"?mdAddForm():', 's.k==="mda"?mdAddForm():s.k==="gear"?grForm(s):'),
+    ('["modules","md"]].forEach(', '["modules","md"],["gear","gr"]].forEach('),
+    ('&&k!=="md"){seen[k]=1', '&&k!=="md"&&k!=="gr"){seen[k]=1'),
+    ('s?.k==="fuitem"||s?.k==="mde"?JSON.stringify(s.e)', 's?.k==="fuitem"||s?.k==="mde"||s?.k==="gear"?JSON.stringify(s.e)'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
