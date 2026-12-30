@@ -6,67 +6,85 @@
 <title>Single-arm swing, anatomy view</title>
 <meta name="claude:search" content="An interactive 3D anatomy model, muscles and skeleton like an anatomy chart, performing a single-arm kettlebell swing. The working muscles light up red with effort while the rest stay pale. The swing timing follows pendulum physics: the hip snap adds energy, the bell floats at the top and falls under gravity. Viewers can pause, slow down, turn the model and pick side, front or three-quarter views.">
 <style>
-  :root { --bg:#f3f0ea; --ink:#1d1b19; --muted:#6b655d; --card:#fffdfa; --line:#e1dbd1; }
-  * { box-sizing:border-box; min-width:0; }
-  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
-    font:15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  .app { display:flex; flex-direction:column; height:100%; max-width:600px; margin:0 auto; }
-  header { padding:14px 16px 6px; }
-  h1 { font-size:19px; margin:0 0 2px; }
-  .sub { color:var(--muted); font-size:13px; }
-  .stage { position:relative; flex:1; min-height:220px; margin:8px 12px 0; border-radius:16px; overflow:hidden;
-    background:radial-gradient(110% 85% at 50% 35%, #46464a, #1b1b1d 75%); border:1px solid #2a2a2c; }
+  :root { color-scheme:dark; --bg:#0c0a0a; --card:#171314; --card2:#201a1b; --ink:#f4efee; --mute:#a39b9b; --line:rgba(255,255,255,.08);
+    --act:#b3141f; --act2:#e2383f; --soft:rgba(179,20,31,.18); --glass:rgba(32,26,27,.62); }
+  * { box-sizing:border-box; min-width:0; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; color:var(--ink); font:15px/1.45 "Inter Tight", system-ui, -apple-system, sans-serif;
+    background:radial-gradient(130% 55% at 50% -8%,#5a0d14 0%,#25090c 38%,var(--bg) 70%) no-repeat,var(--bg); }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  .app { display:flex; flex-direction:column; height:100%; max-width:600px; margin:0 auto; padding:0 max(4vw,14px) 12px; gap:10px; }
+  header { display:flex; align-items:center; gap:12px; padding-top:6px; }
+  .tile { width:48px; height:48px; flex:none; border-radius:50%; display:grid; place-items:center;
+    background:linear-gradient(180deg,#c8202b,var(--act)); box-shadow:0 6px 20px rgba(179,20,31,.35); }
+  h1 { font-size:21px; line-height:1.15; font-weight:600; margin:0; letter-spacing:-.01em; }
+  .sub { color:var(--mute); font-size:14px; }
+  .ib { width:46px; height:46px; flex:none; border-radius:50%; border:1px solid var(--line); background:var(--card2);
+    display:grid; place-items:center; padding:0; }
+  .ib:active { transform:scale(.94); }
+  .stage { position:relative; flex:1; min-height:220px; border-radius:22px; overflow:hidden; border:1px solid var(--line);
+    background:radial-gradient(90% 70% at 50% 38%,#2c2526 0%,#161213 62%,#0f0c0c 100%); }
   canvas { display:block; width:100%; height:100%; touch-action:none; }
-  .cue { position:absolute; left:10px; bottom:10px; max-width:62%; background:rgba(20,20,22,.72); color:#f2ede6;
-    border:1px solid #3a3a3d; border-radius:12px; padding:8px 12px; font-size:14px; }
-  .cue b { display:block; font-size:12px; color:#c9bfb2; }
-  .stage.light .cue { background:rgba(255,255,255,.85); color:#1d1b19; border-color:#ddd; }
-  .stage.light .cue b { color:#6b655d; }
-  .load { position:absolute; inset:0; display:grid; place-items:center; color:#c9bfb2; font-size:14px; }
-  .ctrl { display:flex; flex-wrap:wrap; gap:8px; padding:10px 16px 4px; }
-  .ctrl button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px;
-    padding:9px 14px; font:inherit; font-size:14px; cursor:pointer; min-height:40px; }
-  .ctrl button.on { background:#2b2825; color:#fff; border-color:#2b2825; }
-  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; padding:6px 16px; font-size:13px; color:var(--muted); }
-  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:5px; }
-  .credit { padding:2px 16px 16px; font-size:12px; color:var(--muted); }
-  .credit a { color:inherit; }
+  .cue { position:absolute; left:10px; right:10px; top:10px; display:flex; flex-direction:column; gap:7px; pointer-events:none; }
+  .steps { display:flex; gap:4px; }
+  .steps span { flex:1; text-align:center; font-size:12px; font-weight:500; color:var(--mute); padding:5px 0; border-radius:99px;
+    background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid var(--line); transition:all .25s; }
+  .steps span.on { background:var(--act); color:#fff; border-color:var(--act); box-shadow:0 4px 14px rgba(179,20,31,.45); }
+  .tip { align-self:flex-start; max-width:100%; font-size:14px; padding:7px 12px; border-radius:14px; background:var(--glass);
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid var(--line); }
+  .bar { position:absolute; left:10px; right:10px; bottom:10px; display:flex; align-items:center; gap:8px; }
+  .seg { display:flex; flex:1; justify-content:space-between; background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    border:1px solid var(--line); border-radius:99px; padding:4px; }
+  .seg button { flex:1; border:0; background:none; border-radius:99px; min-height:38px; font-size:14px; font-weight:500; color:var(--ink); }
+  .seg button.on { background:#fff; color:#141011; }
+  .play { width:48px; height:48px; flex:none; border-radius:50%; border:0; display:grid; place-items:center; padding:0;
+    background:linear-gradient(180deg,#c8202b,var(--act)); box-shadow:0 6px 20px rgba(179,20,31,.35); }
+  .bar .ib { background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); font-size:13px; font-weight:600; }
+  .bar .ib.on { background:#fff; color:#141011; }
+  .load { position:absolute; inset:0; display:grid; place-items:center; align-content:center; gap:12px; color:var(--mute); font-size:14px; text-align:center; padding:20px; }
+  .ring { width:44px; height:44px; border-radius:50%; border:3px solid rgba(255,255,255,.1); border-top-color:var(--act2); animation:spin 0.9s linear infinite; margin:0 auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .card { background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid var(--line); border-radius:22px; padding:14px 16px; }
+  .card h2 { font-size:13px; font-weight:500; color:var(--mute); margin:0 0 8px; text-transform:uppercase; letter-spacing:.06em; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; font-size:14px; padding:5px 11px; border-radius:99px; background:var(--card2); border:1px solid var(--line); }
+  .chip i { width:9px; height:9px; border-radius:50%; }
+  .chip.m1 { background:var(--soft); border-color:rgba(226,56,63,.45); }
+  .credit { font-size:11.5px; color:var(--mute); opacity:.75; padding:0 4px; }
+  .load button { margin-top:6px; border:0; border-radius:99px; padding:10px 18px; background:var(--act); color:#fff; font-weight:600; }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Doto:wght@600;800&display=swap" rel="stylesheet">
 <script type="importmap">{ "imports": { "three": "/vendor3d/three.module.min.js" } }</script>
 <meta name="robots" content="noindex">
 </head>
 <body>
 <div class="app">
   <header>
-    <div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Single-arm Kettlebell Swing</h1><button id="close" style="border:0;background:#2b2825;color:#fff;border-radius:999px;padding:9px 16px;font:inherit;min-height:40px">Close</button></div>
-    <div class="sub">Drag to turn, pinch to zoom. Red shows the muscles doing the work.</div>
+    <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8.5a3 3 0 1 1 6 0"/><path d="M8.2 9.5h7.6"/><path d="M7 11.5a5.5 5.5 0 1 0 10 0"/><path d="M8 9.5c-1 .7-1.5 1.3-1 2M16 9.5c1 .7 1.5 1.3 1 2"/></svg></div>
+    <div style="flex:1"><h1>Single-arm Swing</h1><div class="sub">Anatomy view · drag to turn, pinch to zoom</div></div>
+    <button class="ib" id="close" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </header>
   <div class="stage" id="stage">
-    <div class="load" id="load">Loading the 3D model (about 5 MB, once)…</div>
-    <div class="cue"><b id="phase">Hike</b><span id="cuetext">Hike back high, hinge not squat</span></div>
+    <div class="load" id="load"><div class="ring"></div><div id="loadtxt">Loading the 3D model…</div></div>
+    <div class="cue"><div class="steps" id="steps"><span>Hike</span><span>Drive</span><span>Float</span><span>Drop</span></div>
+      <div class="tip"><b id="phase" hidden>Hike</b><span id="cuetext">Hike back high, hinge not squat</span></div></div>
+    <div class="bar">
+      <button class="play" id="play" aria-label="Pause"><svg id="pi" width="20" height="20" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
+      <div class="seg"><button data-view="side">Side</button><button data-view="front">Front</button><button data-view="angle" class="on">3/4</button></div>
+      <button class="ib" id="slow" aria-label="Slow motion">½×</button>
+    </div>
   </div>
-  <div class="ctrl">
-    <button id="play">Pause</button>
-    <button id="slow">Slow-mo</button>
-    <button data-view="side">Side</button>
-    <button data-view="front">Front</button>
-    <button data-view="angle" class="on">3/4</button>
-  </div>
-  <div class="ctrl">
-    <button data-style="grey" class="on">Grey</button>
-    <button data-style="terracotta">Terracotta</button>
-  </div>
-  <div class="legend" id="legend"></div>
+  <div class="card"><h2>Working muscles</h2><div class="legend" id="legend"></div></div>
   <div class="credit">Écorché model by Alex Lashko (Superhive), licensed to Kevin. Rigged to the swing by Claude.</div>
 </div>
 <script>
 // Show which step failed, so a problem on the phone can be reported and fixed. Also note it for Claude in the app's log.
-window.KB3D_STEP='starting';
+window.KB3D_STEP='starting'; window.__t={start:performance.now()}; window.KB3D_MARK=function(k){ __t[k]=Math.round(performance.now()-__t.start); };
 window.KB3D_FAIL=function(e){ var msg=(e&&(e.message||e.reason&&e.reason.message||e.reason))||String(e);
   var el=document.getElementById('load'); if(!el){ el=document.createElement('div'); el.className='load'; el.id='load'; (document.getElementById('stage')||document.body).appendChild(el); }
   if(el.dataset.failed) return; el.dataset.failed='1';
   el.style.cssText+=';padding:20px;text-align:center;line-height:1.5';
-  el.innerHTML='<div><b>The 3D view didn\'t start.</b><br>Step: '+window.KB3D_STEP+'<br><small>'+String(msg).replace(/[<&]/g,'')+'</small><br><button onclick="location.reload()" style="margin-top:12px;border:0;border-radius:999px;padding:10px 18px;font:inherit;background:#fff;color:#1d1b19">Try again</button></div>';
+  el.innerHTML='<div><b>The 3D view didn\'t start.</b><br>Step: '+window.KB3D_STEP+'<br><small>'+String(msg).replace(/[<&]/g,'')+'</small><br><button onclick="location.reload()">Try again</button></div>';
   try{ parent.KB_LOG&&parent.KB_LOG('3d', {step:window.KB3D_STEP, msg:String(msg).slice(0,300), ua:navigator.userAgent, standalone:!!navigator.standalone}); }catch(_){}
 };
 addEventListener('error',function(e){ KB3D_FAIL(e.error||e.message); });
@@ -115,17 +133,17 @@ function sampleSwing(u){            // u in [0,1): starts at the top (float)
 
 // ---------- load body ----------
 document.getElementById('close').onclick=()=>parent.postMessage('kb3d-close','*');
-KB3D_STEP='downloading the model'; const KM=parent.KB_MODEL; const fail=t=>{document.getElementById('load').textContent=t; throw new Error(t);};
+KB3D_STEP='downloading the model'; const MV=(parent.KB3D&&parent.KB3D.ver)||'1', KM=p=>parent.KB_MODEL(p,MV); const fail=t=>{document.getElementById('load').textContent=t; throw new Error(t);};
 if(!KM) fail('Open this from the app.');
-const [jb,bb,mb,pb]=await Promise.race([Promise.all(['swing/body.json','swing/body.bin.gz','swing/muscles.jpg','swing/bump.jpg'].map(p=>KM(p))),new Promise((_,no)=>setTimeout(()=>no(new Error('download timed out after 30 s')),30000))]);
+const [jb,bb,mb,pb]=await Promise.race([Promise.all(((parent.KB3D&&parent.KB3D.files)||['swing/body.json','swing/body.bin.gz','swing/muscles.jpg','swing/bump.jpg']).map(p=>KM(p))),new Promise((_,no)=>setTimeout(()=>no(new Error('download timed out after 30 s')),30000))]);
 // Copy everything into this frame's own memory: iPhone Safari can stall on blobs and streams handed over from the app page.
 const ab=async b=>new Uint8Array(await b.arrayBuffer()).slice();
 if(!jb||!bb||!mb||!pb) fail('Couldn\'t load the 3D model. Check you\'re signed in and online, then try again.');
-KB3D_STEP='unpacking the model'; const meta=JSON.parse(new TextDecoder().decode(await ab(jb)));
+KB3D_STEP='unpacking the model'; KB3D_MARK('downloaded'); const meta=JSON.parse(new TextDecoder().decode(await ab(jb)));
 const buf=gunzipSync(await ab(bb)).slice().buffer;
 const texFrom=async b0=>{ const b=new Blob([await ab(b0)],{type:'image/jpeg'}); let im; try{ im=await createImageBitmap(b); }catch(e){ im=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('image decode failed')); i.src=URL.createObjectURL(b); }); } const t=new THREE.Texture(im); t.needsUpdate=true; return t; };
 const nv=meta.nv, nt=meta.nt; let o=0;
-const pos=new Float32Array(buf,o,nv*3); o+=nv*12;
+let pos; if(meta.qpos){ const q=new Uint16Array(buf,0,nv*3), mn=meta.qpos.min, sc=meta.qpos.scale; pos=new Float32Array(nv*3); for(let i=0;i<nv*3;i++) pos[i]=mn[i%3]+q[i]*sc[i%3]; o=(nv*6+3)&~3; } else { pos=new Float32Array(buf,o,nv*3); o+=nv*12; }
 const idx=new Uint32Array(buf,o,nt*3); o+=nt*12;
 const nrm=new Int8Array(buf,o,nv*3); o+=nv*3;
 const sidx=new Uint8Array(buf,o,nv*4); o+=nv*4;
@@ -167,14 +185,14 @@ const STYLES={
   terracotta:{bone:0xe6d3ad, rest:0x9c4626, mid:0xe2733a, hot:0xff3a16, tendon:0xead9b4, core:0xc9b087, skin:0xd9bf94, eye:0xf1ece2,
     stripe:0.24, glow:1, bg:'radial-gradient(110% 85% at 50% 35%, #46464a, #1b1b1d 75%)', shadow:0.45, exposure:1.05, dark:true},
   grey:{bone:0xd8d8d6, rest:0xd8d8d6, mid:0xe5aaa3, hot:0xd9473d, tendon:0xd8d8d6, core:0xcfcfcd, skin:0xdcdcda, eye:0xd8d8d6,
-    stripe:0.10, glow:0.25, bg:'radial-gradient(110% 85% at 50% 35%, #ffffff, #e4e4e4 75%)', shadow:0.22, exposure:1.0, dark:false},
+    stripe:0.10, glow:0.25, bg:'radial-gradient(90% 70% at 50% 38%,#2c2526 0%,#161213 62%,#0f0c0c 100%)', shadow:0.5, exposure:1.0, dark:false},
 };
 let ST=STYLES.terracotta;
 const BONE=new THREE.Color(), REST=new THREE.Color(), MID=new THREE.Color(), HOT=new THREE.Color(), TENDON=new THREE.Color(), CORE=new THREE.Color(), SKIN=new THREE.Color(), EYE=new THREE.Color();
 const gGlow=new Float32Array(NG), gStr=new Float32Array(NG), gHide=new Float32Array(NG), noHide=new Float32Array(NG);
 const CLOTH=new THREE.Color(0xa4a4a2);
 const MUSCLE=GROUPS.map(g=>!['bone','tendon','core','skin','eye','eyeM'].includes(g));
-KB3D_STEP='loading the textures'; const musTex=await texFrom(mb); musTex.flipY=false; musTex.colorSpace=THREE.NoColorSpace; musTex.anisotropy=8;
+KB3D_MARK('unpacked'); KB3D_STEP='loading the textures'; const musTex=await texFrom(mb); musTex.flipY=false; musTex.colorSpace=THREE.NoColorSpace; musTex.anisotropy=8;
 const DETAIL={value:1.0};
 const bumpTex=await texFrom(pb); bumpTex.flipY=false; bumpTex.colorSpace=THREE.NoColorSpace; bumpTex.anisotropy=8;
 function makeMat(hide,strMul,opts){
@@ -230,7 +248,7 @@ const skeleton=new THREE.Skeleton(bones, bones.map(()=>new THREE.Matrix4()));
 
 // ---------- scene ----------
 const stage=document.getElementById('stage');
-KB3D_STEP='starting WebGL'; const renderer=new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:/[?#].*still/.test(location.href)});
+KB3D_MARK('textures'); KB3D_STEP='starting WebGL'; const renderer=new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:/[?#].*still/.test(location.href)});
 renderer.debug.onShaderError=(gl,prog,vs,fs)=>KB3D_FAIL('shader: '+(gl.getShaderInfoLog(vs)||'')+(gl.getShaderInfoLog(fs)||'')+(gl.getProgramInfoLog(prog)||''));
 renderer.domElement.addEventListener('webglcontextlost',()=>KB3D_FAIL('the phone dropped the 3D graphics (memory)'));
 renderer.setClearColor(0,0); renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
@@ -343,6 +361,7 @@ function pose(u){
     else gCol[i].copy(REST);
   }
   const ph = dir>0 ? (th<rad(-15)?0:th<rad(55)?1:2) : (th>rad(30)?2:th>rad(-30)?3:0);
+  if(window.__ph!==ph){ window.__ph=ph; document.querySelectorAll('#steps span').forEach((e,k)=>e.classList.toggle('on',k===ph)); }
   document.getElementById('phase').textContent=EX.phases[ph][0];
   document.getElementById('cuetext').textContent=EX.phases[ph][1];
 }
@@ -353,27 +372,25 @@ const VIEWS={ side:[3.9,1.1,0.15], front:[0.0,1.15,3.9], angle:[3.0,1.4,2.7] };
 function setView(v){ camera.position.set(...VIEWS[v]); controls.target.set(0,0.93,0.12); controls.update();
   document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v)); }
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
-document.getElementById('play').addEventListener('click',e=>{ playing=!playing; e.target.textContent=playing?'Pause':'Play'; });
-document.getElementById('slow').addEventListener('click',e=>{ speed=speed===1?0.35:1; e.target.classList.toggle('on',speed!==1); });
+const PAUSE='<rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/>', PLAY='<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>';
+document.getElementById('play').addEventListener('click',()=>{ playing=!playing; document.getElementById('pi').innerHTML=playing?PAUSE:PLAY; document.getElementById('play').setAttribute('aria-label',playing?'Pause':'Play'); });
+document.getElementById('slow').addEventListener('click',()=>{ speed=speed===1?0.35:1; document.getElementById('slow').classList.toggle('on',speed!==1); });
 function setStyle(k){ ST=STYLES[k];
   BONE.set(ST.bone); REST.set(ST.rest); MID.set(ST.mid); HOT.set(ST.hot); TENDON.set(ST.tendon); CORE.set(ST.core); SKIN.set(ST.skin); EYE.set(ST.eye);
   stage.style.background=ST.bg; DETAIL.value=ST.dark?1.0:0.75; floor.material.opacity=ST.shadow; renderer.toneMappingExposure=ST.exposure;
-  stage.classList.toggle('light',!ST.dark);
   document.querySelectorAll('[data-style]').forEach(b=>b.classList.toggle('on',b.dataset.style===k));
   const lg=document.getElementById('legend'); lg.innerHTML='';
-  [[ST.hot,'Main: '+EX.m1.join(', ')],[ST.mid,'Also: '+EX.m2.join(', ')],[ST.rest,'Resting'],[ST.tendon,'Tendon and bone']].forEach(([c,t])=>{
-    const sp=document.createElement('span'), i=document.createElement('i'); i.style.background='#'+c.toString(16).padStart(6,'0'); sp.append(i,t); lg.append(sp); });
-  try{ localStorage.setItem('kbAnatomyStyle',k); }catch(e){}
+  const cap=t=>t[0].toUpperCase()+t.slice(1);
+  [...EX.m1.map(t=>[ST.hot,t,'m1']),...EX.m2.map(t=>[ST.mid,t,''])].forEach(([c,t,k])=>{
+    const sp=document.createElement('span'), i=document.createElement('i'); sp.className='chip '+k; i.style.background='#'+c.toString(16).padStart(6,'0'); sp.append(i,cap(t)); lg.append(sp); });
 }
 document.querySelectorAll('[data-style]').forEach(b=>b.addEventListener('click',()=>setStyle(b.dataset.style)));
-let saved='grey'; try{ saved=localStorage.getItem('kbAnatomyStyle')||saved; }catch(e){}
-if(saved==='sculpt') saved='grey';
-setStyle(STYLES[saved]?saved:'grey');
+setStyle('grey');
 window.__style=setStyle;
 setView('angle');
 function resize(){ const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(stage); resize();
-function loop(now){ const dt=Math.min(0.05,(now-last)/1000); last=now;
+function loop(now){ if(!__t.firstFrame){ KB3D_MARK("firstFrame"); } const dt=Math.min(0.05,(now-last)/1000); last=now;
   if(playing) clock+=dt*speed/PERIOD;
   pose(((clock%1)+1)%1); controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop); }
 window.__cam=(p,t)=>{camera.position.set(...p);controls.target.set(...t);controls.update();renderer.render(scene,camera);};

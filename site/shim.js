@@ -97,19 +97,35 @@
   ready();
   sb.auth.onAuthStateChange(ev => {
     if (ev !== "SIGNED_OUT" || !signedIn) return;
-    signedIn = false; setTimeout(() => Object.keys(listeners).forEach(notify), 0);
+    signedIn = false; mclear(); setTimeout(() => Object.keys(listeners).forEach(notify), 0);
   });
   // 3D demo models: private bucket, readable only by the owner's signed-in account. Returns a Blob, or null.
-  window.KB_MODEL = async path => {
+  // Kept on the phone after the first load (IndexedDB "kb-models", one entry per account + model version),
+  // so later opens skip the download. Deleted on sign-out, and never kept for anyone who isn't signed in.
+  const MDB = () => new Promise((ok, no) => { const r = indexedDB.open("kb-models", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const mdo = (mode, fn) => MDB().then(db => new Promise((ok, no) => { const t = db.transaction("f", mode), st = t.objectStore("f"); let out; Promise.resolve(fn(st)).then(v => out = v); t.oncomplete = () => { db.close(); ok(out); }; t.onerror = () => { db.close(); no(t.error); }; }));
+  const mget = k => mdo("readonly", st => new Promise(ok => { const r = st.get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); })).catch(() => null);
+  const mput = (k, v, prefix) => mdo("readwrite", st => { const r = st.openCursor(); r.onsuccess = () => { const c = r.result; if (!c) return; if (String(c.key).endsWith("|" + k.split("|").pop()) && c.key !== k) c.delete(); else if (!String(c.key).startsWith(prefix)) c.delete(); c.continue(); }; st.put(v, k); }).catch(() => {});
+  const mclear = () => new Promise(ok => { try { const r = indexedDB.deleteDatabase("kb-models"); r.onsuccess = r.onerror = r.onblocked = () => ok(); } catch (e) { ok(); } });
+  const inflight = {};
+  window.KB_MODEL = async (path, ver = "1") => {
     if (!signedIn) return null;
-    try { const { data, error } = await sb.storage.from("kb-models").download(path); return error ? null : data; } catch (e) { return null; }
+    const { data: ses } = await sb.auth.getSession(); const uid = ses && ses.session && ses.session.user && ses.session.user.id;
+    if (!uid) return null;
+    const key = uid + "|" + ver + "|" + path;
+    if (inflight[key]) return inflight[key];
+    return inflight[key] = (async () => {
+      const hit = await mget(key); if (hit) return hit;
+      try { const { data, error } = await sb.storage.from("kb-models").download(path); if (error || !data) return null; await mput(key, data, uid + "|"); return data; } catch (e) { return null; }
+    })().finally(() => setTimeout(() => delete inflight[key], 0));
   };
+  window.KB_MODEL_CLEAR = mclear;
   // Diagnostics from the 3D viewer: one row per failure in kb_docs (coll "diag"), owner-only like the rest.
   window.KB_LOG = async (kind, data) => {
     try { if (!signedIn) return; await sb.from("kb_docs").upsert({ coll: "diag", id: kind + "-" + Date.now(), data: { ...data, at: new Date().toISOString() } }); } catch (e) {}
   };
   window.KB_SIGNIN = () => showGate();
-  window.KB_SIGNOUT = async () => { await sb.auth.signOut({ scope: "local" }); LS.del("kb-cache"); LS.del("kb-queue"); LS.del("kb-stuck"); location.reload(); };
+  window.KB_SIGNOUT = async () => { await sb.auth.signOut({ scope: "local" }); await mclear(); LS.del("kb-cache"); LS.del("kb-queue"); LS.del("kb-stuck"); location.reload(); };
 
   /* ---------------- Local-first document store ---------------- */
   const cache = LS.get("kb-cache", {});       // {coll:{id:data}}
