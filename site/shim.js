@@ -428,7 +428,7 @@
   const mhCss = `.mhv .mhs{display:flex;justify-content:space-between;gap:12px;margin:12px 4px 12px}
 .mhv .mhs>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-width:0}
 .mhv .mhs b{font-size:40px;color:#fff;line-height:1}
-.mhv .mhs span{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.35;color:var(--ink)}
+.mhv .mhs span{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.35;color:var(--ink)}
 .bm.heat .sil{filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px rgba(255,255,255,.9)) drop-shadow(0 0 9px rgba(255,255,255,.3))}
 .bm.heat .body{height:min(64vh,470px)}
 .bm.heat .dc:not(.ht):not(.sel) ellipse{stroke:none}
@@ -456,7 +456,7 @@
 .mtb .mic .mt path{fill:#e8605a;filter:none}
 .mtb:active .mic{transform:scale(.92)}
 .mtb b{font-size:13px;font-weight:600;margin-top:3px}
-.mtb small{font-size:10.5px;color:var(--mute);line-height:1.15;text-align:center}
+.mtb small{font-size:12px;color:var(--mute);line-height:1.15;text-align:center}
 @media (prefers-reduced-motion:reduce){.mtb{animation:none}}`;
   domReady().then(() => { if (!document.getElementById("kbmhcss")) { const st = document.createElement("style"); st.id = "kbmhcss"; st.textContent = mhCss; document.head.appendChild(st); } });
   document.addEventListener("click", ev => {
@@ -499,10 +499,10 @@
 .xv small{font-size:12px;color:color-mix(in srgb,var(--ka) 60%,var(--mute))}
 .xs .xmi{margin-left:auto;display:flex;gap:2px}
 .xin{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--kc) 30%,#151213);border-radius:12px;padding:12px 14px;margin-bottom:10px}
-.xin span{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ka)}
+.xin span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ka)}
 .xin b{font-size:20px;color:var(--ka)}
 .xbi .mus{padding:2px 2px 4px}
-.xn h4{margin:12px 0 4px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--ka) 70%,var(--mute))}
+.xn h4{margin:12px 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--ka) 70%,var(--mute))}
 .xn p,.xn li{font-size:14px;line-height:1.45;margin:0}
 .xn ul{margin:0;padding-left:18px}.xn li+li{margin-top:3px}
 .xa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.xa .btn{width:100%;justify-content:center}

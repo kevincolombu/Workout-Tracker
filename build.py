@@ -300,6 +300,49 @@ PATCHES += [
     ('// ---------- data\nroute();', _src("nav.js") + '\n// ---------- data\nroute();'),
 ]
 
+# ---- UX review, 31 Dec 2026 (src/ux.js holds the behaviour and styles; these are the markup changes) ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("ux.js") + '\n// ---------- data\nroute();'),
+    # leaving a workout keeps it running (S.away); a Resume bar shows on the other screens
+    ('  if(S.act)return vSession();', '  if(inSess())return vSession();'),
+    ('const vTrainK=()=>S.act?vTrain()', 'const vTrainK=()=>inSess()?vTrain()'),
+    ('const draw=()=>{', 'const draw=()=>{if(!S.act)S.away=false;'),
+    ('toggle("insess",!!S.act&&S.v==="train")', 'toggle("insess",inSess()&&S.v==="train")'),
+    ('keepEdits();after();lockDraw();fuBadge();', 'keepEdits();after();lockDraw();fuBadge();rsmDraw();'),
+    ('data-a="cancel" aria-label="Discard session"', 'data-a="sleave" aria-label="Home, workout keeps running"'),
+    ('ask("Session in progress","Finish or discard the current session first.","OK",()=>{});return}',
+     'ask("Workout already running","Finish "+S.act.name+" before you start another.","Back to workout",()=>acts.sresume());S.sheet.keep="Not now";draw();return}'),
+    # last card and finish sheet
+    ('${dn} sets in ${fmtEl(clk(a))}. Tap Finish to save it to your history.</p></div>', '${dn} sets in ${fmtEl(segsOf(a).wo)}.</p><div class="nowb"><button class="btn p big" data-a="finish">Finish and save</button></div></div>'),
+    # numbers
+    ('avg=secs.length?secs.reduce((x,y)=>x+y,0)/secs.length:0;', 'avg=(l=>l.length?l.reduce((x,y)=>x+y,0)/l.length:0)(setSecs(a));'),
+    ('<b>${fmtEl(avg*1000)}</b>', '<b>${avg?fmtEl(avg*1000):"–"}</b>'),
+    ('const sMin=s=>Math.round(((s.active||0)', 'const sMin=s=>Math.round((s.seg?.wo||(s.active||0)'),
+    ('if(id===next)why.push("Next in your rotation");why.push(lr?(ds<1?"Done today":"Last done "+Math.floor(ds)+" day"+(Math.floor(ds)===1?"":"s")+" ago"):"Not done yet");',
+     'why.push(lr?(agoD(lr.start)<1?"Done today":agoD(lr.start)===1?"Done yesterday":"Last done "+agoD(lr.start)+" days ago"):"Not done yet");'),
+    ('return{id,r,s:Math.min(ds,14)+(id===next?3:0)+hits.length*1.5-(ds<1?20:0),why}});\n  return sc.sort((a,b)=>b.s-a.s)};',
+     'return{id,r,s:Math.min(ds,14)+(id===next?3:0)+hits.length*1.5-(lr&&agoD(lr.start)<1?20:0),why}});\n  sc.sort((a,b)=>b.s-a.s);if(sc[0].id===next)sc[0].why.unshift("Next in your rotation");return sc};'),
+    ('${wSets} / 288</span>', '${wSets} / ${setGoal()}</span>'),
+    ('Math.min(1,wSets/288)', 'Math.min(1,wSets/setGoal())'),
+    ('const wkStats=from=>{const to=from+WK+3600000;', 'const wkStats=(from,upto)=>{const to=upto||from+WK+3600000;'),
+    ('a=wkStats(cw),b=wkStats(lw),st=streaks();', 'a=wkStats(cw),b=wkStats(lw,day0(lw,(new Date().getDay()+6)%7+1)),st=streaks();'),
+    ('Compared with last week${b.n?` (${b.n} session${b.n===1?"":"s"})`:""}.', 'Compared with last week by the same day${b.n?` (${b.n} session${b.n===1?"":"s"})`:""}.'),
+    ("`${a.n} so far. 4 isn't reachable on weekdays now, so make the next one count.`", '`${a.n} so far this week. ${left?left+" weekday"+(left===1?"":"s")+" left.":"A fresh week starts Monday."}`'),
+    ('return `Last time ${h0.n}×${h0.amt}${h0.unit==="reps"?"":unitL(h0.unit)}×${h0.nb>1?h0.nb+"×":""}${h0.load}kg`', 'return `Last time ${h0.n}×${h0.amt}${h0.unit==="reps"?"":unitL(h0.unit)} · ${+h0.load?(h0.nb>1?h0.nb+"×":"")+h0.load+"kg":"BW"}`'),
+    ('const bits=[s.pre?.stretch?.done', 'const bits=[s.seg?.wu?"warm-up "+Math.round(s.seg.wu/60000)+" min":"",s.seg?.wd?"warm-down "+Math.round(s.seg.wd/60000)+" min":"",s.pre?.stretch?.done'),
+    # exercise rows: sets × amount on the left, load only below the name
+    ('<span class="rx">${a.rounds} × ${esc(i.amount)}</span>', '<span class="rx"><span class="${ca?"ov":""}">${a.rounds} × ${esc(i.amount)}${i.unit&&i.unit!=="reps"?" "+esc(unitL(i.unit)):""}</span>${i.perSide?"<em>each side</em>":""}</span>'),
+    ('${esc(loadTxt(i.load,i.n,e.equip))}</span> × <span class="${ca?"ov":""}">${esc(i.amount)}</span> ${esc(unitL(i.unit))}${i.t?', '${esc(loadTxt(i.load,i.n,e.equip))}</span>${i.sets>1?` · ${i.sets} sets a round`:""}${i.t?'),
+    # library filters
+    ('<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,11em);gap:8px;margin-bottom:8px"><input type="search" id="q"', '<div style="margin-bottom:8px"><input type="search" id="q"'),
+    ('<div class="chips" style="margin-bottom:12px"><button class="chip ${!S.tag', '<div class="chips ftags" style="margin-bottom:12px"><button class="chip ${!S.tag'),
+    # one title per screen
+    ('<div class="bar"><h2>Your <em>insights</em></h2><span class="sm mute">${sesList().length} session${sesList().length===1?"":"s"} logged</span></div>', ''),
+    ('<div class="bar"><h2>Training <em>history</em></h2></div><div class="empty">No sessions', '<div class="empty">No sessions'),
+    ('if(t)t.textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}\n', 'if(t)t.textContent=(S.v==="history"||S.v==="insights")&&S.got>=3?sesList().length+" session"+(sesList().length===1?"":"s")+" logged":d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}\n'),
+]
+REPLACE_ALL += [("Finish or discard the current session first", "Finish the workout that's running first")]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
@@ -307,5 +350,37 @@ for old, new in PATCHES:
     s = s.replace(old, new)
 for old, new in REPLACE_ALL:
     s = s.replace(old, new)
+
+# ---- UX review: moves too long for exact-match patches ----
+def cut(a, b):
+    """Take out the text from a up to (not including) b; a must appear exactly once."""
+    global s
+    if s.count(a) != 1:
+        sys.exit(f"cut matched {s.count(a)} times: {a[:60]!r}")
+    i = s.index(a); j = s.index(b, i); t = s[i:j]; s = s[:i] + s[j:]
+    return t
+def put(old, new):
+    global s
+    if s.count(old) != 1:
+        sys.exit(f"put matched {s.count(old)} times: {old[:60]!r}")
+    s = s.replace(old, new)
+# workout screen: the current step sits right under the title; stats, split bar and music follow it
+stats = cut('\n  <div class="sstats">', '</div>\n  ${segBar(a)}${musicBar(a)}')
+put('</div>\n  ${segBar(a)}${musicBar(a)}', '</div>\n  ')
+put('${allDone?"":bailBtn()}', '<div class="smore">' + stats.strip() + '${segBar(a)}${musicBar(a)}</div>${allDone?"":bailBtn()}')
+cut('<div class="bar"><h2>Training <em>history</em></h2><span class="sm mute">${all.length} session${all.length===1?"":"s"}</span></div>${hStrip(all)}', '${hStrip(all)}')
+# finish sheet: Save is the big button, always in view
+foot = cut('<div class="cfb">${c.alt?`<button class="btn d" data-a="cfalt">', '`;')
+put('const confirmForm=c=>`', 'const cfFoot=c=>c.alt?`<div class="cfin"><button class="btn p big" data-a="yes">${esc(c.ok)}</button><div><button class="btn g d" data-a="cfalt">${esc(c.alt.ok)}</button><button class="btn g" data-a="close">${esc(c.keep||"Keep")}</button></div></div>`:`' + foot + '`;\nconst confirmForm=c=>`')
+i = s.index("const confirmForm=c=>`"); j = s.index("`;", s.index('placeholder="Notes: how it felt', i)); s = s[:j] + "${cfFoot(c)}" + s[j:]
+# named tabs
+import re
+for v, l in [("train", "Home"), ("library", "Library"), ("history", "History"), ("insights", "Insights"), ("nutrition", "Nutrition")]:
+    s, n = re.subn(r'(<a href="#%s" data-v="%s"[^>]*>.*?</svg>)(</a>)' % (v, v), r'\1<span>%s</span>\2' % l, s, count=1, flags=re.S)
+    if n != 1:
+        sys.exit("tab not found: " + v)
+put('data-v="train" aria-label="Train" title="Train"', 'data-v="train" aria-label="Home" title="Home"')
+# no text under 12 px
+s = re.sub(r'font-size:(?:10|10\.5|11|11\.5)px', 'font-size:12px', s)
 open(out, "w", encoding="utf-8").write(s)
 print("ok", len(s))
