@@ -114,8 +114,8 @@ Object.assign(acts,{
 .kbtempo{margin-top:12px}
 .nudge{margin:6px 0 4px;display:grid;gap:4px}.nudge>span{font-size:12.5px;color:#ff8a8e}.nudge>div{display:flex;gap:6px;flex-wrap:wrap}.nudge .hvyb{margin:0}
 .xt.cue1 b,.xt.cue2 b{animation:cuep .9s ease}
-@keyframes cuep{0%{color:#fff;text-shadow:0 0 0 #e2383f}30%{color:#ff5a60;text-shadow:0 0 18px #e2383f}100%{text-shadow:0 0 0 transparent}}
-body.restcue::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 0 4px #e2383f,inset 0 0 80px rgba(226,56,63,.55);animation:rcue 1.3s ease forwards}
+@keyframes cuep{0%{color:#fff;text-shadow:0 0 0 #3d8bff}30%{color:#8fbcff;text-shadow:0 0 18px #3d8bff}100%{text-shadow:0 0 0 transparent}}
+body.restcue::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 0 4px #8fbcff,inset 0 0 90px rgba(61,139,255,.75);animation:rcue 1.3s ease forwards}
 @keyframes rcue{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){body.restcue::after{animation:none;opacity:.6}}
 `;document.head.appendChild(st)}

@@ -909,8 +909,8 @@ const vSession=()=>{
   <div class="sdots">${a.items.flatMap((i,k)=>Array.from({length:a.rounds},(_,r)=>`<i class="${i.done[r+1]?"on":""}"></i>`)).join("")}</div></div>
   ${!allDone&&ci&&preStep(a,dn)?stepCard(a,preStep(a,dn),dn):!allDone&&ci&&a.rbrk&&!a.curSince?roundBreak(a):!allDone&&ci?`<div class="card now ${S.anim==="now"?"slide":""}">${S.burst&&Date.now()-S.burst<900?`<span class="burst" aria-hidden="true"><i></i><i></i><b>${ICO.chk}</b></span>`:""}<div class="lbl r">${a.run&&!a.curSince?"Up next":"Now"} · round ${cr}</div>
   <div class="nowg"><div><h2 style="font-size:26px">${esc(ci.name)}</h2>${(()=>{const ll=lastLine(ci.ex),hv=heavier(ci.ex,ci.load);return (ll?`<div class="lastl">${esc(ll)}</div>`:"")+nudgeHTML(ci,a.cur)})()}<button class="nowv" data-a="texp" data-k="${a.cur}">${esc(loadTxt(ci.load,ci.n,ce.equip))} × ${esc(ci.amount)} ${esc(unitL(ci.unit))}${ci.perSide?" each side":""}${ci.sets>1?" × "+ci.sets:""} <span class="mute">· edit</span></button></div>
-  <div class="xt ${a.run&&!a.curSince?"rest":""}"><b id="xt">${fmtEl(a.run&&!a.curSince?restT(a):setT(a))}</b><span>${a.run&&!a.curSince?"resting":"this set"}</span></div></div>
-  <div class="nowb">${a.run&&a.curSince?`<button class="btn p big" data-a="sdone">✓ Set done</button>`:a.run?`<button class="btn p big" data-a="sset">▶ Start set</button>`:`<button class="btn p big" data-a="sgo">${a.acc?"Resume":"Start"} timer</button>`}<button class="btn" data-a="sskip">Skip</button><button class="btn g" data-a="einfo" data-id="${esc(ci.ex)}">Form</button></div></div>`
+  <div class="xt ${a.run&&!a.curSince?"rest"+(BR==="off"?"":" brx"):""}">${a.run&&!a.curSince?brDisc():""}<b id="xt">${fmtEl(a.run&&!a.curSince?restT(a):setT(a))}</b>${a.run&&!a.curSince?brWord()||"<span>resting</span>":"<span>this set</span>"}</div></div>
+  <div class="nowb">${a.run&&a.curSince?`<button class="btn p big" data-a="sdone">✓ Set done</button>`:a.run?`<button class="btn p big" data-a="sset">▶ Start set</button>`:`<button class="btn p big" data-a="sgo">${a.acc?"Resume":"Start"} timer</button>`}<button class="btn" data-a="sskip">Skip</button><button class="btn g" data-a="einfo" data-id="${esc(ci.ex)}">Form</button></div>${a.run&&!a.curSince?brChip():""}</div>`
   :allDone&&postStep(a)?addRoundBtn(a)+stepCard(a,postStep(a),dn):allDone?addRoundBtn(a)+`<div class="card now slide"><h2>All <em>done</em></h2><p class="mute">${dn} sets in ${fmtEl(segsOf(a).wo)}.</p><div class="nowb"><button class="btn p big" data-a="finish">Finish and save</button></div></div>`:""}<div class="smore"><div class="sstats"><div class="sbig"><small>Elapsed</small><b id="elt" class="${clk(a)>=3600000?"hr":""}">${fmtEl(clk(a))}</b></div><div><small>Sets</small><b><span class="cnt" data-id="w1" data-v="${dn}">${dn}</span><em>/${tot}</em></b></div><div><small>Moved</small><b><span class="cnt" data-id="w2" data-v="${actVol(a)}">${Math.round(actVol(a)).toLocaleString()}</span><em>kg</em></b></div><div><small>Avg set</small><b>${avg?fmtEl(avg*1000):"–"}</b></div><div><small>Avg rest</small><b>${(a.rests||[]).length?fmtEl((a.rests.reduce((t,x)=>t+x.ms,0))/a.rests.length):"–"}</b></div></div>${segBar(a)}${musicBar(a)}</div>${allDone?"":bailBtn()}
   ${(()=>{const P=a.pre,w=P.warm,km=Math.round(w.speed*w.min/60*100)/100,op=S.exp==="warm",stp=(f,d,lab,u,v)=>`<div><small>${lab}</small><div class="step"><button data-a="prest" data-f="${f}" data-d="${-d}" aria-label="Less">−</button><input type="number" inputmode="decimal" data-pf="${f}" value="${v}"><button data-a="prest" data-f="${f}" data-d="${d}" aria-label="More">+</button></div><small class="mute">${u}</small></div>`;
   return `<div class="sec2"><h3>Before round 1</h3><span class="mute sm">${P.stretch.done?"Stretched":P.stretch.skip?"Stretch skipped":"Stretch first"}${w.done?" · warmed up":""}</span></div>
@@ -1077,10 +1077,10 @@ const draw=()=>{if(!S.act)S.away=false;
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===S.v));
   if(S.got<3){app.innerHTML=S.err?`<div class="empty">${esc(S.err)}</div>`:`<p class="empty">Loading your library…</p>`}
   else paint(app,({train:vTrainK,library:vLib,history:vHistK,insights:vInsights,nutrition:vFuel,account:vAcct}[S.v]||vTrain)());
-  const s=S.sheet;paint(sh,s?`<div class="dim" data-a="dimclose"><div class="sheet" role="dialog" aria-modal="true">${s.k==="rep"?repForm(s):s.k==="custom"?customForm(s):s.k==="info"?infoForm(s.id):s.k==="ex"?exForm(s.e):s.k==="dup"?dupForm(s):s.k==="pick"?pickForm():s.k==="spl"?splForm(s):s.k==="hedit"?heditForm(s):s.k==="fuitem"?fuItemForm(s):s.k==="fuday"?fuDayForm(s):s.k==="fupaste"?fuPasteForm(s):s.k==="fuinfo"?fuInfoForm(s):s.k==="libadd"?libAddForm():s.k==="std"?stdForm():s.k==="mdi"?mdInfoForm(s):s.k==="mdb"?mdBuildForm(s):s.k==="mde"?mdEditForm(s):s.k==="mda"?mdAddForm():s.k==="gear"?grForm(s):confirmForm(s)}</div></div>`:"");
+  const s=S.sheet;paint(sh,s?`<div class="dim" data-a="dimclose"><div class="sheet" role="dialog" aria-modal="true">${s.k==="rep"?repForm(s):s.k==="custom"?customForm(s):s.k==="info"?infoForm(s.id):s.k==="ex"?exForm(s.e):s.k==="dup"?dupForm(s):s.k==="pick"?pickForm():s.k==="spl"?splForm(s):s.k==="hedit"?heditForm(s):s.k==="fuitem"?fuItemForm(s):s.k==="fuday"?fuDayForm(s):s.k==="fupaste"?fuPasteForm(s):s.k==="fuinfo"?fuInfoForm(s):s.k==="libadd"?libAddForm():s.k==="br"?brForm():s.k==="std"?stdForm():s.k==="mdi"?mdInfoForm(s):s.k==="mdb"?mdBuildForm(s):s.k==="mde"?mdEditForm(s):s.k==="mda"?mdAddForm():s.k==="gear"?grForm(s):confirmForm(s)}</div></div>`:"");
   if(s&&!S.hadSheet&&!RM){const q=sh.querySelector(".sheet");q&&q.classList.add("up")}S.hadSheet=!!s;
   if(S.anim==="enter")app.classList.add("enter");else app.classList.remove("enter");
-  keepEdits();after();lockDraw();fuBadge();rsmDraw();
+  keepEdits();after();lockDraw();fuBadge();rsmDraw();brGo();
 };
 const carTo=j=>{const c=document.getElementById("car");if(!c)return;const n=c.children.length;j=Math.max(0,Math.min(n-1,j));c.children[j].scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest",inline:"start"})};
 const carSync=()=>{const c=document.getElementById("car");if(!c)return;if(S.car&&!c.dataset.init){c.dataset.init=1;c.scrollLeft=c.children[Math.min(S.car,c.children.length-1)].offsetLeft-c.offsetLeft}const edge=()=>{const w=document.getElementById("carw");if(!w)return;w.classList.toggle("st",c.scrollLeft<8);w.classList.toggle("en",c.scrollLeft+c.clientWidth>c.scrollWidth-8)};edge();const depth=()=>{return;const cw=c.clientWidth;[...c.children].forEach(ch=>{const d=Math.min(1,Math.abs(ch.offsetLeft-c.offsetLeft-c.scrollLeft)/cw);ch.style.transform=`scale(${1-d*.06})`;ch.style.opacity=1-d*.35})};depth();let rq=0;c.onscroll=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;edge();depth()});const w=c.children[0]?.offsetWidth+12||1;const j=Math.round(c.scrollLeft/w);if(j!==S.car){S.car=j;document.querySelectorAll(".cdots i").forEach((d,k)=>d.classList.toggle("on",k===j))}}};
@@ -1345,8 +1345,8 @@ Object.assign(acts,{
 .kbtempo{margin-top:12px}
 .nudge{margin:6px 0 4px;display:grid;gap:4px}.nudge>span{font-size:12.5px;color:#ff8a8e}.nudge>div{display:flex;gap:6px;flex-wrap:wrap}.nudge .hvyb{margin:0}
 .xt.cue1 b,.xt.cue2 b{animation:cuep .9s ease}
-@keyframes cuep{0%{color:#fff;text-shadow:0 0 0 #e2383f}30%{color:#ff5a60;text-shadow:0 0 18px #e2383f}100%{text-shadow:0 0 0 transparent}}
-body.restcue::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 0 4px #e2383f,inset 0 0 80px rgba(226,56,63,.55);animation:rcue 1.3s ease forwards}
+@keyframes cuep{0%{color:#fff;text-shadow:0 0 0 #3d8bff}30%{color:#8fbcff;text-shadow:0 0 18px #3d8bff}100%{text-shadow:0 0 0 transparent}}
+body.restcue::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 0 4px #8fbcff,inset 0 0 90px rgba(61,139,255,.75);animation:rcue 1.3s ease forwards}
 @keyframes rcue{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){body.restcue::after{animation:none;opacity:.6}}
 `;document.head.appendChild(st)}
@@ -1371,6 +1371,7 @@ const LKR=44,LKL=2*Math.PI*LKR;
 const lkRing=(st,ms)=>{const f=st==="rest"?Math.min(1,ms/30000):st==="set"?1:0;
   return `<svg class="lkring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${LKR}" class="lkr0"/><circle cx="50" cy="50" r="${LKR}" class="lkr1" stroke-dasharray="${LKL}" stroke-dashoffset="${LKL*(1-f)}" transform="rotate(-90 50 50)"/>${st==="rest"?`<circle cx="50" cy="6" r="2.4" class="lkm ${ms>=30000?"on":""}"/><circle cx="50" cy="94" r="2.4" class="lkm ${ms>=15000?"on":""}"/>`:""}</svg>`};
 const lkLine=(i,ce)=>`${esc(loadTxt(i.load,i.n,ce.equip))} × ${esc(i.amount)} ${esc(unitL(i.unit))}${i.perSide?" each side":""}${i.sets>1?" × "+i.sets:""}`;
+const lkGoTxt=ms=>(ms>=30000?"Go when ready · tap":ms>=15000?"15 s up · tap":"Tap")+" to start the set";
 let LKK=null,LKP=-1;
 const lkMain=a=>{const st=lkState(a),cr=curRound(a),ci=a.items[a.cur],ce=ci?exOf(ci.ex):{};
   const top=`<div class="lkt"><button class="lkx" data-a="lunlock" aria-label="Leave lock in mode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="lkr">${st==="done"?"All rounds done":"Round "+cr+" of "+a.rounds}</span><span class="lke"><b id="lke" class="dot">${fmtEl(clk(a))}</b></span></div>`;
@@ -1389,10 +1390,10 @@ const lkMain=a=>{const st=lkState(a),cr=curRound(a),ci=a.items[a.cur],ce=ci?exOf
   return top+`<button class="lkz lktap ${st} ${adv}" data-a="ltap" aria-label="${hint}">
   <div class="lkst">${big}</div>
   <div class="lkprev lks1">${pi?`<span class="lkck">${ICO.chk}</span><span><b>${esc(pi.name)}</b><small>${esc(prev.d.load?prev.d.load+" kg × ":"")}${esc(prev.d.amount)}${prev.r!==cr?" · round "+prev.r:""}</small></span>`:`<span class="lkfirst">First set</span>`}</div>
-  <div class="lkc"><div class="lkcb">${lkRing(st,tm)}</div><div class="lkci lks1"><h1 class="lkn">${esc(ci.name)}</h1><p class="lkd">${lkLine(ci,ce)}</p><b id="lkt" class="dot">${fmtEl(tm)}</b><small id="lks">${rest?(tm>=30000?"Go when ready":tm>=15000?"15 s up":""):""}</small></div></div>
+  <div class="lkc"><div class="lkcb">${rest?brDisc():""}${lkRing(st,tm)}</div><div class="lkci lks1"><h1 class="lkn">${esc(ci.name)}</h1><p class="lkd">${lkLine(ci,ce)}</p><b id="lkt" class="dot">${fmtEl(tm)}</b><small>${rest?brWord():""}</small></div></div>
   <div class="lknext lks1">${ni?`<small>Next${next.r!==cr?" · round "+next.r:""}</small><b>${esc(ni.name)}</b><span>${lkLine(ni,exOf(ni.ex))}</span>`:`<small>Last set</small>`}</div>
-  <span class="lkh">${hint}</span></button>
-  <div class="lkb">${back}${a.run?`<button class="btn g" data-a="lpause">Pause</button>`:`<button class="btn g" data-a="ltap">Resume</button>`}<button class="btn g" data-a="lskip">Skip</button>${bailLk}<button class="lksw" data-a="llist" data-j="1">Swipe or tap for list ›</button></div>`};
+  <span class="lkh" id="lks">${rest?lkGoTxt(tm):hint}</span></button>
+  <div class="lkb">${back}${a.run?`<button class="btn g" data-a="lpause">Pause</button>`:`<button class="btn g" data-a="ltap">Resume</button>`}<button class="btn g" data-a="lskip">Skip</button>${bailLk}<span class="lkf"><button class="lksw" data-a="llist" data-j="1">Swipe or tap for list ›</button>${rest?brChip(1):""}</span></div>`};
 const lkList=a=>{const cr=curRound(a),st=lkState(a);
   return `<div class="lkt"><button class="btn g sm" data-a="llist" data-j="0">‹ Back</button><span class="lkr">Exercises</span><span class="lke mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} / ${a.items.length*a.rounds} sets</span></div><div class="lkls">${a.items.map((i,k)=>{const n=Object.keys(i.done).length,all=n>=a.rounds,cur=k===a.cur&&st!=="done",doneR=!!i.done[cr];
     return `<button class="lki ${all?"fin":""} ${cur?"cur":""}" data-a="lpick" data-k="${k}"><span class="ckc ${all||doneR?"on":""}">${all||doneR?ICO.chk:""}</span><span class="t"><b>${esc(i.name)}</b><small>${esc(loadTxt(i.load,i.n,exOf(i.ex).equip))} × ${esc(i.amount)}${cur?" · now":all?" · done":doneR?" · done this round":" · to do"}</small></span><span class="rd">${Array.from({length:a.rounds},(_,r)=>`<i class="${i.done[r+1]?"on":""}"></i>`).join("")}</span></button>`}).join("")}</div><p class="sm mute" style="text-align:center;margin:14px 0 0">Tap an exercise to do it now</p>`};
@@ -1406,7 +1407,7 @@ const lockDraw=()=>{if(!S.act)LKH.length=0;const on=!!(S.lock&&S.act&&S.v==="tra
 const lkGo=j=>{const p=LK?.querySelector(".lkp");if(!p)return;const x=()=>j*p.clientWidth;p.scrollTo({left:x(),behavior:RM?"auto":"smooth"});clearTimeout(lkGo.t);lkGo.t=setTimeout(()=>{if(!lkGo.down&&Math.abs(p.scrollLeft-x())>2)p.scrollTo({left:x(),behavior:"instant"})},700)};
 setInterval(()=>{if(!LK||LK.hidden||!S.act)return;const a=S.act,e=document.getElementById("lke");if(e)e.textContent=fmtEl(clk(a));
   const t=document.getElementById("lkt");if(!t)return;const rest=a.run&&!a.curSince&&a.restSince,ms=rest?restT(a):setT(a);t.textContent=fmtEl(ms);
-  if(rest){const r=LK.querySelector(".lkring .lkr1");if(r)r.setAttribute("stroke-dashoffset",LKL*(1-Math.min(1,ms/30000)));LK.querySelectorAll(".lkm").forEach((m,j)=>m.classList.toggle("on",ms>=(j?15000:30000)));const s=document.getElementById("lks");if(s)s.textContent=ms>=30000?"Go when ready":ms>=15000?"15 s up":"";const z=LK.querySelector(".lktap");z?.classList.toggle("r15",ms>=15000);z?.classList.toggle("r30",ms>=30000)}},250);
+  if(rest){const r=LK.querySelector(".lkring .lkr1");if(r)r.setAttribute("stroke-dashoffset",LKL*(1-Math.min(1,ms/30000)));LK.querySelectorAll(".lkm").forEach((m,j)=>m.classList.toggle("on",ms>=(j?15000:30000)));const s=document.getElementById("lks");if(s)s.textContent=lkGoTxt(ms);const z=LK.querySelector(".lktap");z?.classList.toggle("r15",ms>=15000);z?.classList.toggle("r30",ms>=30000)}},250);
 const LKH=[];const lkPush=()=>{LKH.push(JSON.stringify(S.act));if(LKH.length>40)LKH.shift()};
 Object.assign(acts,{
   lockin:()=>{S.lock=true;lkSave();S.hold=null;S.exp=null;draw()},
@@ -1489,7 +1490,6 @@ body.locked #nav,body.locked .np,body.locked #kbsync{visibility:hidden}
 .lkr0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:3}
 .lkr1{fill:none;stroke:#8f8787;stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
 .lkm{fill:rgba(255,255,255,.25)}.lkm.on{fill:var(--act2)}
-.r15 .lkr1{stroke:#ff8a8e}.r30 .lkr1{stroke:var(--act2)}.r30 .lkc>small{color:var(--act2)}
 .lktap.rest .lkc>b{color:#d9d2d2}
 .lkh{margin-top:auto;font-size:14px;color:var(--mute);padding-top:10px}
 .lkb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:10px}
@@ -1542,13 +1542,14 @@ body.locked #nav,body.locked .np,body.locked #kbsync{visibility:hidden}
 .lknext{display:flex;flex-direction:column;align-items:center;gap:1px;opacity:.85}
 .lknext small{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .lknext b{font-size:19px;font-weight:600}.lknext span{font-size:14px;color:var(--mute)}
-#lock.rest{background:radial-gradient(120% 60% at 50% 0%,#2a2828 0%,#161515 55%,#0d0d0d 100%)}
-#lock.rest #lk0{color:#8d8888}
-#lock.rest #lk0 .lkst{color:#b9b3b3}
-#lock.rest #lk0 .lkci>b{color:#e7e2e2}
-#lock.rest #lk0 .lkd,#lock.rest .lknext span{color:#777}
-#lock.rest .lkr1{stroke:#7d7878}
-#lock.rest .r15 .lkr1{stroke:#c9a3a5}#lock.rest .r30 .lkr1{stroke:var(--act2)}#lock.rest .r30 .lkci>small{color:var(--act2)}
+#lock.rest{background:radial-gradient(120% 60% at 50% 0%,#101c33 0%,#0d1220 55%,#0a0b10 100%)}
+#lock.rest .lkm.on{fill:var(--rest2)}#lk0 .lkf{flex:0 0 100%;display:flex;justify-content:center;align-items:center;min-height:44px;margin:-8px 0}#lk0 .lkf .lksw{margin:0;min-height:44px;white-space:nowrap}
+#lock.rest #lk0{color:#c3c9d6}
+#lock.rest #lk0 .lkst{color:var(--rest2)}
+#lock.rest #lk0 .lkci>b,#lock.rest #lk0 .lkci .lkn,#lock.rest #lk0 .lkci .brw{color:#fff}
+#lock.rest #lk0 .lkd,#lock.rest .lknext span{color:#c3c9d6}
+#lock.rest .lkr1{stroke:var(--rest)}
+#lock.rest .r30 .lkr1{stroke:var(--rest2)}#lock.rest .r30 .lkh{color:var(--rest2);font-weight:600}
 #lock.rest .lkb .btn{color:#a9a3a3}
 #lock.rest .lkdt i.on{background:#aaa}
 .adv .lks1{animation:lkup .55s cubic-bezier(.2,.85,.25,1) both}
@@ -1556,7 +1557,6 @@ body.locked #nav,body.locked .np,body.locked #kbsync{visibility:hidden}
 .rev .lks1{animation:lkdn .55s cubic-bezier(.2,.85,.25,1) both}
 .adv .lkcb,.rev .lkcb{animation:lkreset .55s cubic-bezier(.2,.85,.25,1) both}
 .adv .lkr1,.rev .lkr1{transition:none}
-#lk0 .lksw{flex-basis:100%;text-align:center;margin:2px 0 0}
 @keyframes lkup{from{transform:translateY(90px);opacity:0}to{transform:none}}
 @keyframes lkdn{from{transform:translateY(-90px);opacity:0}to{transform:none}}
 @keyframes lkreset{0%{transform:scale(.9) rotate(-90deg);opacity:.3}100%{transform:none;opacity:1}}
@@ -2239,24 +2239,24 @@ const roundCue=()=>{setTimeout(()=>S.lock||document.querySelector(".rbc")?.scrol
 const rbBody=(a,lk)=>{const b=a.rbrk,st=rbStats(a,b.r),nr=b.r+1,ci=a.items[a.cur],t=restT(a);
   return `<div class="rbk${lk?" rbklk":""}"><div class="rbl">Round ${b.r} of ${a.rounds} done</div><div class="rbn"><span>Round</span><b class="dot">${nr}</b><em>of ${a.rounds}</em></div>
   <div class="rbs"><div><b class="dot">${st.n}</b><small>sets</small></div><div><b class="dot">${fmtEl(st.sec*1000+st.rest)}</b><small>round time</small></div><div><b class="dot">${Math.round(st.kg).toLocaleString()}</b><small>kg moved</small></div></div>
-  <div class="rbr"><small>Resting</small><b id="${lk?"lkt":"xt"}" class="dot">${fmtEl(t)}</b></div>
+  <div class="rbr">${brDisc()}<small>Resting</small><b id="${lk?"lkt":"xt"}" class="dot">${fmtEl(t)}</b>${brWord()}</div>
   ${ci?`<div class="rbu"><small>Up first</small><strong>${esc(ci.name)}</strong><span>${esc(loadTxt(ci.load,ci.n,exOf(ci.ex).equip))} × ${esc(ci.amount)} ${esc(unitL(ci.unit))}${ci.perSide?" each side":""}</span></div>`:""}
   ${lk?`<span class="lkh">Tap to start round ${nr}</span>`:`<button class="btn p big rbgo" data-a="sset">▶ Start round ${nr}</button>`}</div>`};
 const roundBreak=a=>`<div class="card now rbc ${S.anim==="now"?"slide":""}">${rbBody(a)}</div>`;
 (()=>{const c=document.createElement("style");c.textContent=`
-.rbc{background:radial-gradient(120% 80% at 50% 0%,rgba(216,48,54,.55),rgba(216,48,54,.12) 70%),var(--card);border:1.5px solid rgba(216,48,54,.7)}
+.rbc{background:radial-gradient(120% 80% at 50% 0%,rgba(61,139,255,.38),rgba(61,139,255,.08) 70%),var(--card);border:1.5px solid rgba(61,139,255,.6)}
 .rbk{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
-.rbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ffb3b5;font-weight:600}
+.rbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--rest2);font-weight:600}
 .rbn{display:flex;align-items:baseline;gap:10px}.rbn span,.rbn em{font-size:20px;font-style:normal;color:var(--mute)}.rbn b{font-size:88px;line-height:.9;color:#fff}
 .rbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
 .rbs>div{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 6px}.rbs b{display:block;font-size:20px}.rbs small{font-size:12px;color:var(--mute)}
-.rbr{display:flex;flex-direction:column;align-items:center}.rbr small{font-size:12px;color:var(--mute)}.rbr b{font-size:44px;line-height:1.05}
+.rbr{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:172px;height:172px}.rbr>:not(.brd){position:relative}.rbr .brw{color:#fff;font-size:14px}.rbr small{font-size:12px;color:var(--mute)}.rbr b{font-size:44px;line-height:1.05}
 .rbu{display:flex;flex-direction:column;gap:2px;width:100%;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}.rbu small{font-size:12px;color:var(--mute)}.rbu strong{font-size:22px;font-weight:500}.rbu span{color:var(--mute);font-size:14px}
 .rbgo{width:100%}
-.lktap .rbk{padding:12px 4px}.lktap .rbn b{font-size:120px}
-#lock .lktap.rbz{background:radial-gradient(90% 60% at 50% 30%,rgba(216,48,54,.45),transparent 75%);color:#fff}
-#lock.rest #lk0 .rbk,#lock .rbk b,#lock .rbk strong{color:#fff}#lock .rbk small,#lock .rbk span,#lock .rbn em{color:#cfc8c8}#lock .rbl{color:#ffb3b5}
-@keyframes rbpulse{0%{box-shadow:0 0 0 0 rgba(216,48,54,.6)}100%{box-shadow:0 0 0 18px rgba(216,48,54,0)}}
+.lktap .rbk{padding:12px 4px;gap:10px}.lktap .rbn b{font-size:96px}
+#lock .lktap.rbz{background:radial-gradient(90% 60% at 50% 30%,rgba(61,139,255,.3),transparent 75%);color:#fff}
+#lock.rest #lk0 .rbk,#lock .rbk b,#lock .rbk strong{color:#fff}#lock .rbk small,#lock .rbk span,#lock .rbn em{color:#cfc8c8}#lock .rbl{color:var(--rest2)}
+@keyframes rbpulse{0%{box-shadow:0 0 0 0 rgba(61,139,255,.6)}100%{box-shadow:0 0 0 18px rgba(61,139,255,0)}}
 .rbc{animation:rbpulse 1.4s ease-out 3}
 @media (prefers-reduced-motion: reduce){.rbc{animation:none}}
 `;document.head.appendChild(c)})();
@@ -3438,6 +3438,85 @@ button.mark{border:0;padding:0;cursor:pointer;position:relative}button.mark::aft
 .grt{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px;border-top:1px solid var(--line)}.grt span{color:var(--mute);font-size:14px}.grt b{font-size:20px}
 .grline{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}.grline h3,.grline p{margin:0}.grbad{color:#ff8d8d}
 `;document.head.appendChild(st)}
+
+// ===== Breathing guide for rests, and the edge glow =====
+// Injected by build.py inside the page's main block (last of the workout parts). At rest a blue circle grows on the
+// in-breath and shrinks on the out-breath. The edges of the screen glow red in a set and blue at rest.
+// The breath runs off the rest's own start time, so a redraw never makes it jump.
+
+// n: name, s: seconds [in, hold, out, hold], d: one line for the picker. "sigh" takes a second, shorter sip of air on top.
+const BRP={
+  even:{n:"Slow and even",s:[5,0,5,0],d:"Six breaths a minute, no holding."},
+  long:{n:"Long exhale",s:[4,0,6,0],d:"Six breaths a minute, more of it breathing out."},
+  box:{n:"Box",s:[4,4,4,4],d:"Equal in, hold, out, hold."},
+  s478:{n:"4-7-8",s:[4,7,8,0],d:"A long hold. Better for long rests."},
+  sigh:{n:"Double inhale",s:[2,1,6,0],sip:1,d:"A breath in, a short top-up, then a long breath out."},
+};
+const BRD="even"; // 5-5 beat box breathing for recovery straight after hard intervals: pmc.ncbi.nlm.nih.gov/articles/PMC12622787
+let BR=(()=>{try{const v=localStorage.getItem("kb-breathe");return v==="off"||BRP[v]?v:BRD}catch(e){return BRD}})();
+const brName=()=>BR==="off"?"Off":BRP[BR].n;
+const brTim=p=>p.s.filter((v,i)=>v||i<1).join("-");
+const brEase=x=>.5-Math.cos(Math.PI*x)/2;
+// Where the breath is at t ms: how full (0 to 1), what to do, seconds left of it.
+const brAt=(p,t)=>{const[a,b,c,d]=p.s,T=a+b+c+d;let x=Math.max(0,t)/1000%T;
+  if(x<a)return{f:brEase(x/a)*(p.sip?.8:1),w:"Breathe in",n:Math.ceil(a-x)};x-=a;
+  if(x<b)return p.sip?{f:.8+.2*brEase(x/b),w:"A bit more",n:Math.ceil(b-x)}:{f:1,w:"Hold",n:Math.ceil(b-x)};x-=b;
+  if(x<c)return{f:1-brEase(x/c),w:"Breathe out",n:Math.ceil(c-x)};x-=c;
+  return{f:0,w:"Hold",n:Math.ceil(d-x)}};
+// The circle itself, and the word that goes with it. Both are filled in by brTick.
+const brDisc=()=>BR==="off"?"":`<i class="brd" aria-hidden="true"></i>`;
+const brWord=()=>BR==="off"?"":`<span class="brw" aria-hidden="true"></span>`;
+const brChip=short=>`<button class="brch" data-a="brpick" aria-label="Breathing pattern: ${esc(brName())}. Change"><i></i>${short&&BR!=="off"?"":"Breathing: "}${esc(brName())}</button>`;
+
+const brState=()=>{const a=S.act;if(!a||S.v!=="train"||S.away||!a.run)return "";if(a.curSince)return "set";return a.restSince&&actDone(a)<a.items.length*a.rounds&&!preStep(a,actDone(a))?"rest":""};
+let brRaf=0;
+const brTick=()=>{brRaf=0;const st=brState(),b=document.body,pick=S.sheet?.k==="br";
+  b.classList.toggle("st-set",st==="set");b.classList.toggle("st-rest",st==="rest");
+  if(document.hidden||BR==="off"&&!pick||st!=="rest"&&!pick){b.style.removeProperty("--br");return}
+  const now=Date.now(),p=BRP[BR];
+  if(p){const x=brAt(p,pick?now-S.sheet.at:restT(S.act)),f=RM?.6:x.f;
+    document.querySelectorAll(".brd").forEach(e=>{e.style.transform=`scale(${(.5+.5*f).toFixed(4)})`});
+    const w=x.w+" "+x.n;document.querySelectorAll(".brw").forEach(e=>{if(e.textContent!==w)e.textContent=w});
+    if(st==="rest")document.getElementById("edge").style.opacity=(.55+.45*f).toFixed(3)}
+  brRaf=requestAnimationFrame(brTick)};
+const brGo=()=>{const st=brState(),e=document.getElementById("edge");if(st!=="rest"||BR==="off")e.style.opacity="";if(!brRaf)brTick()};
+{const e=document.createElement("div");e.id="edge";e.setAttribute("aria-hidden","true");document.body.appendChild(e)}
+setInterval(brGo,500);document.addEventListener("visibilitychange",brGo);
+
+// ---- Choosing the pattern: from the rest screen, or anywhere else through acts.brpick ----
+const brForm=()=>`<div class="bar brf"><h2>Breathing <em>at rest</em></h2><button class="btn g" data-a="close">Done</button></div>
+  <div class="brdemo">${BR==="off"?`<p class="mute">Just the rest timer, no circle to follow.</p>`:`<div class="brbox">${brDisc()}${brWord()}</div>`}</div>
+  <div class="brl" role="radiogroup" aria-label="Breathing pattern">${Object.entries(BRP).map(([k,p])=>`<button role="radio" aria-checked="${BR===k}" class="${BR===k?"on":""}" data-a="brset" data-k="${k}"><span><b>${p.n}</b><small>${p.d}</small></span><em class="dot">${brTim(p)}</em></button>`).join("")}<button role="radio" aria-checked="${BR==="off"}" class="${BR==="off"?"on":""}" data-a="brset" data-k="off"><span><b>Off</b><small>Rest timer only.</small></span></button></div>
+  <p class="sm mute" style="margin:12px 2px 0">Seconds in, hold, out. Skip the holds if you're still out of breath.</p>`;
+Object.assign(acts,{
+  brpick:()=>{S.sheet={k:"br",at:Date.now()};draw();brGo()},
+  brset:d=>{BR=d.k;try{localStorage.setItem("kb-breathe",BR)}catch(e){}if(S.sheet?.k==="br")S.sheet.at=Date.now();redraw();brGo()},
+});
+
+{const st=document.createElement("style");st.textContent=`
+:root{--rest:#3d8bff;--rest2:#8fbcff}
+#edge{position:fixed;inset:0;z-index:16;pointer-events:none;opacity:0;transition:opacity .5s}
+body.st-set #edge{opacity:1;box-shadow:inset 0 0 14px 2px rgba(255,64,72,.95),inset 0 0 60px 6px rgba(226,56,63,.55)}
+body.st-rest #edge{opacity:.8;transition:none;box-shadow:inset 0 0 14px 2px rgba(80,152,255,.95),inset 0 0 60px 6px rgba(61,139,255,.5)}
+.brd{position:absolute;inset:0;border-radius:50%;transform:scale(.5);will-change:transform;background:radial-gradient(circle at 50% 45%,rgba(61,139,255,.62),rgba(37,99,220,.5) 62%,rgba(61,139,255,.28) 100%);box-shadow:0 0 34px rgba(61,139,255,.4)}
+.brw{color:var(--rest2);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.brch{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;padding:0 10px}
+.brch i{width:10px;height:10px;border-radius:50%;background:var(--rest)}
+.brdemo{height:200px;display:grid;place-items:center;text-align:center}
+.brbox{position:relative;width:180px;height:180px;display:grid;place-items:center}.brbox .brw{position:relative;color:#fff;font-size:17px}
+.brl{display:grid;gap:6px}
+.brl button{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;min-height:56px;padding:10px 14px;border:0;border-radius:16px;background:rgba(255,255,255,.05);color:var(--ink);font:inherit}
+.brl button.on{background:rgba(61,139,255,.2);box-shadow:inset 0 0 0 1.5px var(--rest)}
+.brl b{display:block;font-weight:600}.brl small{display:block;font-size:13px;color:var(--mute)}.brl em{font-style:normal;font-size:17px;color:var(--rest2);white-space:nowrap}
+`;document.head.appendChild(st)}
+{const st=document.createElement("style");st.textContent=`
+.xt.brx{position:relative;flex:none;width:116px;height:116px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.xt.brx>:not(.brd){position:relative}.xt.brx b,.xt.brx .brw{color:#fff}.xt.brx .brw{animation:none;font-size:12.5px}
+.nowg:has(.xt){min-height:116px}.xt.rest span{color:var(--rest2)}
+.now .brch{margin:4px 0 -10px;padding:0}.brf h2 em{color:var(--rest2)!important}
+`;document.head.appendChild(st)}
+// The Account screen (src/account.js) draws every card in ACCT, once it's part of the build.
+setTimeout(()=>{if(typeof ACCT!=="undefined")ACCT.push(()=>`<div class="card"><h3>Breathing at rest</h3><p class="sm mute" style="margin:4px 0 10px">${BR==="off"?"Off. You see the rest timer only.":esc(BRP[BR].n)+", "+brTim(BRP[BR])+" seconds."}</p><button class="btn" data-a="brpick">Change pattern</button></div>`)});
 
 // ---------- data
 route();

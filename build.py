@@ -371,6 +371,16 @@ PATCHES += [
     ('s?.k==="fuitem"||s?.k==="mde"?JSON.stringify(s.e)', 's?.k==="fuitem"||s?.k==="mde"||s?.k==="gear"?JSON.stringify(s.e)'),
 ]
 
+# ---- Breathing guide for rests + edge glow (src/breathe.js) ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("breathe.js") + '\n// ---------- data\nroute();'),
+    ('s.k==="std"?stdForm():', 's.k==="br"?brForm():s.k==="std"?stdForm():'),
+    ('lockDraw();fuBadge();rsmDraw();', 'lockDraw();fuBadge();rsmDraw();brGo();'),
+    ('<div class="xt ${a.run&&!a.curSince?"rest":""}"><b id="xt">', '<div class="xt ${a.run&&!a.curSince?"rest"+(BR==="off"?"":" brx"):""}">${a.run&&!a.curSince?brDisc():""}<b id="xt">'),
+    ('<span>${a.run&&!a.curSince?"resting":"this set"}</span></div></div>', '${a.run&&!a.curSince?brWord()||"<span>resting</span>":"<span>this set</span>"}</div></div>'),
+    ('data-a="einfo" data-id="${esc(ci.ex)}">Form</button></div></div>`', 'data-a="einfo" data-id="${esc(ci.ex)}">Form</button></div>${a.run&&!a.curSince?brChip():""}</div>`'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
