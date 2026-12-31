@@ -14,7 +14,8 @@ Object.assign(acts,{
 });
 const RSM=document.createElement("button");RSM.id="rsm";RSM.type="button";RSM.dataset.a="sresume";RSM.hidden=true;document.body.appendChild(RSM);
 const rsmState=a=>{const st=lkState(normAct(a));return st==="set"?["In set",fmtEl(setT(a))]:st==="rest"?["Resting",fmtEl(restT(a))]:st==="paused"?["Paused",fmtEl(clk(a))]:st==="done"?["Warm-down",fmtEl(clk(a))]:st==="ready"?["Ready",fmtEl(clk(a))]:["Warm-up",fmtEl(clk(a))]};
-const rsmDraw=()=>{const a=S.act,on=!!a&&!(S.v==="train"&&!S.away);document.body.classList.toggle("hasrsm",on);RSM.hidden=!on;if(!on)return;
+// Not on Home: the workout card there has its own Resume button.
+const rsmDraw=()=>{const a=S.act,on=!!a&&S.v!=="train";document.body.classList.toggle("hasrsm",on);RSM.hidden=!on;if(!on)return;
   const [l,t]=rsmState(a),h=`<span class="t"><b>${esc(a.name)}</b><small>${l} · ${t} · round ${curRound(a)} of ${a.rounds}</small></span><span class="rsmb">Resume</span>`;if(RSM.innerHTML!==h)RSM.innerHTML=h};
 setInterval(()=>{if(S.act&&!RSM.hidden)rsmDraw()},1000);
 

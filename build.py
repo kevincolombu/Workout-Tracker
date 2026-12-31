@@ -381,6 +381,13 @@ PATCHES += [
     ('data-a="einfo" data-id="${esc(ci.ex)}">Form</button></div></div>`', 'data-a="einfo" data-id="${esc(ci.ex)}">Form</button></div>${a.run&&!a.curSince?brChip():""}</div>`'),
 ]
 
+# ---- New Home (src/home.js): one workout and one Start button; the rest behind "Choose another" ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("home.js") + '\n// ---------- data\nroute();'),
+    ('s.k==="br"?brForm():', 's.k==="br"?brForm():s.k==="home"?homeForm():'),
+    ('fuBadge();rsmDraw();brGo();', 'fuBadge();rsmDraw();homeDraw();brGo();'),
+]
+
 for old, new in PATCHES:
     n = s.count(old)
     if n != 1:
@@ -411,6 +418,12 @@ cut('<div class="bar"><h2>Training <em>history</em></h2><span class="sm mute">${
 foot = cut('<div class="cfb">${c.alt?`<button class="btn d" data-a="cfalt">', '`;')
 put('const confirmForm=c=>`', 'const cfFoot=c=>c.alt?`<div class="cfin"><button class="btn p big" data-a="yes">${esc(c.ok)}</button><div><button class="btn g d" data-a="cfalt">${esc(c.alt.ok)}</button><button class="btn g" data-a="close">${esc(c.keep||"Keep")}</button></div></div>`:`' + foot + '`;\nconst confirmForm=c=>`')
 i = s.index("const confirmForm=c=>`"); j = s.index("`;", s.index('placeholder="Notes: how it felt', i)); s = s[:j] + "${cfFoot(c)}" + s[j:]
+# Home: the old Train screen (red section, active minutes chart, week stats) gives way to src/home.js
+cut('const dotChart=', 'const gauge=')
+cut('const gauge=', 'const vTrain=')
+cut('const vTrain=()=>{', 'const fmtEl=')
+put('const fmtEl=ms=>', 'const vTrain=()=>inSess()?vSession():vHome();\nconst fmtEl=ms=>')
+cut('const rackOf=', 'const ICO=')
 # named tabs
 import re
 for v, l in [("train", "Home"), ("library", "Library"), ("history", "History"), ("insights", "Insights"), ("nutrition", "Nutrition")]:

@@ -11,6 +11,7 @@ Home-screen web app version of the claude.ai "Kettlebell routines" artifact.
 ## Supplements + nutrition
 
 - `src/nav.js` – keeps the tab bar pinned to the bottom of the screen, including after the iPhone keyboard closes.
+- `src/home.js` – the Home screen: week strip, today's workout with one Start button, and the "Choose another" sheet. A routine picked there stays on Home for the day (localStorage `kb-pick`).
 - `src/ux.js` – UX review changes: leaving a workout running with a Resume bar, going back to Lock in after a weigh-in, fairer numbers, named tabs and larger tap areas.
 - `src/breathe.js` – the breathing guide at rest (patterns, blue circle) and the edge glow: red in a set, blue at rest. The choice stays on the phone (localStorage `kb-breathe`).
 - `src/gymlog.js` – the weight after the steam room, and the time the gym pass was opened, matched to a session (`gymlog/{id}`).
