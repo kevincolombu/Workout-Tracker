@@ -216,8 +216,6 @@ PATCHES += [
 PATCHES += [
     ('// ---------- data\nroute();', _src("standard.js") + '\n// ---------- data\nroute();'),
     ('s.k==="libadd"?libAddForm():', 's.k==="libadd"?libAddForm():s.k==="std"?stdForm():'),
-    ('<div id="ll">${filtered().map(libRow).join("")||`<div class="empty">No exercises match.</div>`}</div><p class="sm mute">“To confirm”', '<div id="ll">${libList()}</div><p class="sm mute">“To confirm”'),
-    ('const vLibE=()=>`${filt()}', 'const vLibE=()=>`${stdLink()}${filt()}'),
     ('data-a="efromlink">From a video link</button></div>`;', 'data-a="efromlink">From a video link</button><button class="btn big" data-a="stdopen">From the standard moves</button></div>`;'),
     ('if(t.id==="q"){S.q=t.value;const l=document.getElementById("ll");if(l)l.innerHTML=', 'if(t.id==="q"){S.q=t.value;const l=document.getElementById("ll");if(l)l.innerHTML=!S.sheet&&S.v==="library"&&!S.er?libList():'),
     # guides sit around the exercise's own cues, in the library card and in Details
@@ -325,6 +323,7 @@ PATCHES += [
     ('data-a="cancel" aria-label="Discard session"', 'data-a="sleave" aria-label="Home, workout keeps running"'),
     ('ask("Session in progress","Finish or discard the current session first.","OK",()=>{});return}',
      'ask("Workout already running","Finish "+S.act.name+" before you start another.","Back to workout",()=>acts.sresume());S.sheet.keep="Not now";draw();return}'),
+    ('<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,11em);gap:8px;margin-bottom:8px"><input type="search" id="q"', '<div style="margin-bottom:8px"><input type="search" id="q"'),
     # last card and finish sheet
     ('${dn} sets in ${fmtEl(clk(a))}. Tap Finish to save it to your history.</p></div>', '${dn} sets in ${fmtEl(segsOf(a).wo)}.</p><div class="nowb"><button class="btn p big" data-a="finish">Finish and save</button></div></div>'),
     # numbers
@@ -346,13 +345,6 @@ PATCHES += [
     # exercise rows: sets × amount on the left, load only below the name
     ('<span class="rx">${a.rounds} × ${esc(i.amount)}</span>', '<span class="rx"><span class="${ca?"ov":""}">${a.rounds} × ${esc(i.amount)}${i.unit&&i.unit!=="reps"?" "+esc(unitL(i.unit)):""}</span>${i.perSide?"<em>each side</em>":""}</span>'),
     ('${esc(loadTxt(i.load,i.n,e.equip))}</span> × <span class="${ca?"ov":""}">${esc(i.amount)}</span> ${esc(unitL(i.unit))}${i.t?', '${esc(loadTxt(i.load,i.n,e.equip))}</span>${i.sets>1?` · ${i.sets} sets a round`:""}${i.t?'),
-    # library filters
-    ('<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,11em);gap:8px;margin-bottom:8px"><input type="search" id="q"', '<div style="margin-bottom:8px"><input type="search" id="q"'),
-    ('<div class="chips" style="margin-bottom:12px"><button class="chip ${!S.tag', '<div class="chips ftags" style="margin-bottom:12px"><button class="chip ${!S.tag'),
-    # one title per screen
-    ('<div class="bar"><h2>Your <em>insights</em></h2><span class="sm mute">${sesList().length} session${sesList().length===1?"":"s"} logged</span></div>', ''),
-    ('<div class="bar"><h2>Training <em>history</em></h2></div><div class="empty">No sessions', '<div class="empty">No sessions'),
-    ('if(t)t.textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}\n', 'if(t)t.textContent=(S.v==="history"||S.v==="insights")&&S.got>=3?sesList().length+" session"+(sesList().length===1?"":"s")+" logged":d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}\n'),
 ]
 REPLACE_ALL += [("Finish or discard the current session first", "Finish the workout that's running first")]
 
@@ -381,11 +373,25 @@ PATCHES += [
     ('data-a="einfo" data-id="${esc(ci.ex)}">Form</button></div></div>`', 'data-a="einfo" data-id="${esc(ci.ex)}">Form</button></div>${a.run&&!a.curSince?brChip():""}</div>`'),
 ]
 
-# ---- New Home (src/home.js): one workout and one Start button; the rest behind "Choose another" ----
+# ---- Home: dark workout cards in the Start a session section (src/home.js) ----
 PATCHES += [
     ('// ---------- data\nroute();', _src("home.js") + '\n// ---------- data\nroute();'),
-    ('s.k==="br"?brForm():', 's.k==="br"?brForm():s.k==="home"?homeForm():'),
     ('fuBadge();rsmDraw();brGo();', 'fuBadge();rsmDraw();homeDraw();brGo();'),
+]
+
+# ---- You and the look: name, initials, light or dark, colours (src/look.js) ----
+PATCHES += [
+    ('// ---------- data\nroute();', _src("look.js") + '\n// ---------- data\nroute();'),
+    ('document.body.classList.add("dk");', 'lookApply();'),
+    ('+", Kevin"', '+", "+firstName()'),
+    ('{library:"Library",', '{library:"Workouts",'),
+    ('<svg viewBox="0 0 24 24" width="22" height="22"><path d="M8.5 9.5V8a3.5 3.5 0 0 1 7 0v1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="6" fill="currentColor"/></svg></button><div><h1 id="greet">', '<span id="inits"></span></button><div><h1 id="greet">'),
+    ('["gear","gr"]].forEach(', '["gear","gr"],["prefs","pf"]].forEach('),
+    ('&&k!=="gr"){seen[k]=1', '&&k!=="gr"&&k!=="pf"){seen[k]=1'),
+    ('snap.docs.forEach(d=>o[d.id]=d.data());S[k]=o;', 'snap.docs.forEach(d=>o[d.id]=d.data());S[k]=o;if(k==="pf")lookIn();'),
+    # swiping a row in My Exercises or the Library: all the way does it, part-way shows the button
+    ('const hist=g.k[0]==="h";if(g.dx<-190){if(hist){', 'const hist=/^[hx]/.test(g.k);if(g.dx<-190){if(g.k[0]==="x"){S.swiped=null;g.el.style.transform="";acts.star({id:g.k.slice(1)});return}if(hist){'),
+    ('</span></span><button class="xp" data-a="lx"', '</span></span>${starB(id,!e.off,e.name)}<button class="xp" data-a="lx"'),
 ]
 
 for old, new in PATCHES:
@@ -409,28 +415,44 @@ def put(old, new):
     if s.count(old) != 1:
         sys.exit(f"put matched {s.count(old)} times: {old[:60]!r}")
     s = s.replace(old, new)
+import re
 # workout screen: the current step sits right under the title; stats, split bar and music follow it
 stats = cut('\n  <div class="sstats">', '</div>\n  ${segBar(a)}${musicBar(a)}')
 put('</div>\n  ${segBar(a)}${musicBar(a)}', '</div>\n  ')
 put('${allDone?"":bailBtn()}', '<div class="smore">' + stats.strip() + '${segBar(a)}${musicBar(a)}</div>${allDone?"":bailBtn()}')
-cut('<div class="bar"><h2>Training <em>history</em></h2><span class="sm mute">${all.length} session${all.length===1?"":"s"}</span></div>${hStrip(all)}', '${hStrip(all)}')
 # finish sheet: Save is the big button, always in view
 foot = cut('<div class="cfb">${c.alt?`<button class="btn d" data-a="cfalt">', '`;')
 put('const confirmForm=c=>`', 'const cfFoot=c=>c.alt?`<div class="cfin"><button class="btn p big" data-a="yes">${esc(c.ok)}</button><div><button class="btn g d" data-a="cfalt">${esc(c.alt.ok)}</button><button class="btn g" data-a="close">${esc(c.keep||"Keep")}</button></div></div>`:`' + foot + '`;\nconst confirmForm=c=>`')
 i = s.index("const confirmForm=c=>`"); j = s.index("`;", s.index('placeholder="Notes: how it felt', i)); s = s[:j] + "${cfFoot(c)}" + s[j:]
-# Home: the old Train screen (red section, active minutes chart, week stats) gives way to src/home.js
-cut('const dotChart=', 'const gauge=')
-cut('const gauge=', 'const vTrain=')
-cut('const vTrain=()=>{', 'const fmtEl=')
-put('const fmtEl=ms=>', 'const vTrain=()=>inSess()?vSession():vHome();\nconst fmtEl=ms=>')
+# Home: the original page stays; its "Start a session" section comes from src/home.js
+cut('<section class="ss ${ssO?"open done":""}">', '\n  <div class="act8">')
+put('  const ssO=!S.ssC;\n  return `\n', '  return `${homeStart(sg)}\n')
 cut('const rackOf=', 'const ICO=')
-# named tabs
-import re
-for v, l in [("train", "Home"), ("library", "Library"), ("history", "History"), ("insights", "Insights"), ("nutrition", "Nutrition")]:
-    s, n = re.subn(r'(<a href="#%s" data-v="%s"[^>]*>.*?</svg>)(</a>)' % (v, v), r'\1<span>%s</span>\2' % l, s, count=1, flags=re.S)
-    if n != 1:
-        sys.exit("tab not found: " + v)
-put('data-v="train" aria-label="Train" title="Train"', 'data-v="train" aria-label="Home" title="Home"')
+cut('s.k==="std"?stdForm():', 's.k==="mdi"')
+# the Library tab is called Workouts
+put('data-v="library" aria-label="Library" title="Library"', 'data-v="library" aria-label="Workouts" title="Workouts"')
+# exercises taken out of My Exercises (off:true) aren't offered in pickers, random workouts or swaps
+for a in ['const exHit=m=>Object.entries(S.ex).filter(([,x])=>', 'const filtered=()=>Object.entries(S.ex).filter(([,e])=>', 'const pool=Object.entries(S.ex).filter(([,e])=>',
+          'const sim=Object.entries(S.ex).filter(([id,e])=>', 'const c=Object.entries(S.ex).filter(([id,e])=>', 'const l=Object.entries(S.ex).filter(([id,x])=>', 'return Object.entries(S.ex).filter(([,e])=>!/^Not']:
+    v = 'x' if 'x])' in a else 'e'
+    put(a, a.replace('!/^Not', '') + f'!{v}.off&&' + ('!/^Not' if '!/^Not' in a else ''))
+
+# ---- Colours follow the choice in Account (src/look.js), and the newer dark-only styles work on light too ----
+s = re.sub(r'rgba\(216, ?48, ?54,', 'rgba(var(--actc),', s)
+s = re.sub(r'rgba\((?:61, ?139, ?255|80, ?152, ?255),', 'rgba(var(--restc),', s)
+def css_light(css):
+    def rule(m):
+        sel, body = m[1], m[2]
+        if re.search(r'\.dk|#lock|\.lk[a-z]|\.ss[ .{]|\.ssh|\.ca\b|\.brd|#edge|\.burst|#rsm|\.toast|#undo|\.hsw|:root', sel):
+            return m[0]
+        body = re.sub(r'rgba\(255, ?255, ?255,', 'rgba(var(--w),', body)
+        body = re.sub(r'(?<![-\w])color:#(?:ff8a8e|ff8d8d|ff9a9d)', 'color:var(--hot)', body)
+        return sel + '{' + body + '}'
+    return re.sub(r'([^{}]*)\{([^{}]*)\}', rule, css)
+i = s.index('/* ---------- anatomical body map ---------- */'); j = s.index('</style>', i)
+s = s[:i] + css_light(s[i:j]) + s[j:]
+s = re.sub(r'(st\.textContent=`)(.*?)(`;document\.head)', lambda m: m[1] + css_light(m[2]) + m[3], s, flags=re.S)
+
 # no text under 12 px
 s = re.sub(r'font-size:(?:10|10\.5|11|11\.5)px', 'font-size:12px', s)
 open(out, "w", encoding="utf-8").write(s)

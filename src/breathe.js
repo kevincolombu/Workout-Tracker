@@ -53,13 +53,12 @@ Object.assign(acts,{
 });
 
 {const st=document.createElement("style");st.textContent=`
-:root{--rest:#3d8bff;--rest2:#8fbcff}
 #edge{position:fixed;inset:0;z-index:16;pointer-events:none;opacity:0;transition:opacity .5s}
 body.st-set #edge{opacity:1;box-shadow:inset 0 0 14px 2px rgba(255,64,72,.95),inset 0 0 60px 6px rgba(226,56,63,.55)}
 body.st-rest #edge{opacity:.8;transition:none;box-shadow:inset 0 0 14px 2px rgba(80,152,255,.95),inset 0 0 60px 6px rgba(61,139,255,.5)}
 .brd{position:absolute;inset:0;border-radius:50%;transform:scale(.5);will-change:transform;background:radial-gradient(circle at 50% 45%,rgba(61,139,255,.62),rgba(37,99,220,.5) 62%,rgba(61,139,255,.28) 100%);box-shadow:0 0 34px rgba(61,139,255,.4)}
 .brw{color:var(--rest2);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.brch{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;padding:0 10px}
+.brch{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;padding:0 10px;white-space:nowrap}
 .brch i{width:10px;height:10px;border-radius:50%;background:var(--rest)}
 .brdemo{height:200px;display:grid;place-items:center;text-align:center}
 .brbox{position:relative;width:180px;height:180px;display:grid;place-items:center}.brbox .brw{position:relative;color:#fff;font-size:17px}

@@ -1,5 +1,5 @@
-// ===== Standard moves: a built-in catalogue of common kettlebell exercises with form guides (Library tab) =====
-// STD holds moves to browse and add. Adding one saves a normal exercise under the same id, so it can be edited, trained and put in routines.
+// ===== Standard moves: a built-in catalogue of common kettlebell exercises with form guides (the Library in the Workouts tab) =====
+// STD holds moves to browse in the Library (src/library.js draws the rows). Starring one saves a normal exercise under the same id, so it can be edited, trained and put in routines.
 // GUIDE adds steps, tips and sources to exercises that were already in the library. Guides stay in the code and are looked up by id.
 // Written in our own words from the pages in STSRC, checked 2026-12-22. Loads and reps are starting suggestions.
 const STSRC={
@@ -242,24 +242,12 @@ const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join("");
 // Steps go above the cues, the rest below them
 const gSteps=id=>{const g=guideOf(id);return g?`<h4>Step by step</h4><ol>${li(g.st)}</ol>`:""};
 const gMore=id=>{const g=guideOf(id);return g?`${g.tip?.length?`<h4>Tips</h4><ul>${li(g.tip)}</ul>`:""}${g.mind?`<div class="gmind"><b>Stay safe</b> ${esc(g.mind)}</div>`:""}<div class="gsrc"><span class="gl">${STLV[g.lv]}</span>${g.src.map(k=>`<a href="${esc(STSRC[k][1])}" target="_blank" rel="noopener">${esc(STSRC[k][0])}</a>`).join("")}</div>`:""};
-const stdRow=x=>{const has=stdHas(x),op=S.stdOp?.has(x.id),e=stdDoc(x);return `<div class="stdr${op?" op":""}"><div class="sth"><button class="sto" data-a="stdop" data-id="${x.id}" aria-expanded="${!!op}">${bell(e.load,e.equip)}<span class="t"><strong>${esc(x.name)}</strong><span class="sm mute">${STLV[x.lv]} · ${esc([...x.m1].map(cap).join(", "))}</span></span></button><button class="btn sm ${has?"g":"p"}" data-a="stdadd" data-id="${x.id}" ${has?"disabled":""} aria-label="${has?"Already in your library":"Add "+esc(x.name)}">${has?"Added":"Add"}</button></div>${op?`<div class="stb xn">${musLine(e)}<p>${esc(x.how)}</p>${gSteps(x.id)}<h4>Form cues</h4><ul>${li(x.cue)}</ul><h4>Common mistakes</h4><ul>${li(x.bad)}</ul>${gMore(x.id)}<p class="sm mute" style="margin-top:10px">Starts at ${esc(loadTxt(e.load,e.n,e.equip))} · ${esc(amtTxt(e.amount,e.unit,e.perSide,e.sets))}. Change it any time.</p></div>`:""}</div>`};
 const stdLeft=()=>STD.filter(x=>!stdHas(x));
-const stdLink=()=>{const n=stdLeft().length;return `<button class="lrow stdk" data-a="stdopen"><span class="t"><h3>Standard moves</h3><span class="sm mute">${n?`${n} more to add, with form guides`:`All ${STD.length} are in your library`}</span></span><span class="mute">Browse</span></button>`};
-const stdForm=()=>{const old=document.querySelector(".sheet .stdf")?.closest(".sheet"),top=old?old.scrollTop:0; // a redraw keeps your place
-  if(top)queueMicrotask(()=>{const q=document.querySelector(".sheet .stdf")?.closest(".sheet");if(q)q.scrollTop=top});
-  const n=stdLeft().length;return `<div class="stdf"><div class="bar"><h2>Standard moves</h2><button class="btn g" data-a="close">Close</button></div><p class="sm mute" style="margin:0 0 12px">Tap a move to read how it's done. Adding one puts it in your library, ready for routines.</p>${n?`<button class="btn big" data-a="stdall" style="width:100%">Add all ${n}</button>`:""}${stdG.map(g=>`<h4 class="stg">${g}</h4>${STD.filter(x=>x.g===g).map(stdRow).join("")}`).join("")}<p class="sm mute" style="margin-top:14px">General guidance, not coaching. Start lighter on anything new, and stop if something hurts.</p></div>`};
-// The library list. While searching or filtering, matching standard moves you don't have yet show underneath.
-const stdHits=()=>S.q||S.tag||S.mus?stdLeft().filter(x=>(!S.tag||x.tags.includes(S.tag))&&(!S.mus||[...x.m1,...x.m2].includes(S.mus))&&(!S.q||x.name.toLowerCase().includes(S.q.trim().toLowerCase()))):[];
-const libList=()=>{const r=filtered().map(libRow).join(""),h=stdHits();return r+(h.length?`<h4 class="stg">Not in your library yet</h4>${h.map(stdRow).join("")}`:"")||`<div class="empty">No exercises match.</div>`};
 const stdAdd=async l=>{if(!S.db){toast("Not connected, nothing saved");return false}for(const x of l)try{await S.db.doc("exercises/"+x.id).set(stdDoc(x))}catch(e){toast("Save failed: "+(e.message||e));return false}return true};
 Object.assign(acts,{
-  stdopen:()=>{S.stdOp=new Set();S.sheet={k:"std"};draw()},
-  stdop:d=>{S.stdOp=S.stdOp||new Set();S.stdOp.has(d.id)?S.stdOp.delete(d.id):S.stdOp.add(d.id);draw()},
-  stdadd:async d=>{const x=stdById[d.id];if(!x||stdHas(x))return;if(await stdAdd([x]))toast(x.name+" added")},
-  stdall:async()=>{const l=stdLeft();if(l.length&&await stdAdd(l))toast(l.length+" exercises added")},
+  stdop:d=>{S.stdOp=S.stdOp||new Set();S.stdOp.has(d.id)?S.stdOp.delete(d.id):S.stdOp.add(d.id);redraw()},
 });
 {const st=document.createElement("style");st.textContent=`
-.stdk{margin-bottom:12px}.stdk .t{flex:1;min-width:0}.stdk .t>*{display:block}
 .stg{margin:20px 2px 8px;font-size:15px;font-weight:600}
 .stdr{background:var(--card);border-radius:18px;margin-bottom:8px;overflow:hidden}
 .sth{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 4px}.sth .btn{flex:none}

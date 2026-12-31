@@ -8,7 +8,7 @@ const phNow=a=>{const tot=a.items.length*a.rounds,dn=actDone(a);if(tot&&dn>=tot)
 const phTick=a=>{if(!a||!a.items)return;if(!a.pre||!a.weigh)normAct(a);if(!a.ph)a.ph=[{p:phNow(a),at:0}];const p=phNow(a),l=a.ph[a.ph.length-1];if(l.p!==p)a.ph.push({p,at:clk(a)})};
 window.phTick=phTick;
 const segsOf=a=>{phTick(a);const ph=a.ph,T=clk(a),o={wu:0,wo:0,wd:0};ph.forEach((x,i)=>{const e=i+1<ph.length?ph[i+1].at:T;o[x.p]+=Math.max(0,e-x.at)});return o};
-const SEGN={wu:"Warm-up",wo:"Workout",wd:"Warm-down"},SEGC={wu:"#e88a8d",wo:"#D83036",wd:"#8e1218"};
+const SEGN={wu:"Warm-up",wo:"Workout",wd:"Warm-down"},SEGC={wu:"var(--sg1,#e88a8d)",wo:"var(--act)",wd:"var(--sg3,#8e1218)"};
 const segBar=a=>{const g=segsOf(a),cur=phNow(a),T=g.wu+g.wo+g.wd||1;
   const sub={wu:cur==="wu"?"stretch + treadmill":"done",wo:cur==="wo"?"round "+curRound(a)+" of "+a.rounds:cur==="wd"?"done":"3 rounds",wd:cur==="wd"?"weigh-out + steam":"weigh-out + steam"};
   return `<div class="sgb" role="group" aria-label="Session time by part"><div class="sgt" aria-hidden="true">${["wu","wo","wd"].map(k=>`<i id="sgt-${k}" class="${k===cur?"cur":""} ${!g[k]&&k!==cur?"todo":""}" style="--c:${SEGC[k]};flex-grow:${g[k]||(k===cur?1:0)}"></i>`).join("")}</div>
