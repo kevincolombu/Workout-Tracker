@@ -319,13 +319,13 @@ function pose(u){
   const hAt=uu=>{ const q=sampleSwing((uu%1+1)%1); return q.dir>0 ? 1-sm((q.th-TH_MIN)/(rad(38)-TH_MIN)) : sm((rad(24)-q.th)/(rad(24)-TH_MIN)); };
   const hC=hAt(u-0.035), hH=hAt(u-0.07);
   const lock=sm(1-h*4)*(dir>0?1:0.6);                       // stand tall at the top: glutes squeezed, ribs down
-  const trunk=lerp(-3,60,h)-1.5*lock, chest=lerp(-3,60,hC)*0.6+trunk*0.4, headBack=lerp(4,28,hH);
+  const trunk=lerp(-3,68,h)-1.5*lock, chest=lerp(-3,68,hC)*0.6+trunk*0.4, headBack=lerp(4,40,hH);
   // weight shifts slightly away from the bell; hips turn a touch toward it in the hike
-  const yaw=rad(-5*h), shiftX=0.012*(1-h)+0.006*Math.sin(u*2*Math.PI);
+  const yaw=rad(-6*h), shiftX=0.012*(1-h)+0.006*Math.sin(u*2*Math.PI);
   const Ry=new THREE.Matrix4().makeRotationY(yaw);
   const Rt=Ry.clone().multiply(new THREE.Matrix4().makeRotationX(rad(trunk)));
-  const Rc=new THREE.Matrix4().makeRotationY(yaw*1.6).multiply(new THREE.Matrix4().makeRotationX(rad(chest)));
-  const P=J.hipMid.clone().add(V(shiftX,-0.13*h+0.005*(1-h)+0.004*lock,-0.20*h+0.01*lock));
+  const Rc=new THREE.Matrix4().makeRotationY(yaw*2.2).multiply(new THREE.Matrix4().makeRotationX(rad(chest)));
+  const P=J.hipMid.clone().add(V(shiftX,-0.105*h+0.005*(1-h)+0.004*lock,-0.25*h+0.01*lock));
   const torP=p=>p.clone().sub(J.hipMid).applyMatrix4(Rt).add(P);
   // chest pivots at T12 so the low back bends a little between pelvis and ribs
   const T12=torP(J.T12);
@@ -345,12 +345,12 @@ function pose(u){
   setBone('neck',Rh,J.C7,C7); setBone('head',Rh,J.C7,C7);
   // legs: feet planted a little wider than the hips, toes slightly out
   for(const s of ['L','R']){ const sg=s==='L'?1:-1;
-    const ank=V(J['hip'+s].x+sg*0.05,J['ank'+s].y,J['ank'+s].z), hip=tor(J['hip'+s]);
-    const knee=ik(hip,ank,L.th,L.sh,V(sg*0.25,0,1));
+    const ank=V(J['hip'+s].x+sg*0.08,J['ank'+s].y,J['ank'+s].z), hip=tor(J['hip'+s]);
+    const knee=ik(hip,ank,L.th,L.sh,V(sg*0.3,0,1));
     const n=bendNormal(hip,knee,ank,X);
     setBone('th'+s,aim(J['hip'+s],J['knee'+s],X,hip,knee,n),J['hip'+s],hip);
     setBone('shn'+s,aim(J['knee'+s],J['ank'+s],X,knee,ank,n),J['knee'+s],knee);
-    setBone('ft'+s,new THREE.Matrix4().makeRotationY(sg*rad(4)),J['ank'+s],ank);
+    setBone('ft'+s,new THREE.Matrix4().makeRotationY(sg*rad(13)),J['ank'+s],ank);
   }
   const front=V(0,0,1).applyMatrix4(Rc), Xt=X.clone().applyMatrix4(Rc);
   // working arm (right): straight, in line with the bell
@@ -367,9 +367,17 @@ function pose(u){
   setBone('haR',RhR,J.wriR,hand);
   fingers('R',boneM(RhR,J.wriR,hand),window.CURL||{all:[45,70,35],'4':[50,75,38],'5':[56,80,40]},window.THUMB||[10,20,15]);
   // free arm (left): relaxed, a little behind the working arm
-  const fb=th*0.42-rad(6)+rad(4)*Math.sin(u*2*Math.PI-0.6); const SL=girdle('L',V(0,-Math.cos(fb),Math.sin(fb)),0.32)(J.shL);
-  const handL=SL.clone().add(V(0.05,-Math.cos(fb)*ARM*0.98,Math.sin(fb)*ARM*0.98));
-  const elbL=ik(SL,handL,L.ua,L.fa,V(0.3,0,-1).add(front.clone().multiplyScalar(-0.2)));
+  // free arm (from the videos): the hand comes up to guard the chest as the bell rises,
+  // and swings back past the hip, a little out to the side, in the hike
+  const gW=sm((th-rad(10))/rad(45))*(dir>0?1:sm((th-rad(30))/rad(30)));
+  const back=rad(-8-34*h);
+  const SL0=tor(J.shL), downW=V(0,-1,0);
+  const hang=SL0.clone().add(V(0.07+0.05*h,-Math.cos(back)*ARM*0.97,Math.sin(back)*ARM*0.97));
+  const upC=V(0,1,0).applyMatrix4(Rc);
+  const guard=tor(J.sclMid).addScaledVector(front,0.26).addScaledVector(upC,-0.24).addScaledVector(Xt,0.16);
+  const handL=hang.clone().lerp(guard,gW);
+  const SL=girdle('L',handL.clone().sub(SL0).normalize(),0.32*(1-gW)+0.12*gW)(J.shL);
+  const elbL=ik(SL,handL,L.ua,L.fa,V(0.35,0,-1).lerp(V(0.7,-1,-0.2),gW).normalize());
   const nL=bendNormal(SL,elbL,handL,nA);
   setBone('uaL',aim(J.shL,J.elbL,nA,SL,elbL,nL),J.shL,SL);
   setBone('faL',aim(J.elbL,J.wriL,nA,elbL,handL,nL),J.elbL,elbL);
@@ -428,7 +436,7 @@ setView('angle');
 function resize(){ const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(stage); resize();
 function loop(now){ if(!__t.firstFrame){ KB3D_MARK("firstFrame"); } const dt=Math.min(0.05,(now-last)/1000); last=now;
-  if(playing) clock+=dt*speed/PERIOD;
+  if(playing) clock+=dt*speed/1.6;
   pose(((clock%1)+1)%1); controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop); }
 window.__cam=(p,t)=>{camera.position.set(...p);controls.target.set(...t);controls.update();renderer.render(scene,camera);};
 window.__frame=(u,view)=>{ playing=false; if(view) setView(view); resize(); pose(u); renderer.render(scene,camera); return true; };
