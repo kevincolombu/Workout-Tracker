@@ -87,7 +87,7 @@ body.st-rest #edge{opacity:.8;transition:none;box-shadow:inset 0 0 14px 2px rgba
 .now .xt.brx .brd{width:84px;height:84px;max-width:none;max-height:none;margin:0 0 6px}.xt.brx b,.xt.brx .brw{color:#fff}.xt.brx .brw{animation:none;font-size:12.5px}
 .nowg:has(.brx){min-height:152px}.xt.rest span{color:var(--rest2)}
 .now .brch{margin:4px 0 -10px;padding:0}.brf h2 em{color:var(--rest2)!important}
-body:not(.dk) .brf h2 em,body:not(.dk) .brf .brl em{color:color-mix(in srgb,var(--rest) 72%,#000)!important}body:not(.dk) .brf .brm{stroke:var(--rest)}
+body:not(.dk) .brf h2 em,body:not(.dk) .brl em{color:color-mix(in srgb,var(--rest) 72%,#000)!important}body:not(.dk) .brdemo .brm{stroke:var(--rest)}
 `;document.head.appendChild(st)}
 // The Account screen (src/account.js) draws every card in ACCT, once it's part of the build.
 setTimeout(()=>{if(typeof ACCT!=="undefined")ACCT.push(()=>`<div class="card"><h3>Breathing at rest</h3><p class="sm mute" style="margin:4px 0 10px">${BR==="off"?"Off. You see the rest timer only.":esc(BRP[BR].n)+", "+brTim(BRP[BR])+" seconds."}</p><button class="btn" data-a="brpick">Change pattern</button></div>`)});

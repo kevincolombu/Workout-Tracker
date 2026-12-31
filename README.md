@@ -14,7 +14,7 @@ Home-screen web app version of the claude.ai "Kettlebell routines" artifact.
 - `src/home.js` – the Start a session section on Home: swipeable dark workout cards, each with its own Start button, or one Resume card while a workout runs. The rest of Home is in `src/artifact.html`.
 - `src/look.js` – name and initials, light or dark mode, primary and secondary colours (`prefs/look`, copy in localStorage `kb-look`). Workouts always run dark.
 - `src/ux.js` – UX review changes: leaving a workout running with a Resume bar, going back to Lock in after a weigh-in, fairer numbers, named tabs and larger tap areas.
-- `src/breathe.js` – the breathing guide at rest (patterns, blue circle) and the edge glow: red in a set, blue at rest. The choice stays on the phone (localStorage `kb-breathe`).
+- `src/breathe.js` – the breathing guide at rest (patterns; a line unfolds to an octagon and back) and the edge glow: red in a set, blue at rest. The choice stays on the phone (localStorage `kb-breathe`).
 - `src/gymlog.js` – the weight after the steam room, and the time the gym pass was opened, matched to a session (`gymlog/{id}`).
 - `src/account.js`, `api/product.js` – the Account screen and gym gear, filled in from a product link (`gear/{slot}`).
 - `src/library.js` – the Workouts tab: routines, modules, My Exercises and the full Library behind one sliding pill. A star or a swipe adds or removes; removing sets `off: true` and keeps the exercise.
