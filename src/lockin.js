@@ -18,6 +18,7 @@ const LKR=44,LKL=2*Math.PI*LKR;
 const lkRing=(st,ms)=>{const f=st==="rest"?Math.min(1,ms/30000):st==="set"?1:0;
   return `<svg class="lkring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${LKR}" class="lkr0"/><circle cx="50" cy="50" r="${LKR}" class="lkr1" stroke-dasharray="${LKL}" stroke-dashoffset="${LKL*(1-f)}" transform="rotate(-90 50 50)"/>${st==="rest"?`<circle cx="50" cy="6" r="2.4" class="lkm ${ms>=30000?"on":""}"/><circle cx="50" cy="94" r="2.4" class="lkm ${ms>=15000?"on":""}"/>`:""}</svg>`};
 const lkLine=(i,ce)=>`${esc(loadTxt(i.load,i.n,ce.equip))} × ${esc(i.amount)} ${esc(unitL(i.unit))}${i.perSide?" each side":""}${i.sets>1?" × "+i.sets:""}`;
+const lkGoTxt=ms=>(ms>=30000?"Go when ready · tap":ms>=15000?"15 s up · tap":"Tap")+" to start the set";
 let LKK=null,LKP=-1;
 const lkMain=a=>{const st=lkState(a),cr=curRound(a),ci=a.items[a.cur],ce=ci?exOf(ci.ex):{};
   const top=`<div class="lkt"><button class="lkx" data-a="lunlock" aria-label="Leave lock in mode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="lkr">${st==="done"?"All rounds done":"Round "+cr+" of "+a.rounds}</span><span class="lke"><b id="lke" class="dot">${fmtEl(clk(a))}</b></span></div>`;
@@ -25,36 +26,40 @@ const lkMain=a=>{const st=lkState(a),cr=curRound(a),ci=a.items[a.cur],ce=ci?exOf
   if(st==="done")return top+`<div class="lkz lkdone"><div class="lkst">Done</div><h1 class="lkn">All <em>done</em></h1><p class="mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} sets in ${fmtEl(clk(a))}</p><button class="btn p big" data-a="lfinish">Finish and save</button>${back?`<div class="lkb">${back}</div>`:""}</div>`;
   if(st.startsWith("pre:")){const k=st.slice(4),P=a.pre;
     if(k==="wpre")return top+`<div class="lkz"><div class="lkl">Before you start</div><h1 class="lkn">Weigh-in</h1><p class="mute">Weigh in on the normal screen first, or skip it.</p><div class="lkbr"><button class="btn p" data-a="lunlock">Weigh in</button><button class="btn" data-a="lstep" data-p="wpre">Skip</button></div></div>`;
-    const nm=k==="stretch"?"Stretching":"Warm-up",sub=k==="stretch"?P.stretch.min+" min full-body mobility":`Treadmill ${P.warm.speed} km/h · ${P.warm.incline}% incline · optional`;
+    const nm=k==="stretch"?"Stretching":"Warm-up",sub=k==="stretch"?P.stretch.min+" min full-body mobility":`Treadmill ${P.warm.speed} km/h · ${P.warm.incline??"–"}% incline · optional`;
     return top+`<button class="lkz lktap" data-a="ltap"><div class="lkl">Before you start</div><h1 class="lkn">${nm}</h1><p class="lkd">${esc(sub)}</p><span class="lkh">Tap when done</span></button><div class="lkb">${back}<button class="btn g" data-a="lstep" data-p="${k}">Skip ${k==="stretch"?"stretch":"warm-up"}</button></div>`}
   if(!ci)return top;
   const rest=st==="rest",tm=rest?restT(a):setT(a),{pos,prev,next}=lkAround(a),key=cr+":"+a.cur,adv=LKK!==null&&LKK!==key&&!RM?(pos<LKP?"rev":"adv"):"";LKK=key;LKP=pos;
   const big=st==="set"?"In set":rest?"Resting":st==="paused"?"Paused":"Ready";
   const hint=st==="set"?"Tap to finish the set":rest?"Tap to start the set":st==="paused"?"Tap to resume":"Tap to start";
+  const nm=`<h1 class="lkn">${esc(ci.name)}</h1><p class="lkd">${lkLine(ci,ce)}</p>`; // while the breathing shape shows, the name moves above the ring
   const pi=prev&&a.items[prev.k],ni=next&&a.items[next.k];
   return top+`<button class="lkz lktap ${st} ${adv}" data-a="ltap" aria-label="${hint}">
   <div class="lkst">${big}</div>
   <div class="lkprev lks1">${pi?`<span class="lkck">${ICO.chk}</span><span><b>${esc(pi.name)}</b><small>${esc(prev.d.load?prev.d.load+" kg × ":"")}${esc(prev.d.amount)}${prev.r!==cr?" · round "+prev.r:""}</small></span>`:`<span class="lkfirst">First set</span>`}</div>
-  <div class="lkc"><div class="lkcb">${lkRing(st,tm)}</div><div class="lkci lks1"><h1 class="lkn">${esc(ci.name)}</h1><p class="lkd">${lkLine(ci,ce)}</p><b id="lkt" class="dot">${fmtEl(tm)}</b><small id="lks">${rest?(tm>=30000?"Go when ready":tm>=15000?"15 s up":""):""}</small></div></div>
+  ${rest&&brDisc()?`<div class="lkup lks1">${nm}</div>`:""}<div class="lkc"><div class="lkcb">${lkRing(st,tm)}</div><div class="lkci lks1">${rest&&brDisc()||nm}<b id="lkt" class="dot">${fmtEl(tm)}</b><small>${rest?brWord():""}</small></div></div>
   <div class="lknext lks1">${ni?`<small>Next${next.r!==cr?" · round "+next.r:""}</small><b>${esc(ni.name)}</b><span>${lkLine(ni,exOf(ni.ex))}</span>`:`<small>Last set</small>`}</div>
-  <span class="lkh">${hint}</span></button>
-  <div class="lkb">${back}${a.run?`<button class="btn g" data-a="lpause">Pause</button>`:`<button class="btn g" data-a="ltap">Resume</button>`}<button class="btn g" data-a="lskip">Skip</button><span class="lksw">Swipe for list ›</span></div>`};
+  <span class="lkh" id="lks">${rest?lkGoTxt(tm):hint}</span></button>
+  <div class="lkb">${back}${a.run?`<button class="btn g" data-a="lpause">Pause</button>`:`<button class="btn g" data-a="ltap">Resume</button>`}<button class="btn g" data-a="lskip">Skip</button><span class="lkf"><button class="lksw" data-a="llist" data-j="1">Swipe or tap for list ›</button>${rest?brChip(1):""}</span></div>`};
 const lkList=a=>{const cr=curRound(a),st=lkState(a);
-  return `<div class="lkt"><span class="lkr">Exercises</span><span class="lke mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} / ${a.items.length*a.rounds} sets</span></div><div class="lkls">${a.items.map((i,k)=>{const n=Object.keys(i.done).length,all=n>=a.rounds,cur=k===a.cur&&st!=="done",doneR=!!i.done[cr];
-    return `<button class="lki ${all?"fin":""} ${cur?"cur":""}" data-a="lpick" data-k="${k}"><span class="ckc ${all||doneR?"on":""}">${all||doneR?ICO.chk:""}</span><span class="t"><b>${esc(i.name)}</b><small>${esc(loadTxt(i.load,i.n,exOf(i.ex).equip))} × ${esc(i.amount)}${cur?" · now":all?" · done":doneR?" · done this round":" · to do"}</small></span><span class="rd">${Array.from({length:a.rounds},(_,r)=>`<i class="${i.done[r+1]?"on":""}"></i>`).join("")}</span></button>`}).join("")}</div><p class="sm mute" style="text-align:center;margin:14px 0 0">Tap an exercise to do it now · swipe right to go back</p>`};
+  return `<div class="lkt"><button class="btn g sm" data-a="llist" data-j="0">‹ Back</button><span class="lkr">Exercises</span><span class="lke mute">${a.items.reduce((t,i)=>t+Object.keys(i.done).length,0)} / ${a.items.length*a.rounds} sets</span></div><div class="lkls">${a.items.map((i,k)=>{const n=Object.keys(i.done).length,all=n>=a.rounds,cur=k===a.cur&&st!=="done",doneR=!!i.done[cr];
+    return `<button class="lki ${all?"fin":""} ${cur?"cur":""}" data-a="lpick" data-k="${k}"><span class="ckc ${all||doneR?"on":""}">${all||doneR?ICO.chk:""}</span><span class="t"><b>${esc(i.name)}</b><small>${esc(loadTxt(i.load,i.n,exOf(i.ex).equip))} × ${esc(i.amount)}${cur?" · now":all?" · done":doneR?" · done this round":" · to do"}</small></span><span class="rd">${Array.from({length:a.rounds},(_,r)=>`<i class="${i.done[r+1]?"on":""}"></i>`).join("")}</span></button>`}).join("")}</div><p class="sm mute" style="text-align:center;margin:14px 0 0">Tap an exercise to do it now</p>`};
 const lockDraw=()=>{const on=!!(S.lock&&S.act&&S.v==="train"&&!S.sheet);document.body.classList.toggle("locked",on);
   if(!on){if(LK&&!LK.hidden)LK.hidden=true;return}
-  if(!LK){LK=document.createElement("div");LK.id="lock";LK.setAttribute("role","dialog");LK.setAttribute("aria-label","Lock in mode");LK.innerHTML=`<div class="lkp" id="lkp"><section class="lkpg" id="lk0"></section><section class="lkpg" id="lk1"></section></div><div class="lkdt"><i class="on"></i><i></i></div>`;document.body.appendChild(LK);
+  if(!LK){LK=document.createElement("div");LK.id="lock";LK.setAttribute("role","dialog");LK.setAttribute("aria-label","Lock in mode");LK.innerHTML=`<div class="lkp" id="lkp"><section class="lkpg" id="lk0"></section><section class="lkpg" id="lk1"></section></div><div class="lkdt"><i class="on"></i><i></i></div>`;document.body.appendChild(LK);LK.addEventListener("touchstart",()=>{lkGo.down=true;clearTimeout(lkGo.t)},{passive:true});["touchend","touchcancel"].forEach(t=>LK.addEventListener(t,()=>lkGo.down=false,{passive:true}));
     const p=LK.querySelector(".lkp");p.addEventListener("scroll",()=>{const j=Math.round(p.scrollLeft/(p.clientWidth||1));LK.querySelectorAll(".lkdt i").forEach((d,k)=>d.classList.toggle("on",k===j))},{passive:true})}
   if(LK.hidden){LK.hidden=false;LK.querySelector(".lkp").scrollLeft=0}
-  const a=normAct(S.act),st=lkState(a);LK.classList.toggle("rest",st==="rest");LK.classList.toggle("set",st==="set");LK.querySelector("#lk0").innerHTML=lkMain(a);LK.querySelector("#lk1").innerHTML=lkList(a)};
+  const a=normAct(S.act),st=lkState(a);LK.classList.toggle("rest",st==="rest");LK.classList.toggle("set",st==="set");const lkPaint=(q,html)=>{const el=LK.querySelector(q),was=steady;steady=true;try{paint(el,html)}finally{steady=was}};lkPaint("#lk0",lkMain(a));lkPaint("#lk1",lkList(a))};
+// Slide to the exercise (0) or the list (1). iOS can drop a smooth scroll on a snapping strip, so check it arrived.
+const lkGo=j=>{const p=LK?.querySelector(".lkp");if(!p)return;const x=()=>j*p.clientWidth;p.scrollTo({left:x(),behavior:RM?"auto":"smooth"});clearTimeout(lkGo.t);lkGo.t=setTimeout(()=>{if(!lkGo.down&&Math.abs(p.scrollLeft-x())>2)p.scrollTo({left:x(),behavior:"instant"})},700)};
 setInterval(()=>{if(!LK||LK.hidden||!S.act)return;const a=S.act,e=document.getElementById("lke");if(e)e.textContent=fmtEl(clk(a));
   const t=document.getElementById("lkt");if(!t)return;const rest=a.run&&!a.curSince&&a.restSince,ms=rest?restT(a):setT(a);t.textContent=fmtEl(ms);
-  if(rest){const r=LK.querySelector(".lkring .lkr1");if(r)r.setAttribute("stroke-dashoffset",LKL*(1-Math.min(1,ms/30000)));LK.querySelectorAll(".lkm").forEach((m,j)=>m.classList.toggle("on",ms>=(j?15000:30000)));const s=document.getElementById("lks");if(s)s.textContent=ms>=30000?"Go when ready":ms>=15000?"15 s up":"";const z=LK.querySelector(".lktap");z?.classList.toggle("r15",ms>=15000);z?.classList.toggle("r30",ms>=30000)}},250);
+  if(rest){const r=LK.querySelector(".lkring .lkr1");if(r)r.setAttribute("stroke-dashoffset",LKL*(1-Math.min(1,ms/30000)));LK.querySelectorAll(".lkm").forEach((m,j)=>m.classList.toggle("on",ms>=(j?15000:30000)));const s=document.getElementById("lks");if(s)s.textContent=lkGoTxt(ms);const z=LK.querySelector(".lktap");z?.classList.toggle("r15",ms>=15000);z?.classList.toggle("r30",ms>=30000)}},250);
 const LKH=[];const lkPush=()=>{LKH.push(JSON.stringify(S.act));if(LKH.length>40)LKH.shift()};
 Object.assign(acts,{
   lockin:()=>{S.lock=true;lkSave();S.hold=null;S.exp=null;draw()},
-  lunlock:()=>{S.lock=false;lkSave();draw()},
+  lunlock:()=>{S.lock=false;lkSave();draw();toNow()},
+  llist:d=>lkGo(+d.j),
   ltap:()=>{const now=Date.now();if(now-LKT<600)return;LKT=now;const a=normAct(S.act),st=lkState(a);lkPush();
     if(st.startsWith("pre:")){acts.pretick({p:st.slice(4)});return}
     if(st==="ready"||st==="paused")acts.sgo();else if(st==="set")acts.sdone();else if(st==="rest")acts.sset();
@@ -63,7 +68,9 @@ Object.assign(acts,{
   lpause:()=>{lkPush();acts.spause()},
   lskip:()=>{lkPush();acts.sskip()},
   lback:()=>{const x=LKH.pop();if(!x)return;S.act=JSON.parse(x);S.anim=null;saveDraft();try{navigator.vibrate?.(10)}catch(e){}draw()},
-  lpick:d=>{lkPush();acts.scur(d);LK?.querySelector(".lkp")?.scrollTo({left:0,behavior:RM?"auto":"smooth"})},
+  lpick:d=>{lkPush();const a=normAct(S.act);
+    if(lkState(a).startsWith("pre:")){if(!a.weigh.pre.ok)a.weigh.pre.skip=true;["stretch","warm"].forEach(k=>{if(!a.pre[k].done)a.pre[k].skip=true})} // "do it now" means now: the steps before round 1 are skipped (Back brings them back)
+    acts.scur(d);lkGo(0)},
   lfinish:()=>{S.lock=false;lkSave();acts.finish()},
 });
 
@@ -75,9 +82,11 @@ const heditInner=sh=>{const s=S.ses[sh.id];if(!s)return `<h2>Session not found</
   return `<div class="bar"><h2>Edit <em>session</em></h2><button class="btn g" data-a="close">Close</button></div>
   <div class="hed"><label class="f">Name<input type="text" id="he-name" value="${esc(s.name||"")}"></label>
   <label class="f">Started<input type="datetime-local" id="he-start" value="${dtLocal(s.start)}"></label>
+  <label class="f">Gym pass opened<input type="datetime-local" id="he-gym" value="${s.gym?.at?dtLocal(s.gym.at):""}"></label>
   <div class="he2"><label class="f">Active minutes<input type="number" inputmode="decimal" id="he-act" value="${Math.round((s.active||(s.end-s.start)||0)/6000)/10}"></label><label class="f">Rest minutes<input type="number" inputmode="decimal" id="he-rest" value="${Math.round((s.rest||0)/6000)/10}"></label></div>
   <div class="eff"><small>Effort</small><div class="effr">${Array.from({length:10},(_,k)=>k+1).map(v=>`<button class="${ef===v?"on":""}" data-a="heff" data-v="${v}" style="--e:${v}">${v}</button>`).join("")}</div><div class="effl"><span>Easy</span><span>All out</span></div></div>
   <div class="he2"><label class="f">Weight before (kg)<input type="number" inputmode="decimal" id="he-wpre" value="${W.pre?.kg??""}"></label><label class="f">Weight after (kg)<input type="number" inputmode="decimal" id="he-wpost" value="${W.post?.kg??""}"></label></div>
+  <div class="he2"><label class="f">After steam room (kg)<input type="number" inputmode="decimal" id="he-wst" value="${W.steam?.kg??""}"></label></div>
   <div class="he3"><label class="chk"><input type="checkbox" id="he-str" ${P.stretch?.done?"checked":""}> Stretched</label><label class="chk"><input type="checkbox" id="he-warm" ${P.warm?.done?"checked":""}> Treadmill warm-up</label><label class="chk"><input type="checkbox" id="he-steam" ${P.steam?.done?"checked":""}> Steam room</label></div>
   <h3 style="margin:8px 0 2px">Sets</h3><p class="sm mute" style="margin:0 0 8px">Weight (kg) and ${"reps or time"} for each round. Clear both to mark a round as not done.</p>
   ${(s.items||[]).map((i,k)=>`<div class="hei"><b>${esc(exFor(i.ex).name||i.name)}</b><small class="mute">${esc(unitL(i.unit))}${i.perSide?" each side":""}${(i.n||1)>1?" · "+i.n+" bells":""}</small><div class="her">${Array.from({length:s.rounds||1},(_,r)=>{const d=(i.done||{})[r+1];return `<div class="hec"><span>R${r+1}</span><input type="number" inputmode="decimal" data-hel="${k}:${r+1}" placeholder="kg" value="${d?esc(d.load):""}" aria-label="Round ${r+1} weight"><span>×</span><input type="number" inputmode="decimal" data-hea="${k}:${r+1}" placeholder="–" value="${d?esc(d.amount):""}" aria-label="Round ${r+1} ${esc(unitL(i.unit))}"></div>`}).join("")}</div></div>`).join("")}
@@ -91,8 +100,9 @@ Object.assign(acts,{
     const st=new Date(g("he-start").value).getTime();if(isFinite(st)){const len=(o.end||o.start)-o.start;s.start=st;s.end=st+len;const d=new Date(st);s.date=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
     const am=num(g("he-act").value,-1),rm=num(g("he-rest").value,-1);if(am>=0)s.active=Math.round(am*60000);if(rm>=0)s.rest=Math.round(rm*60000);
     s.effort=sh.eff||null;s.notes=g("he-notes").value;
-    const wk=v=>{const n=num(v,0);return n>0?Math.round(n*10)/10:null},wp=wk(g("he-wpre").value),wq=wk(g("he-wpost").value);
-    if(wp||wq||o.weigh){s.weigh={pre:{...(o.weigh?.pre||{}),kg:wp},post:{...(o.weigh?.post||{}),kg:wq}};if(!wp&&!wq&&!s.weigh.pre.photo&&!s.weigh.post.photo)s.weigh=null}
+    const wk=v=>{const n=num(v,0);return n>0?Math.round(n*10)/10:null},wp=wk(g("he-wpre").value),wq=wk(g("he-wpost").value),wr=wk(g("he-wst").value);
+    if(wp||wq||wr||o.weigh){s.weigh={pre:{...(o.weigh?.pre||{}),kg:wp},post:{...(o.weigh?.post||{}),kg:wq}};if(wr||o.weigh?.steam?.photo)s.weigh.steam={...(o.weigh?.steam||{}),kg:wr};if(!wp&&!wq&&!wr&&!s.weigh.pre.photo&&!s.weigh.post.photo&&!s.weigh.steam?.photo)s.weigh=null}
+    const gv=g("he-gym").value;if(gv!==(o.gym?.at?dtLocal(o.gym.at):"")){const gt=new Date(gv).getTime();s.gym=isFinite(gt)?{at:gt}:null}
     if(s.pre||g("he-str").checked||g("he-warm").checked||g("he-steam").checked){const p=s.pre||PRE0();["stretch","warm","steam"].forEach(k=>{p[k]=p[k]||PRE0()[k]});p.stretch.done=g("he-str").checked;p.warm.done=g("he-warm").checked;p.steam.done=g("he-steam").checked;s.pre=p}
     (s.items||[]).forEach((i,k)=>{i.done=i.done||{};for(let r=1;r<=(s.rounds||1);r++){const L=document.querySelector(`[data-hel="${k}:${r}"]`),A=document.querySelector(`[data-hea="${k}:${r}"]`);if(!L||!A)continue;
       const lv=L.value.trim(),av=A.value.trim();if(!lv&&!av){delete i.done[r];continue}const prev=i.done[r]||{};i.done[r]={...prev,load:num(lv,num(prev.load,num(i.plan?.load))),amount:num(av,num(prev.amount,num(i.plan?.amount)))}}});
@@ -127,13 +137,12 @@ body.locked #nav,body.locked .np,body.locked #kbsync{visibility:hidden}
 .lkr0{fill:none;stroke:rgba(255,255,255,.08);stroke-width:3}
 .lkr1{fill:none;stroke:#8f8787;stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
 .lkm{fill:rgba(255,255,255,.25)}.lkm.on{fill:var(--act2)}
-.r15 .lkr1{stroke:#ff8a8e}.r30 .lkr1{stroke:var(--act2)}.r30 .lkc>small{color:var(--act2)}
 .lktap.rest .lkc>b{color:#d9d2d2}
 .lkh{margin-top:auto;font-size:14px;color:var(--mute);padding-top:10px}
 .lkb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:10px}
 .lkb .btn{min-height:40px}
 .lkhv{font-size:13px;font-weight:600;color:#ff8a8e;background:rgba(216,48,54,.16);border-radius:99px;padding:6px 12px}
-.lksw{font-size:13px;color:var(--mute);margin-left:4px}
+.lksw{font:inherit;font-size:13px;color:var(--mute);margin-left:4px;border:0;background:none;padding:2px 12px}
 .lkbr{display:flex;gap:10px;margin-top:14px}
 .lkdone .btn{margin-top:18px;min-width:220px}
 .lkdt{position:absolute;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:6px;pointer-events:none}
@@ -169,6 +178,8 @@ body.locked #nav,body.locked .np,body.locked #kbsync{visibility:hidden}
 .lkcb{position:absolute;inset:0}
 .lkci{position:relative;display:flex;flex-direction:column;align-items:center;padding:0 15%;gap:2px}
 #lk0 .lkci .lkn{font-size:clamp(21px,6.2vw,30px);line-height:1.08;max-width:none}
+#lk0 .lkup{margin-top:10px}#lk0 .lkup .lkn{font-size:clamp(21px,6.2vw,30px);line-height:1.08;max-width:none}#lk0 .lkup .lkd{font-size:15px;margin:2px 0 0}#lk0 .lkup+.lkc{width:min(74vw,36svh,310px);margin:10px 0}#lk0 .lkci .brd{width:min(33vw,16svh,136px);height:min(33vw,16svh,136px);margin-bottom:8px}#lk0 .lkup+.lkc .lkci>b{font-size:clamp(40px,12vw,58px)}
+@media (max-height:740px){#lk0 .lkprev:has(~.lkup){display:none}#lk0 .lkup+.lkc{width:min(66vw,34svh)}}
 #lk0 .lkci .lkd{font-size:15px;margin:2px 0 4px}
 #lk0 .lkci>b{font-size:clamp(50px,16vw,80px);line-height:1}
 #lk0 .lkci>small{font-size:14px;font-weight:600;color:var(--mute);min-height:18px}
@@ -180,13 +191,14 @@ body.locked #nav,body.locked .np,body.locked #kbsync{visibility:hidden}
 .lknext{display:flex;flex-direction:column;align-items:center;gap:1px;opacity:.85}
 .lknext small{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .lknext b{font-size:19px;font-weight:600}.lknext span{font-size:14px;color:var(--mute)}
-#lock.rest{background:radial-gradient(120% 60% at 50% 0%,#2a2828 0%,#161515 55%,#0d0d0d 100%)}
-#lock.rest #lk0{color:#8d8888}
-#lock.rest #lk0 .lkst{color:#b9b3b3}
-#lock.rest #lk0 .lkci>b{color:#e7e2e2}
-#lock.rest #lk0 .lkd,#lock.rest .lknext span{color:#777}
-#lock.rest .lkr1{stroke:#7d7878}
-#lock.rest .r15 .lkr1{stroke:#c9a3a5}#lock.rest .r30 .lkr1{stroke:var(--act2)}#lock.rest .r30 .lkci>small{color:var(--act2)}
+#lock.rest{background:radial-gradient(120% 60% at 50% 0%,#101c33 0%,#0d1220 55%,#0a0b10 100%)}
+#lock.rest .lkm.on{fill:var(--rest2)}#lk0 .lkf{flex:0 0 100%;display:flex;justify-content:center;align-items:center;min-height:44px;margin:-8px 0}#lk0 .lkf .lksw{margin:0;min-height:44px;white-space:nowrap}
+#lock.rest #lk0{color:#c3c9d6}
+#lock.rest #lk0 .lkst{color:var(--rest2)}
+#lock.rest #lk0 .lkci>b,#lock.rest #lk0 .lkn,#lock.rest #lk0 .lkci .brw{color:#fff}
+#lock.rest #lk0 .lkd,#lock.rest .lknext span{color:#c3c9d6}
+#lock.rest .lkr1{stroke:var(--rest)}
+#lock.rest .r30 .lkr1{stroke:var(--rest2)}#lock.rest .r30 .lkh{color:var(--rest2);font-weight:600}
 #lock.rest .lkb .btn{color:#a9a3a3}
 #lock.rest .lkdt i.on{background:#aaa}
 .adv .lks1{animation:lkup .55s cubic-bezier(.2,.85,.25,1) both}
@@ -194,7 +206,6 @@ body.locked #nav,body.locked .np,body.locked #kbsync{visibility:hidden}
 .rev .lks1{animation:lkdn .55s cubic-bezier(.2,.85,.25,1) both}
 .adv .lkcb,.rev .lkcb{animation:lkreset .55s cubic-bezier(.2,.85,.25,1) both}
 .adv .lkr1,.rev .lkr1{transition:none}
-#lk0 .lksw{flex-basis:100%;text-align:center;margin:2px 0 0}
 @keyframes lkup{from{transform:translateY(90px);opacity:0}to{transform:none}}
 @keyframes lkdn{from{transform:translateY(-90px);opacity:0}to{transform:none}}
 @keyframes lkreset{0%{transform:scale(.9) rotate(-90deg);opacity:.3}100%{transform:none;opacity:1}}

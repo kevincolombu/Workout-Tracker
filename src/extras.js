@@ -1,4 +1,4 @@
-// ===== Web-app extras: progression nudges, insights (weekly summary, muscle balance, weigh-ins, swing tempo), rest cues =====
+// ===== Web-app extras: progression nudges, insights (weekly summary, weigh-ins, swing tempo), rest cues =====
 // Injected by build.py inside the page's main block, after `acts`, so it can use the page's helpers directly.
 
 // ---- Progression: heavier bell or more reps ----
@@ -41,19 +41,8 @@ const vWeek=()=>{const cw=weekStart(),lw=prevWk(cw),a=wkStats(cw),b=wkStats(lw),
   <div class="wkb" role="img" aria-label="Sessions per week, last 8 weeks">${ns.map((x,j)=>`<div class="${x.n>=4?"hit":""} ${j===7?"cw":""}"><i style="height:${Math.min(1,x.n/5)*100}%"></i><span>${x.n}</span></div>`).join("")}<b style="bottom:${4/5*100}%"></b></div>
   <div class="dlab"><span>8 weeks ago</span><span>This week</span></div></div>`};
 
-// ---- Muscle balance ----
-const lastHit=()=>{const o={};sesList().forEach(([,s])=>(s.items||[]).forEach(i=>{if(!Object.keys(i.done||{}).length)return;(exFor(i.ex).m1||[]).forEach(m=>{if(!o[m])o[m]=s.start})}));return o};
+// ---- Library moves that hit a muscle, routine moves first ----
 const exForMus=m=>{const inR=new Set(rtList().flatMap(([,r])=>(r.items||[]).map(i=>i.ex)));return Object.entries(S.ex).filter(([,e])=>!/^Not identified/.test(e.how||"")&&(e.m1||[]).includes(m)).sort((a,b)=>(inR.has(b[0])-inR.has(a[0]))||((a[1].m1||[]).length-(b[1].m1||[]).length)).slice(0,2)};
-const vBalance=()=>{const sc=musSince(Date.now()-14*DAY),lh=lastHit(),now=Date.now();const vals=ALLM.map(m=>sc[m]||0).filter(v=>v>0).sort((a,b)=>a-b);const med=vals.length?vals[Math.floor(vals.length/2)]:0;
-  const low=ALLM.filter(m=>(sc[m]||0)<Math.max(1,med*.25)).map(m=>({m,v:sc[m]||0,d:lh[m]?Math.floor((now-lh[m])/DAY):null})).sort((a,b)=>(b.d??999)-(a.d??999)).slice(0,5);
-  const sum=l=>l.reduce((t,m)=>t+(sc[m]||0),0),push=sum(["chest","front delts","triceps"]),pull=sum(["lats","upper back","rear delts","biceps"]),fr=sum(["quads","abs","hip flexors"]),bk=sum(["glutes","hamstrings","lower back"]);
-  const flags=[];if(push+pull>=6){const r=push/(pull||1);if(r>1.5)flags.push(`Pushing ${Math.round(r*10)/10}× more than pulling. Add rows or high pulls.`);else if(pull/(push||1)>2.5)flags.push(`Lots of pulling, little pressing (${Math.round(pull)} vs ${Math.round(push)} sets). Fine for a kettlebell week, but add a press now and then.`)}
-  if(fr+bk>=6&&fr/(bk||1)>1.6)flags.push("Front of the body is getting more than the back chain. Swings and deadlifts even it out.");
-  const groups=[...new Set(low.map(x=>MUS.find(g=>g[1].includes(x.m))[0]))].filter(g=>g!=="Chest").slice(0,3);
-  return `<div class="card ins"><h3>Muscle <em>balance</em></h3><p class="sm mute" style="margin:4px 0 12px">Last 14 days. Muscles well below your usual are flagged, with moves from your library that hit them.</p>
-  ${!sesList().length?`<p class="mute">Log a few sessions and this fills in.</p>`:!low.length?`<p>Everything's had work in the last two weeks. Nicely balanced.</p>`:low.map(x=>{const ex=exForMus(x.m);return `<div class="mbal">${micon(x.m,40)}<div class="t"><b>${esc(cap(x.m))}</b><small>${x.v?Math.round(x.v*10)/10+" sets in 14 days":x.d==null?"Not worked yet":"Last worked "+x.d+" days ago"}</small>${ex.length?`<div class="mbx">${ex.map(([id,e])=>`<button class="nch" data-a="lquick" data-id="${esc(id)}">${esc(e.name)} ▸</button>`).join("")}</div>`:""}</div></div>`}).join("")}
-  ${flags.map(f=>`<p class="flagp">${esc(f)}</p>`).join("")}
-  ${low.length&&groups.length?`<button class="btn p" style="width:100%;margin-top:12px" data-a="balgo" data-g="${esc(groups.join("|"))}">Build a session for ${esc(groups.join(" + ").toLowerCase())}</button>`:""}</div>`};
 
 // ---- Progress card ----
 const vProg=()=>{const l=progList();if(!l.length)return `<div class="card ins"><h3>Ready to <em>progress</em></h3><p class="sm mute" style="margin:4px 0 0">When you finish every rep with an easy effort score (${EASY} or under) two sessions running, or hit 12+ reps four sessions running, the exercise shows up here with a heavier bell or more reps to try.</p></div>`;
@@ -79,7 +68,7 @@ const vTempo=()=>{const sp=swingPace(),b=S.bpm||bpmFor(sp);
   <div class="bpm"><button class="btn g sm" data-a="bpmd" data-d="-5" aria-label="Slower">−</button><b class="dot">${b}</b><small>BPM</small><button class="btn g sm" data-a="bpmd" data-d="5" aria-label="Faster">+</button></div>
   <div id="kbtempo" data-bpm="${b}" class="kbtempo"></div></div>`};
 
-const vInsights=()=>`<div class="bar"><h2>Your <em>insights</em></h2><span class="sm mute">${sesList().length} session${sesList().length===1?"":"s"} logged</span></div>${vWeek()}${vProg()}${vBalance()}${vWeigh()}${vTempo()}`;
+const vInsights=()=>`<div class="bar"><h2>Your <em>insights</em></h2><span class="sm mute">${sesList().length} session${sesList().length===1?"":"s"} logged</span></div>${vWeek()}${vProg()}${vWeigh()}${vTempo()}`;
 
 // ---- Rest cues: flash the rest timer at 15 s and 30 s (sound and vibration come from beep) ----
 const cue=n=>{const x=document.querySelector(".xt");if(!x)return;x.classList.remove("cue1","cue2");void x.offsetWidth;x.classList.add("cue"+(n>1?2:1));document.body.classList.remove("restcue");void document.body.offsetWidth;document.body.classList.add("restcue");setTimeout(()=>document.body.classList.remove("restcue"),1300)};
@@ -96,7 +85,7 @@ Object.assign(acts,{
 .wkd{display:flex;gap:6px;justify-content:space-between;margin-bottom:14px}
 .wkd span{flex:1;display:grid;justify-items:center;gap:5px;font-size:11px;color:var(--mute)}
 .wkd i{width:100%;max-width:34px;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line)}
-.wkd .we i{opacity:.5}.wkd .on i{background:radial-gradient(circle at 50% 35%,#ef4b52,#b3141f);box-shadow:0 0 14px rgba(216,48,54,.45)}
+.wkd .we i{opacity:.5}.wkd .on i{background:radial-gradient(circle at 50% 35%,var(--act2),var(--act));box-shadow:0 0 14px rgba(216,48,54,.45)}
 .wkd .td{color:var(--ink);font-weight:600}.wkd .td i{box-shadow:inset 0 0 0 1.5px #fff}
 .wkg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .wkg>div{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 12px;display:grid;gap:4px}
@@ -108,7 +97,7 @@ Object.assign(acts,{
 .wkb{position:relative;display:flex;gap:6px;align-items:flex-end;height:90px;margin-top:8px}
 .wkb>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
 .wkb>div i{width:100%;border-radius:6px 6px 3px 3px;background:#3d3d3d;min-height:3px}
-.wkb>div.hit i{background:linear-gradient(180deg,#e2383f,#8f1018)}.wkb>div.cw i{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7)}
+.wkb>div.hit i{background:linear-gradient(180deg,var(--act2),color-mix(in srgb,var(--act) 60%,#000))}.wkb>div.cw i{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7)}
 .wkb>div span{font-size:11px;color:var(--mute)}
 .wkb>b{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.25);margin-bottom:19px}
 .mbal,.pgr{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
@@ -120,13 +109,13 @@ Object.assign(acts,{
 .nch.on{background:rgba(216,48,54,.2);color:#ff8a8e;box-shadow:inset 0 0 0 1px rgba(216,48,54,.5)}
 .flagp{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(216,48,54,.1);font-size:13.5px}
 .xt2{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.05)}.xt2 svg{max-width:26px;max-height:28px}
-.wtl{width:100%;height:80px;display:block;margin-top:6px}.wtl polyline{fill:none;stroke:#e2383f;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.wtl circle{fill:#fff}
+.wtl{width:100%;height:80px;display:block;margin-top:6px}.wtl polyline{fill:none;stroke:var(--act2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.wtl circle{fill:#fff}
 .bpm{display:flex;align-items:center;justify-content:center;gap:14px}.bpm b{font-size:48px}.bpm small{color:var(--mute);margin-left:-8px}
 .kbtempo{margin-top:12px}
 .nudge{margin:6px 0 4px;display:grid;gap:4px}.nudge>span{font-size:12.5px;color:#ff8a8e}.nudge>div{display:flex;gap:6px;flex-wrap:wrap}.nudge .hvyb{margin:0}
 .xt.cue1 b,.xt.cue2 b{animation:cuep .9s ease}
-@keyframes cuep{0%{color:#fff;text-shadow:0 0 0 #e2383f}30%{color:#ff5a60;text-shadow:0 0 18px #e2383f}100%{text-shadow:0 0 0 transparent}}
-body.restcue::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 0 4px #e2383f,inset 0 0 80px rgba(226,56,63,.55);animation:rcue 1.3s ease forwards}
+@keyframes cuep{0%{color:#fff;text-shadow:0 0 0 var(--rest)}30%{color:var(--rest2);text-shadow:0 0 18px var(--rest)}100%{text-shadow:0 0 0 transparent}}
+body.restcue::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 0 4px var(--rest2),inset 0 0 90px rgba(61,139,255,.75);animation:rcue 1.3s ease forwards}
 @keyframes rcue{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){body.restcue::after{animation:none;opacity:.6}}
 `;document.head.appendChild(st)}

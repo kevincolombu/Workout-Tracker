@@ -22,7 +22,14 @@
   };
 
   /* ---------------- Supabase ---------------- */
+  // A stalled signal must fail, not hang: a request that never ends would hold up every save behind it.
+  const timedFetch = (u, o = {}) => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), /\/storage\/v1\/object\/(?!sign)/.test(String(u && u.url || u)) ? 60000 : 12000);
+    if (o.signal) o.signal.addEventListener("abort", () => ctl.abort());
+    return fetch(u, { ...o, signal: ctl.signal }).finally(() => clearTimeout(t));
+  };
   const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
+    global: { fetch: timedFetch },
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "kb-auth" },
   });
 
@@ -34,63 +41,91 @@
 #kbgate input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35);color:inherit;font:inherit}
 #kbgate button{padding:13px;border-radius:999px;border:0;font:inherit;font-weight:600;cursor:pointer}
 #kbgate .p{background:#d83036;color:#fff}#kbgate .g{background:transparent;color:#a39b9b;padding:6px}
+#kbgate .fg a{color:#ff8a8f}#kbgate .sh{display:flex;align-items:center;gap:10px;min-height:44px;color:#a39b9b;font-size:15px}#kbgate .sh input{width:22px;height:22px;padding:0;accent-color:#d83036}
 #kbgate .err{color:#ff8a8f;font-size:14px;min-height:1em}`;
   const domReady = () => new Promise(r => document.body ? r() : document.addEventListener("DOMContentLoaded", r, { once: true }));
   async function showGate(msg) {
     await domReady();
     if (!document.getElementById("kbgatecss")) { const st = document.createElement("style"); st.id = "kbgatecss"; st.textContent = gateCss; document.head.appendChild(st); }
     let g = document.getElementById("kbgate");
-    if (!g) { g = document.createElement("div"); g.id = "kbgate"; document.body.appendChild(g); }
-    let mode = "in";
-    const paint = (err) => {
-      g.innerHTML = `<form autocomplete="on"><h1>Kettlebell</h1><p>${mode === "in" ? "Sign in to your tracker." : "Sign in with your account."}</p>
-<input type="email" name="email" autocomplete="username" placeholder="Email" required>
-<input type="password" name="password" autocomplete="${mode === "in" ? "current-password" : "new-password"}" placeholder="Password${mode === "up" ? " (8+ characters)" : ""}" minlength="8" required>
-<div class="err">${esc(err || msg || "")}</div>
-<button class="p" type="submit">${mode === "in" ? "Sign in" : "Create account"}</button>
-<button class="g" type="button" data-sw>${mode === "in" ? "First time? Create account" : "Already set up? Sign in"}</button></form>`;
-      g.querySelector("[data-sw]").onclick = () => { mode = mode === "in" ? "up" : "in"; paint(); };
-      g.querySelector("form").onsubmit = async ev => {
-        ev.preventDefault();
-        const f = ev.target, email = f.email.value.trim(), password = f.password.value;
-        const btn = f.querySelector(".p"); btn.disabled = true; btn.textContent = "One moment…";
-        try {
-          if (mode === "up") {
-            const { error } = await sb.auth.signUp({ email, password });
-            if (error && !/registered/i.test(error.message)) throw error;
-          }
-          const { error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-          LS.set("kb-has-account", true);
-          await afterLogin();
-        } catch (e) { paint(e.message || String(e)); }
-      };
+    if (!g) { g = document.createElement("div"); g.id = "kbgate"; g.setAttribute("role", "dialog"); g.setAttribute("aria-label", "Sign in"); document.body.appendChild(g); }
+    g.innerHTML = `<form autocomplete="on"><h1>Sign in</h1><p>Use the same email and password as Gifteo. You stay signed in on this phone.</p>
+<input type="email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Email" aria-label="Email" value="${esc(LS.get("kb-email", ""))}" required>
+<input type="password" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Password" aria-label="Password" required>
+<label class="sh"><input type="checkbox" data-show> Show password</label>
+<div class="err" role="alert">${esc(msg || "")}</div>
+<button class="p" type="submit">Sign in</button>
+<p class="fg"><a href="https://gifteo.vercel.app/signin" target="_blank" rel="noopener">Forgot your password?</a> In Gifteo, tap “Email me a link instead”, then set a new password under Privacy and use it here.</p>
+<button class="g" type="button" data-no>Not now</button></form>`;
+    const f = g.querySelector("form"), er = g.querySelector(".err"), btn = g.querySelector(".p");
+    g.querySelector("[data-show]").onchange = e => { f.password.type = e.target.checked ? "text" : "password"; };
+    g.querySelector("[data-no]").onclick = () => g.remove();
+    f.onsubmit = async ev => {
+      ev.preventDefault(); btn.disabled = true; btn.textContent = "One moment…"; er.textContent = "";
+      try {
+        const email = f.email.value.trim().toLowerCase(), pw = f.password.value; LS.set("kb-email", email);
+        let { error } = await sb.auth.signInWithPassword({ email, password: pw });
+        // a pasted or autofilled password often brings a stray space with it
+        if (error && /invalid login/i.test(error.message) && pw !== pw.trim()) ({ error } = await sb.auth.signInWithPassword({ email, password: pw.trim() }));
+        if (error) throw error;
+        const own = await sb.rpc("kb_claim_app");
+        if (own.error) throw own.error;
+        if (!own.data) { await sb.auth.signOut({ scope: "local" }); throw new Error("That account can't open this tracker."); }
+        await afterLogin(); toast("Signed in");
+      } catch (e) {
+        const m = e.message || String(e);
+        er.textContent = /invalid login/i.test(m) ? "That email and password don't match. Check the email above letter by letter, then tick Show password." : /abort|fetch|network/i.test(m) ? "No connection. Try again in a moment." : m;
+        btn.disabled = false; btn.textContent = "Sign in";
+      }
     };
-    paint();
   }
-  let serverDown = false;
-  async function afterLogin(trusted) {
-    // A stored session can open the app from this phone's copy when the server is down or slow.
-    const r = await Promise.race([sb.rpc("kb_claim_app"), new Promise(res => setTimeout(() => res({ error: { message: "timed out" }, slow: true }), 7000))]).catch(e => ({ error: e }));
-    const { data, error } = r;
-    if (error) {
-      if (trusted) { serverDown = true; const g = document.getElementById("kbgate"); if (g) g.remove(); ready(); return; }
-      showGate("Couldn't reach the server: " + (error.message || error)); return;
-    }
-    serverDown = false;
-    if (!data) { await sb.auth.signOut(); showGate("This account doesn't have access to this tracker."); return; }
-    const g = document.getElementById("kbgate"); if (g) g.remove();
-    ready();
-  }
-  (async () => {
+  /* Sign-in (Kevin, 2026-12-28; replaces open access): the app still opens straight away and never blocks a workout.
+     Until you sign in, everything is kept on this phone and goes up afterwards. The page shows a sign-in card. */
+  let serverDown = false, signedIn = !!LS.get("kb-auth", null);
+  const canSync = () => signedIn || !!CFG.openAccess;
+  // Without a live session the database answers "no rows", which must never be mistaken for an empty history.
+  async function authed() {
+    if (CFG.openAccess && !signedIn) return true;
     const { data } = await sb.auth.getSession();
-    if (data.session) {
-      // Offline: trust the stored session so the app still opens in the gym.
-      if (!navigator.onLine) { ready(); return; }
-      await afterLogin(true);
-    } else showGate();
-  })();
-  window.KB_SIGNOUT = async () => { await sb.auth.signOut(); LS.del("kb-cache"); LS.del("kb-queue"); location.reload(); };
+    return !!(data && data.session);
+  }
+  async function afterLogin() {
+    signedIn = true;
+    const g = document.getElementById("kbgate"); if (g) g.remove();
+    retryStuck(); flush(); refetchAll(); ensureRealtime(); lastBackup(); Object.keys(listeners).forEach(notify);
+  }
+  ready();
+  sb.auth.onAuthStateChange(ev => {
+    if (ev !== "SIGNED_OUT" || !signedIn) return;
+    signedIn = false; mclear(); setTimeout(() => Object.keys(listeners).forEach(notify), 0);
+  });
+  // 3D demo models: private bucket, readable only by the owner's signed-in account. Returns a Blob, or null.
+  // Kept on the phone after the first load (IndexedDB "kb-models", one entry per account + model version),
+  // so later opens skip the download. Deleted on sign-out, and never kept for anyone who isn't signed in.
+  const MDB = () => new Promise((ok, no) => { const r = indexedDB.open("kb-models", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const mdo = (mode, fn) => MDB().then(db => new Promise((ok, no) => { const t = db.transaction("f", mode), st = t.objectStore("f"); let out; Promise.resolve(fn(st)).then(v => out = v); t.oncomplete = () => { db.close(); ok(out); }; t.onerror = () => { db.close(); no(t.error); }; }));
+  const mget = k => mdo("readonly", st => new Promise(ok => { const r = st.get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); })).catch(() => null);
+  const mput = (k, v, prefix) => mdo("readwrite", st => { const r = st.openCursor(); r.onsuccess = () => { const c = r.result; if (!c) return; if (String(c.key).endsWith("|" + k.split("|").pop()) && c.key !== k) c.delete(); else if (!String(c.key).startsWith(prefix)) c.delete(); c.continue(); }; st.put(v, k); }).catch(() => {});
+  const mclear = () => new Promise(ok => { try { const r = indexedDB.deleteDatabase("kb-models"); r.onsuccess = r.onerror = r.onblocked = () => ok(); } catch (e) { ok(); } });
+  const inflight = {};
+  window.KB_MODEL = async (path, ver = "1") => {
+    if (!signedIn) return null;
+    const { data: ses } = await sb.auth.getSession(); const uid = ses && ses.session && ses.session.user && ses.session.user.id;
+    if (!uid) return null;
+    const key = uid + "|" + ver + "|" + path;
+    if (inflight[key]) return inflight[key];
+    return inflight[key] = (async () => {
+      const hit = await mget(key); if (hit) return hit;
+      try { const { data, error } = await sb.storage.from("kb-models").download(path); if (error || !data) return null; await mput(key, data, uid + "|"); return data; } catch (e) { return null; }
+    })().finally(() => setTimeout(() => delete inflight[key], 0));
+  };
+  window.KB_MODEL_CLEAR = mclear;
+  // Diagnostics from the 3D viewer: one row per failure in kb_docs (coll "diag"), owner-only like the rest.
+  window.KB_LOG = async (kind, data) => {
+    try { if (!signedIn) return; await sb.from("kb_docs").upsert({ coll: "diag", id: kind + "-" + Date.now(), data: { ...data, at: new Date().toISOString() } }); } catch (e) {}
+  };
+  window.KB_SIGNIN = () => showGate();
+  window.KB_SIGNOUT = async () => { await sb.auth.signOut({ scope: "local" }); await mclear(); LS.del("kb-cache"); LS.del("kb-queue"); LS.del("kb-stuck"); location.reload(); };
 
   /* ---------------- Local-first document store ---------------- */
   const cache = LS.get("kb-cache", {});       // {coll:{id:data}}
@@ -100,27 +135,40 @@
   const saveQueue = () => LS.set("kb-queue", queue);
   const snap = c => ({ docs: Object.entries(cache[c] || {}).map(([id, d]) => ({ id, data: () => d })) });
   const notify = c => (listeners[c] || []).forEach(l => { try { l.cb(snap(c)); } catch (e) { console.error(e); } });
-  const pendingKey = (c, id) => queue.some(q => q.c === c && q.id === id);
+  let stuck = LS.get("kb-stuck", []);          // changes the database refused: kept here so they can't block the rest
+  const saveStuck = () => LS.set("kb-stuck", stuck);
+  const pendingKey = (c, id) => queue.some(q => q.c === c && q.id === id) || stuck.some(q => q.c === c && q.id === id);
+  // Only a complaint about the change itself sets it aside. No signal, a busy server or a sign-in problem means wait.
+  const refused = r => r.status >= 400 && r.status < 500 && ![401, 403, 408, 425, 429].includes(r.status) && r.error.code !== "42501" && !/^PGRST3/.test(r.error.code || "");
+  function retryStuck() { if (!stuck.length) return; queue = stuck.filter(q => !queue.some(x => x.c === q.c && x.id === q.id)).map(({ why, ...q }) => q).concat(queue); stuck = []; saveQueue(); saveStuck(); }
+  retryStuck();
   let flushing = false;
   async function flush() {
-    if (flushing || !queue.length || !navigator.onLine) return;
+    if (flushing || !queue.length || !navigator.onLine || !canSync()) return;
     flushing = true;
     try {
+      if (!await authed()) return;
       while (queue.length) {
         const q = queue[0];
         const r = q.op === "set"
           ? await sb.from("kb_docs").upsert({ coll: q.c, id: q.id, data: q.data })
           : await sb.from("kb_docs").delete().eq("coll", q.c).eq("id", q.id);
-        if (r.error) { console.warn("sync failed", r.error); break; }
-        queue.shift(); saveQueue();
+        if (r.error) {
+          console.warn("sync failed", r.error);
+          if (!refused(r)) break;
+          if (queue.includes(q)) { stuck.push({ ...q, why: r.error.message || "" }); saveStuck(); }
+        }
+        queue = queue.filter(x => x !== q); saveQueue(); // the same item may have been saved again while this one was going up
       }
-    } finally { flushing = false; }
+    } catch (e) { console.warn("sync failed", e); } finally { flushing = false; }
   }
   addEventListener("online", () => { flush(); refetchAll(); });
-  setInterval(flush, 15000);
+  setTimeout(flush, 500); setInterval(flush, 15000);
   setInterval(() => { if (serverDown && navigator.onLine) refetchAll(); }, 30000);
 
   async function fetchColl(c) {
+    if (!canSync()) { notify(c); return; }
+    if (!await authed()) { if (!signedIn) { notify(c); return; } throw new Error("Couldn't check your sign-in"); }
     const out = {}; let from = 0;
     for (;;) {
       const { data, error } = await sb.from("kb_docs").select("id,data").eq("coll", c).range(from, from + 999);
@@ -128,14 +176,16 @@
       data.forEach(r => (out[r.id] = r.data));
       if (data.length < 1000) break; from += 1000;
     }
+    // Not signed in: "no rows" can also mean the database is now closed to us, so never let it replace what's on this phone.
+    if (!signedIn && !Object.keys(out).length && Object.keys(cache[c] || {}).length) { notify(c); return; }
     // keep local edits that haven't reached the server yet
-    queue.forEach(q => { if (q.c !== c) return; if (q.op === "set") out[q.id] = q.data; else delete out[q.id]; });
+    stuck.concat(queue).forEach(q => { if (q.c !== c) return; if (q.op === "set") out[q.id] = q.data; else delete out[q.id]; });
     cache[c] = out; saveCache(); notify(c); serverDown = false;
   }
   function refetchAll() { Object.keys(listeners).forEach(c => fetchColl(c).catch(() => {})); }
   let channel = null;
   function ensureRealtime() {
-    if (channel) return;
+    if (channel || !canSync()) return;
     channel = sb.channel("docs").on("postgres_changes", { event: "*", schema: "public", table: "kb_docs" }, p => {
       const row = p.new && p.new.coll ? p.new : p.old;
       if (!row || !row.coll || pendingKey(row.coll, row.id)) return;
@@ -146,6 +196,33 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { flush(); refetchAll(); } });
   }
 
+  /* ---------------- Backups ---------------- */
+  // The database keeps a copy of everything each night (kb_backups). This is the copy you can hold yourself.
+  let backupDay = LS.get("kb-backup-day", null);
+  async function lastBackup() {
+    try {
+      if (!signedIn || !navigator.onLine || !await authed()) return;
+      const { data } = await sb.from("kb_backups").select("day").order("day", { ascending: false }).limit(1);
+      if (data && data[0] && data[0].day !== backupDay) { backupDay = data[0].day; LS.set("kb-backup-day", backupDay); notify("sessions"); }
+    } catch (e) {}
+  }
+  setTimeout(lastBackup, 3000);
+  window.KB_DATA = {
+    get signedIn() { return signedIn; }, get needsSignIn() { return !signedIn; }, get open() { return !!CFG.openAccess; }, get backupDay() { return backupDay; },
+    get waiting() { return queue.length; }, get stuck() { return stuck.length; },
+    async export() {
+      const docs = Object.entries(cache).flatMap(([coll, o]) => Object.entries(o).map(([id, data]) => ({ coll, id, data })));
+      const out = { app: "kettlebell", exported: new Date().toISOString(), docs, nutrition: LS.get("kb-fuel", null), current: LS.get("kb-active", null) };
+      const d = new Date(), name = `kettlebell-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+      const file = new File([JSON.stringify(out, null, 1)], name, { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === "AbortError") return false; }
+      }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
+    },
+  };
+
   const db = {
     doc(path) {
       const [c, ...rest] = String(path).split("/"); const id = rest.join("/");
@@ -153,12 +230,12 @@
         async set(data) {
           data = JSON.parse(JSON.stringify(data));
           (cache[c] = cache[c] || {})[id] = data; saveCache();
-          queue = queue.filter(q => !(q.c === c && q.id === id)); queue.push({ op: "set", c, id, data }); saveQueue();
+          stuck = stuck.filter(q => !(q.c === c && q.id === id)); saveStuck(); queue = queue.filter(q => !(q.c === c && q.id === id)); queue.push({ op: "set", c, id, data }); saveQueue();
           notify(c); flush();
         },
         async delete() {
           if (cache[c]) delete cache[c][id]; saveCache();
-          queue = queue.filter(q => !(q.c === c && q.id === id)); queue.push({ op: "delete", c, id }); saveQueue();
+          stuck = stuck.filter(q => !(q.c === c && q.id === id)); saveStuck(); queue = queue.filter(q => !(q.c === c && q.id === id)); queue.push({ op: "delete", c, id }); saveQueue();
           notify(c); flush();
         },
         async get() { const d = (cache[c] || {})[id]; return { exists: d !== undefined, id, data: () => d }; },
@@ -170,7 +247,7 @@
           const l = { cb }; (listeners[c] = listeners[c] || []).push(l);
           if (cache[c]) setTimeout(() => cb(snap(c)), 0);
           ensureRealtime();
-          fetchColl(c).catch(e => { if (!cache[c] && errCb) errCb(e); });
+          fetchColl(c).catch(e => { serverDown = true; if (!cache[c] && errCb) errCb(e); });
           return () => { listeners[c] = listeners[c].filter(x => x !== l); };
         },
       };
@@ -314,8 +391,8 @@
 .kbmini .tt{min-width:0}.kbmini .tt b{display:block;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kbmini .tt span{display:block;color:#a39b9b;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kbmini .cx{display:flex;gap:2px;align-items:center}.kbmini .cx button{width:42px;height:42px;border-radius:999px;border:0;background:transparent;color:#f4efee;display:grid;place-items:center;cursor:pointer;padding:0}
-.kbmini .cx button.pp{width:48px;height:48px;background:#d83036;color:#fff}.kbmini .cx svg{width:22px;height:22px}.kbmini .cx button.kbc{width:auto;height:36px;padding:0 16px;background:#d83036;color:#fff;font:inherit;font-weight:600;font-size:14px}
-.kbmini .pr{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:3px;background:rgba(255,255,255,.12)}.kbmini .pr i{display:block;height:100%;border-radius:3px;background:#e2383f;width:0}`;
+.kbmini .cx button.pp{width:48px;height:48px;background:var(--act);color:#fff}.kbmini .cx svg{width:22px;height:22px}.kbmini .cx button.kbc{width:auto;height:36px;padding:0 16px;background:var(--act);color:#fff;font:inherit;font-weight:600;font-size:14px}
+.kbmini .pr{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:3px;background:rgba(255,255,255,.12)}.kbmini .pr i{display:block;height:100%;border-radius:3px;background:var(--act2);width:0}`;
   const IC = {
     prev: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
     next: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
@@ -351,7 +428,7 @@
   const mhCss = `.mhv .mhs{display:flex;justify-content:space-between;gap:12px;margin:12px 4px 12px}
 .mhv .mhs>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-width:0}
 .mhv .mhs b{font-size:40px;color:#fff;line-height:1}
-.mhv .mhs span{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.35;color:var(--ink)}
+.mhv .mhs span{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.35;color:var(--ink)}
 .bm.heat .sil{filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px rgba(255,255,255,.9)) drop-shadow(0 0 9px rgba(255,255,255,.3))}
 .bm.heat .body{height:min(64vh,470px)}
 .bm.heat .dc:not(.ht):not(.sel) ellipse{stroke:none}
@@ -379,7 +456,7 @@
 .mtb .mic .mt path{fill:#e8605a;filter:none}
 .mtb:active .mic{transform:scale(.92)}
 .mtb b{font-size:13px;font-weight:600;margin-top:3px}
-.mtb small{font-size:10.5px;color:var(--mute);line-height:1.15;text-align:center}
+.mtb small{font-size:12px;color:var(--mute);line-height:1.15;text-align:center}
 @media (prefers-reduced-motion:reduce){.mtb{animation:none}}`;
   domReady().then(() => { if (!document.getElementById("kbmhcss")) { const st = document.createElement("style"); st.id = "kbmhcss"; st.textContent = mhCss; document.head.appendChild(st); } });
   document.addEventListener("click", ev => {
@@ -394,11 +471,11 @@
   }, true);
 
   // ---- Self-contained exercise library cards (tap to expand) ----
-  const xcCss = `.xc{--kt:color-mix(in srgb,var(--kc) 13%,#151213);--kt2:color-mix(in srgb,var(--kc) 22%,#151213);--ka:color-mix(in srgb,var(--kc) 55%,#fff);--kb:color-mix(in srgb,var(--kc) 55%,#b3141f);background:var(--kt);border:1px solid color-mix(in srgb,var(--kc) 18%,transparent);border-radius:18px;overflow:hidden;margin-bottom:8px;transition:background .35s ease,transform .25s cubic-bezier(.2,.9,.3,1)}
+  const xcCss = `.xc{--kt:color-mix(in srgb,var(--kc) 13%,var(--xk,#151213));--kt2:color-mix(in srgb,var(--kc) 22%,var(--xk,#151213));--ka:color-mix(in srgb,var(--kc) 55%,var(--xi,#fff));--kb:color-mix(in srgb,var(--kc) 55%,var(--act2));background:var(--kt);border:1px solid color-mix(in srgb,var(--kc) 18%,transparent);border-radius:18px;overflow:hidden;margin-bottom:8px;transition:background .35s ease,transform .25s cubic-bezier(.2,.9,.3,1)}
 .xc.open{background:var(--kt2)}
 .xc:has(.xh:active){transform:scale(.985)}
 .xh{display:flex;gap:12px;align-items:center;padding:10px 10px 10px 10px;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
-.xt{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--kc) 26%,#151213)}
+.xt{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--kc) 26%,var(--xk,#151213))}
 .xt svg{max-width:28px;max-height:30px}
 .xh .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .xh .t strong{font-weight:600;font-size:15px;line-height:1.2;color:var(--ka);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -421,11 +498,11 @@
 .xv .dot{font-size:34px}
 .xv small{font-size:12px;color:color-mix(in srgb,var(--ka) 60%,var(--mute))}
 .xs .xmi{margin-left:auto;display:flex;gap:2px}
-.xin{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--kc) 30%,#151213);border-radius:12px;padding:12px 14px;margin-bottom:10px}
-.xin span{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ka)}
+.xin{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--kc) 30%,var(--xk,#151213));border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.xin span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ka)}
 .xin b{font-size:20px;color:var(--ka)}
 .xbi .mus{padding:2px 2px 4px}
-.xn h4{margin:12px 0 4px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--ka) 70%,var(--mute))}
+.xn h4{margin:12px 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--ka) 70%,var(--mute))}
 .xn p,.xn li{font-size:14px;line-height:1.45;margin:0}
 .xn ul{margin:0;padding-left:18px}.xn li+li{margin-top:3px}
 .xa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.xa .btn{width:100%;justify-content:center}
@@ -511,7 +588,7 @@
   const pickCss = `.kbpick{margin-top:12px}.kbpick input[type=search]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:inherit;font:inherit;margin:6px 0}
 .kbpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:260px;overflow:auto;padding:2px}
 .kbpl button{display:grid;gap:4px;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:6px;color:inherit;font:inherit;font-size:12px;line-height:1.25;cursor:pointer}
-.kbpl button.on{border-color:#e2383f;background:rgba(226,56,63,.15)}.kbpl img,.kbpl .ph{width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;background:#2a2222}
+.kbpl button.on{border-color:var(--act2);background:rgba(var(--actc),.15)}.kbpl img,.kbpl .ph{width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;background:#2a2222}
 .kbpl b{font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.kbauto{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}`;
   const setVal = (el, v) => { if (!el) return; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
   async function mountPicker(urlEl, nameEl, withAuto) {
@@ -581,7 +658,7 @@
   const refreshPending = () => idbDo("readonly", st => st.getAllKeys()).then(k => { pendingFiles = k || []; }).catch(() => {});
   refreshPending();
   async function flushFiles() {
-    if (!navigator.onLine) return;
+    if (!navigator.onLine || !canSync()) return;
     await refreshPending();
     for (const id of pendingFiles.slice()) {
       try {
@@ -599,7 +676,7 @@
     blob = await condense(blob);
     const ext = ((blob.type || "").split("/")[1] || "bin").replace(/[^a-z0-9]/gi, "");
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + "." + ext;
-    if (navigator.onLine) {
+    if (navigator.onLine && canSync()) {
       try { const { error } = await sb.storage.from("kb-media").upload(id, blob, { contentType: blob.type || undefined, upsert: false }); if (!error) return { id }; } catch (e) {}
     }
     await idbDo("readwrite", st => st.put({ blob, type: blob.type }, id)); refreshPending();
@@ -611,7 +688,7 @@
     return _signed(id);
   };
   const pillCss = `#kbsync{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,-12px);z-index:9000;display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;background:rgba(28,24,25,.92);border:1px solid rgba(255,255,255,.1);color:#f4efee;font:500 12.5px/1.2 "Inter Tight",system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-#kbsync.on{opacity:1;transform:translate(-50%,0)}#kbsync i{width:7px;height:7px;border-radius:50%;background:#a6a6a6}#kbsync.off i{background:#e2383f;box-shadow:0 0 8px #e2383f}`;
+#kbsync.on{opacity:1;transform:translate(-50%,0)}#kbsync i{width:7px;height:7px;border-radius:50%;background:#a6a6a6}#kbsync.off i{background:var(--act2);box-shadow:0 0 8px var(--act2)}`;
   let pillShownAt = 0;
   function paintPill() {
     let el = document.getElementById("kbsync");
@@ -619,6 +696,8 @@
     const n = queue.length + pendingFiles.length; let off = !navigator.onLine;
     let txt = off ? (n ? `Offline · ${n} change${n === 1 ? "" : "s"} saved on this phone` : "Offline · everything still works") : n ? `Syncing ${n} change${n === 1 ? "" : "s"}…` : "";
     if (!off && serverDown) { off = true; txt = "Can't reach the server · saving on this phone"; }
+    if (!off && !txt && stuck.length) txt = `${stuck.length} change${stuck.length === 1 ? "" : "s"} couldn't sync · kept on this phone`;
+    if (!off && !canSync()) txt = ""; // not signed in: the page shows a sign-in card instead
     if (txt) { if (!pillShownAt) pillShownAt = Date.now(); el.innerHTML = `<i></i>${esc(txt)}`; }
     // only show "syncing" if it lasts a few seconds, so normal saves don't flash the pill
     el.classList.toggle("on", !!txt && (off || Date.now() - pillShownAt > 4000));
@@ -688,6 +767,18 @@
     } catch (e) { return null; }
   };
 
+  /* ---------------- Gym gear: details from a product link (api/product) ---------------- */
+  // Always answers: the details, or {error} with a reason src/account.js can explain.
+  window.KB_PRODUCT = async url => {
+    try {
+      if (!navigator.onLine) return { error: "offline" };
+      const { data } = await sb.auth.getSession(); const tok = data.session?.access_token; if (!tok) return { error: "signin" };
+      const r = await fetch("/api/product", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ url }), signal: AbortSignal.timeout(30000) });
+      const j = await r.json().catch(() => null);
+      return j && (r.ok || j.error) ? j : { error: "unreachable" };
+    } catch (e) { return { error: "unreachable" }; }
+  };
+
   /* ---------------- The window.claude interface the page expects ---------------- */
   window.claude = {
     async use(name) {
@@ -699,5 +790,16 @@
     },
   };
 
-  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  if ("serviceWorker" in navigator) {
+    // The app opens from its saved copy; a new release is picked up here, but never under a workout, a form or typing.
+    const had = !!navigator.serviceWorker.controller; let fresh = false;
+    const idle = () => !localStorage.getItem("kb-active") && !document.querySelector(".sheet,#kbgate,#rn") && !(document.activeElement && document.activeElement.matches("input,textarea,select"));
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; fresh = true; if (performance.now() < 20000 && idle()) location.reload(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      if (fresh && idle()) { location.reload(); return; }
+      navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+    });
+    addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  }
 })();
