@@ -37,8 +37,9 @@ const homeDraw=()=>document.body.classList.toggle("onhome",S.v==="train"&&!inSes
 {const st=document.createElement("style");st.textContent=`
 body::before,body::after{transition:opacity .3s}body.onhome::before,body.onhome::after{opacity:0!important}
 .hm h2,.hm-run h2{margin:0}.hm p,.hm-run p{margin:0}
-.ss.hm{padding:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-.ss.hm .ssh{padding:4px 2px 10px;color:var(--ink);background:none!important;box-shadow:none!important}.ss.hm .ssh h3{font-size:20px;color:var(--ink)!important}.ss.hm .ssh>i{background:rgba(var(--w),.1);color:var(--ink)}.ss.hm .ssh::after{display:none}.ss.hm .mute{color:var(--mute)}
+/* a quiet neutral panel holds the red bar and the workout cards; shut, only the bar is left */
+.ss.hm{padding:0;border-radius:30px;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transition:background .3s,box-shadow .3s}.ss.hm.open{padding:8px;margin:4px -8px 14px;background:rgba(var(--w),.045);box-shadow:inset 0 0 0 1px rgba(var(--w),.07)}
+body .ss.hm .ssh{padding:14px 14px 14px 18px;border-radius:22px;margin:0;color:#fff;background:var(--act)!important;box-shadow:none!important}.ss.hm.open .ssh{margin-bottom:8px!important}body .ss.hm .ssh h3{font-size:20px;color:#fff!important}body .ss.hm .ssh small{color:rgba(255,255,255,.88)!important}body .ss.hm .ssh>i{background:rgba(255,255,255,.2);color:#fff}.ss.hm .ssh::after{display:none}.ss.hm .ssi .mute{color:var(--mute)}
 body .ss.hm .card,body.dk .ss.hm .card,body.dk .ss.hm .sug,body .hm-run,body.dk .hm-run{color:var(--ink);background:var(--hcard);box-shadow:inset 0 0 0 1px var(--line);border:0;border-radius:24px;backdrop-filter:none;-webkit-backdrop-filter:none}
 body .ss.hm .bes .btn,body.dk .ss.hm .bes .btn:not(.p):not(.g){background:rgba(var(--w),.08);color:var(--ink)}
 body .ss.hm .ca,body.dk .ss.hm .ca{background:rgba(var(--w),.12);color:var(--ink);top:12px;margin:0;width:36px;height:36px;opacity:1;backdrop-filter:none;-webkit-backdrop-filter:none}.ss.hm .ca::after{inset:-5px}.ss.hm .ca.l{left:auto;right:58px}.ss.hm .ca.r{right:14px}

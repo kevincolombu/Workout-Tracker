@@ -1,6 +1,6 @@
 // App shell: always opened from the copy saved on the phone, so a weak or stalled signal can't hold the app up.
 // Every release changes V; the new shell is downloaded in one go, then shim.js switches to it when the app is idle.
-const V="kb-v60",SHELL=["/","/index.html","/shim.js","/config.js","/vendor/supabase.js","/manifest.webmanifest","/icon-192.png"];
+const V="kb-v61",SHELL=["/","/index.html","/shim.js","/config.js","/vendor/supabase.js","/manifest.webmanifest","/icon-192.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const saved=k=>caches.open(V).then(c=>c.match(k));
