@@ -125,7 +125,7 @@
     try { if (!signedIn) return; await sb.from("kb_docs").upsert({ coll: "diag", id: kind + "-" + Date.now(), data: { ...data, at: new Date().toISOString() } }); } catch (e) {}
   };
   window.KB_SIGNIN = () => showGate();
-  window.KB_SIGNOUT = async () => { await sb.auth.signOut({ scope: "local" }); await mclear(); LS.del("kb-cache"); LS.del("kb-queue"); LS.del("kb-stuck"); location.reload(); };
+  window.KB_SIGNOUT = async () => { await sb.auth.signOut({ scope: "local" }); await mclear(); LS.del("kb-cache"); LS.del("kb-queue"); LS.del("kb-stuck"); LS.del("kb-fuel-sync"); location.reload(); };
 
   /* ---------------- Local-first document store ---------------- */
   const cache = LS.get("kb-cache", {});       // {coll:{id:data}}
@@ -210,6 +210,11 @@
   window.KB_DATA = {
     get signedIn() { return signedIn; }, get needsSignIn() { return !signedIn; }, get open() { return !!CFG.openAccess; }, get backupDay() { return backupDay; },
     get waiting() { return queue.length; }, get stuck() { return stuck.length; },
+    // What the database holds now for one collection, or null if it couldn't be asked (signed out, no signal). Never a guess from the saved copy.
+    async pull(c) {
+      if (!signedIn || !navigator.onLine || !await authed()) return null;
+      await fetchColl(c); return { ...(cache[c] || {}) };
+    },
     async export() {
       const docs = Object.entries(cache).flatMap(([coll, o]) => Object.entries(o).map(([id, data]) => ({ coll, id, data })));
       const out = { app: "kettlebell", exported: new Date().toISOString(), docs, nutrition: LS.get("kb-fuel", null), current: LS.get("kb-active", null) };

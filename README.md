@@ -20,7 +20,7 @@ Home-screen web app version of the claude.ai "Kettlebell routines" artifact.
 - `src/library.js` – the Workouts tab: routines, modules, My Exercises and the full Library behind one sliding pill. A star or a swipe adds or removes; removing sets `off: true` and keeps the exercise.
 - `src/modules.js` – modules: groups of 3 or 4 exercises for one or two muscle groups, trained alone or combined. Saved as `modules/{id}`.
 - `src/standard.js` – 34 standard kettlebell moves to browse and add, plus form guides with sources.
-- `src/fuel.js` – the Nutrition tab. The plan and log stay on the phone (localStorage `kb-fuel`).
+- `src/fuel.js` – the Nutrition tab. The plan and log stay on the phone (localStorage `kb-fuel`) and are backed up by `src/fuelsync.js` to `kb_docs` (coll `fuel`), which the nightly backup copies.
 - `src/fuelinfo.js` – what each ingredient and supplement contains, daily amounts, benefits and sources.
 - `supabase/functions/kb-remind` – lock-screen reminders (Web Push), run every minute by the `kb-remind` cron job in `supabase/migrations`. Test with `deno test supabase/functions/kb-remind/handler_test.ts`. Deploy it with JWT checking off: the app has no login.
 

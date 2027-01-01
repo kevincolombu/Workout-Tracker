@@ -183,7 +183,7 @@ PATCHES += [
 # ---- Supplements + nutrition tab (src/fuel.js) ----
 NAVF = '<a href="#nutrition" data-v="nutrition" aria-label="Supplements and nutrition" title="Nutrition"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="8.2" width="18.4" height="7.6" rx="3.8" transform="rotate(-45 12 12)"/><path d="M9.3 9.3l5.4 5.4"/></svg></a>'
 PATCHES += [
-    ('// ---------- data\nroute();', _src("fuel.js") + '\n' + _src("fuelinfo.js") + '\n// ---------- data\nroute();'),
+    ('// ---------- data\nroute();', _src("fuel.js") + '\n' + _src("fuelinfo.js") + '\n' + _src("fuelsync.js") + '\n// ---------- data\nroute();'),
     (NAV_INS + '</nav>', NAV_INS + NAVF + '</nav>'),
     ('const nv=["train","routines","library","history","insights"]', 'const nv=["train","routines","library","history","insights","nutrition"]'),
     ('history:vHist,insights:vInsights}[S.v]', 'history:vHist,insights:vInsights,nutrition:vFuel}[S.v]'),

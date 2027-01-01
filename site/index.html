@@ -2424,8 +2424,8 @@ Object.assign(acts,{
 `;document.head.appendChild(c)})();
 
 // ===== Nutrition: protein shakes, morning drinks and supplements, with doses, check-offs and reminders =====
-// Drinks and shakes can list what goes in them (parts: [{n:name,a:amount}]). Injected by build.py after hist.js. The plan and the log are kept only on this phone (localStorage "kb-fuel"): kb_docs is
-// open to anyone with the site's key. If reminders are on, supabase/functions/kb-remind gets the names, doses, times and
+// Drinks and shakes can list what goes in them (parts: [{n:name,a:amount}]). Injected by build.py after hist.js. The plan and the log are kept on this phone (localStorage "kb-fuel")
+// and backed up by src/fuelsync.js. If reminders are on, supabase/functions/kb-remind gets the names, doses, times and
 // today's ticks, in a table that the site's key can't read.
 // FU.items: {id:{name,kind,dose,unit,protein,days:[0=Mon..6],slots:[{id,t:"HH:MM"|"wb"|"wo"}],rem,from,to,alt}}; "wb" = before training, "wo" = after training.
 // seed: set once the built-in drinks (FUD) have been added, so removing one doesn't bring it back.
@@ -2436,7 +2436,7 @@ const FUU=["scoop","g","mg","mcg","IU","ml","capsule","softgel","tablet","drop",
 const FUQ=[["Protein shake","shake","scoop","wb"],["Morning drink","drink","glass","07:00"],["Creatine","supp","g","07:00"],["Multivitamin","supp","tablet","07:00"],["Vitamin D","supp","IU","07:00"],["Omega-3","supp","capsule","07:00"],["Magnesium","supp","mg","21:00"]];
 const FUG=[["am","Morning"],["wb","Before training"],["mid","Daytime"],["wo","After training"],["pm","Evening"]];
 const FU=(()=>{let v=null;try{v=JSON.parse(localStorage.getItem("kb-fuel")||"null")}catch(e){}return{items:v?.items||{},log:v?.log||{},seed:v?.seed||0}})();
-const fuSave=()=>{try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){toast("Couldn't save on this phone. Storage is full.");return false}fuPushSoon();return true};
+const fuSave=()=>{try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){toast("Couldn't save on this phone. Storage is full.");return false}fxPush();fuPushSoon();return true};
 const p2=n=>String(n).padStart(2,"0");
 const fuKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};
 const fuT0=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d).getTime()};
@@ -2489,7 +2489,7 @@ const vFuel=()=>{const k=fuDay(),td=fuKey(Date.now()),live=Object.values(FU.item
   +FUG.map(([g,n])=>{const l=pl.filter(x=>fuGrp(x.t)===g);if(!l.length)return "";const open=l.filter(x=>!x.log);return `<div class="fug"><div class="fuh"><h3>${n}</h3>${open.length>1?`<button class="btn g sm" data-a="fuall" data-g="${g}">Tick all</button>`:""}</div><div class="card ful">${l.map(x=>fuRow(x,lt.has(x.key))).join("")}</div></div>`}).join("")
   +(pl.length?"":`<div class="empty">Nothing planned for this day.</div>`)
   +(ex.length?`<div class="fug"><div class="fuh"><h3>Also logged</h3></div><div class="card ful">${ex.map(([q,e])=>`<div class="fur on"><span class="fuki">${fuIcon(e.k)}</span><button class="fub" data-a="fuopen" data-k="${esc(q)}"><span class="t"><strong>${esc(e.n)}</strong><small>${esc(fuClock(fuHM(e.at)))}</small>${e.parts?.length?`<small class="fupt">${esc(fuPartTxt(e.parts))}</small>`:""}</span>${e.d?`<span class="fud">${esc(fuDose(e.d,e.u))}</span>`:""}</button></div>`).join("")}</div></div>`:"")
-  +`<button class="btn" style="width:100%;margin:4px 0 16px" data-a="fulog">Log a one-off shake, drink or supplement</button>`+fuRemCard()+`<p class="sm mute" style="margin:0 4px">Your plan and log are saved on this phone only.</p>`};
+  +`<button class="btn" style="width:100%;margin:4px 0 16px" data-a="fulog">Log a one-off shake, drink or supplement</button>`+fuRemCard()+`<p class="sm mute" style="margin:0 4px">${fxNote()}</p>`};
 
 // ---- Built-in items: each is added to the plan once per phone, then edited or removed like anything else ----
 // v is the FU.seed version that brought the item in, so a later addition reaches phones that already have the earlier ones.
@@ -2749,6 +2749,48 @@ Object.assign(acts,{
 .fui td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}.fui td+td,.fui th+th{text-align:right;padding-left:10px}.fui td+td{color:var(--mute)}
 .fuis{display:grid}.fuis a{min-height:44px;display:flex;align-items:center;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 `;document.head.append(st)}
+
+// ===== Nutrition backup: the plan and the log go to the owner-only database as well as staying on this phone =====
+// kb_docs coll "fuel": "plan" = {items,seed}; "d-YYYY-MM-DD" = {l:{...that day's entries}}; "kept-…" = a copy set aside at the first sync.
+// The nightly backup copies all of kb_docs, so it picks these up by itself. Injected by build.py after fuelinfo.js.
+// The first sync on a device never guesses: it waits until the database has really answered, and if both sides have a plan
+// the one with more logged days wins, the other is kept as "kept-…", and the logs are joined.
+const FX={on:(()=>{try{return localStorage.getItem("kb-fuel-sync")==="1"}catch(e){return false}})(),busy:false,mute:false,sub:false,seen:{}};
+// The database returns keys in its own order, so compare with the keys sorted.
+const fxC=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(y=>[y,x[y]])):x);
+const fxDays=l=>Object.values(l).filter(d=>Object.keys(d||{}).length).length;
+const fxLocal=()=>{try{localStorage.setItem("kb-fuel",JSON.stringify(FU));return true}catch(e){return false}};
+// Sends whatever differs from what the database last had. Muted, so a half-sent set can't be read back over the rest.
+const fxPush=()=>{if(!FX.on||!S.db)return;FX.mute=true;
+  try{const go=(id,v)=>{const c=fxC(v);if(FX.seen[id]===c)return;FX.seen[id]=c;S.db.doc("fuel/"+id).set(v)};
+    go("plan",{items:FU.items,seed:FU.seed});
+    new Set([...Object.keys(FU.log),...Object.keys(FX.seen).filter(x=>x.startsWith("d-")).map(x=>x.slice(2))]).forEach(k=>go("d-"+k,{l:FU.log[k]||{}}));
+  }finally{FX.mute=false}};
+// A change from another device. Days that are missing from the answer are left alone: missing is not the same as emptied.
+const fxApply=docs=>{if(FX.mute||!FX.on)return;let ch=false;
+  docs.forEach(([id,v])=>{if(!v)return;
+    if(id==="plan"&&v.items){if(fxC({items:FU.items,seed:FU.seed})!==fxC({items:v.items,seed:v.seed||0})){FU.items=v.items;FU.seed=v.seed||0;ch=true}}
+    else if(id.startsWith("d-")&&v.l){const k=id.slice(2);if(fxC(FU.log[k]||{})!==fxC(v.l)){if(Object.keys(v.l).length)FU.log[k]=v.l;else delete FU.log[k];ch=true}}
+    else return;
+    FX.seen[id]=fxC(v)});
+  if(ch){fxLocal();fuPushSoon();if(S.v==="nutrition"&&!S.sheet)draw();else fuBadge()}};
+const fxListen=()=>{if(FX.sub||!FX.on||!S.db)return;FX.sub=true;S.db.collection("fuel").onSnapshot(s=>fxApply(s.docs.map(d=>[d.id,d.data()])),()=>{})};
+const fxJoin=async()=>{if(FX.on||FX.busy||!S.db||!window.KB_DATA?.signedIn)return;FX.busy=true;
+  try{const srv=await window.KB_DATA.pull("fuel");if(!srv)return;
+    if(srv.plan?.items){
+      const log=Object.fromEntries(Object.entries(srv).filter(([id])=>id.startsWith("d-")).map(([id,v])=>[id.slice(2),v.l||{}]));
+      const mine=fxDays(FU.log)>fxDays(log),lose=mine?{items:srv.plan.items,log,from:"online"}:{items:FU.items,log:FU.log,from:"device"};
+      if(fxC(FU.items)!==fxC(srv.plan.items))S.db.doc("fuel/kept-"+Date.now()).set({...lose,at:new Date().toISOString()});
+      new Set([...Object.keys(log),...Object.keys(FU.log)]).forEach(k=>{FU.log[k]=mine?{...log[k],...FU.log[k]}:{...FU.log[k],...log[k]};if(!Object.keys(FU.log[k]).length)delete FU.log[k]});
+      if(!mine){FU.items=srv.plan.items;FU.seed=srv.plan.seed||FU.seed}
+      Object.entries(srv).forEach(([id,v])=>{FX.seen[id]=fxC(v)});
+      if(!fxLocal())return}
+    try{localStorage.setItem("kb-fuel-sync","1")}catch(e){return}
+    FX.on=true;fxPush();fxListen();if(S.v==="nutrition"&&!S.sheet)draw()
+  }catch(e){console.warn("nutrition backup will try again",e)}finally{FX.busy=false}};
+const fxTick=()=>{if(FX.on)fxListen();else fxJoin()};
+setInterval(fxTick,10000);setTimeout(fxTick,2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)fxTick()});
+const fxNote=()=>FX.on?"Your plan and log are on this phone and in your private database, which is copied every night.":window.KB_DATA?.needsSignIn?"Your plan and log are on this phone only. Sign in to back them up.":"Your plan and log are on this phone. The first backup hasn't run yet.";
 
 // ===== Workouts tab: routines, modules, My Exercises and the full Library, switched by a sliding pill or a sideways swipe =====
 // S.lib is the side showing: "r" routines, "m" modules, "e" My Exercises, "l" Library. The tab always opens on routines (its address is still #library).

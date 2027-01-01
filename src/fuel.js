@@ -1,6 +1,6 @@
 // ===== Nutrition: protein shakes, morning drinks and supplements, with doses, check-offs and reminders =====
-// Drinks and shakes can list what goes in them (parts: [{n:name,a:amount}]). Injected by build.py after hist.js. The plan and the log are kept only on this phone (localStorage "kb-fuel"): kb_docs is
-// open to anyone with the site's key. If reminders are on, supabase/functions/kb-remind gets the names, doses, times and
+// Drinks and shakes can list what goes in them (parts: [{n:name,a:amount}]). Injected by build.py after hist.js. The plan and the log are kept on this phone (localStorage "kb-fuel")
+// and backed up by src/fuelsync.js. If reminders are on, supabase/functions/kb-remind gets the names, doses, times and
 // today's ticks, in a table that the site's key can't read.
 // FU.items: {id:{name,kind,dose,unit,protein,days:[0=Mon..6],slots:[{id,t:"HH:MM"|"wb"|"wo"}],rem,from,to,alt}}; "wb" = before training, "wo" = after training.
 // seed: set once the built-in drinks (FUD) have been added, so removing one doesn't bring it back.
@@ -11,7 +11,7 @@ const FUU=["scoop","g","mg","mcg","IU","ml","capsule","softgel","tablet","drop",
 const FUQ=[["Protein shake","shake","scoop","wb"],["Morning drink","drink","glass","07:00"],["Creatine","supp","g","07:00"],["Multivitamin","supp","tablet","07:00"],["Vitamin D","supp","IU","07:00"],["Omega-3","supp","capsule","07:00"],["Magnesium","supp","mg","21:00"]];
 const FUG=[["am","Morning"],["wb","Before training"],["mid","Daytime"],["wo","After training"],["pm","Evening"]];
 const FU=(()=>{let v=null;try{v=JSON.parse(localStorage.getItem("kb-fuel")||"null")}catch(e){}return{items:v?.items||{},log:v?.log||{},seed:v?.seed||0}})();
-const fuSave=()=>{try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){toast("Couldn't save on this phone. Storage is full.");return false}fuPushSoon();return true};
+const fuSave=()=>{try{localStorage.setItem("kb-fuel",JSON.stringify(FU))}catch(e){toast("Couldn't save on this phone. Storage is full.");return false}fxPush();fuPushSoon();return true};
 const p2=n=>String(n).padStart(2,"0");
 const fuKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};
 const fuT0=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d).getTime()};
@@ -64,7 +64,7 @@ const vFuel=()=>{const k=fuDay(),td=fuKey(Date.now()),live=Object.values(FU.item
   +FUG.map(([g,n])=>{const l=pl.filter(x=>fuGrp(x.t)===g);if(!l.length)return "";const open=l.filter(x=>!x.log);return `<div class="fug"><div class="fuh"><h3>${n}</h3>${open.length>1?`<button class="btn g sm" data-a="fuall" data-g="${g}">Tick all</button>`:""}</div><div class="card ful">${l.map(x=>fuRow(x,lt.has(x.key))).join("")}</div></div>`}).join("")
   +(pl.length?"":`<div class="empty">Nothing planned for this day.</div>`)
   +(ex.length?`<div class="fug"><div class="fuh"><h3>Also logged</h3></div><div class="card ful">${ex.map(([q,e])=>`<div class="fur on"><span class="fuki">${fuIcon(e.k)}</span><button class="fub" data-a="fuopen" data-k="${esc(q)}"><span class="t"><strong>${esc(e.n)}</strong><small>${esc(fuClock(fuHM(e.at)))}</small>${e.parts?.length?`<small class="fupt">${esc(fuPartTxt(e.parts))}</small>`:""}</span>${e.d?`<span class="fud">${esc(fuDose(e.d,e.u))}</span>`:""}</button></div>`).join("")}</div></div>`:"")
-  +`<button class="btn" style="width:100%;margin:4px 0 16px" data-a="fulog">Log a one-off shake, drink or supplement</button>`+fuRemCard()+`<p class="sm mute" style="margin:0 4px">Your plan and log are saved on this phone only.</p>`};
+  +`<button class="btn" style="width:100%;margin:4px 0 16px" data-a="fulog">Log a one-off shake, drink or supplement</button>`+fuRemCard()+`<p class="sm mute" style="margin:0 4px">${fxNote()}</p>`};
 
 // ---- Built-in items: each is added to the plan once per phone, then edited or removed like anything else ----
 // v is the FU.seed version that brought the item in, so a later addition reaches phones that already have the earlier ones.
