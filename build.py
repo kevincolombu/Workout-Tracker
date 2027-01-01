@@ -365,6 +365,7 @@ PATCHES += [
 
 # ---- Breathing guide for rests + edge glow (src/breathe.js) ----
 PATCHES += [
+    ('if(S.rb!==a.restSince){S.rb=a.restSince;S.rbs={}}if(t>=15000&&!S.rbs[15]){S.rbs[15]=1;beep(1)}if(t>=30000&&!S.rbs[30]){S.rbs[30]=1;beep(2)}', 'restCue(a,t)'),
     ('// ---------- data\nroute();', _src("breathe.js") + '\n// ---------- data\nroute();'),
     ('s.k==="std"?stdForm():', 's.k==="br"?brForm():s.k==="std"?stdForm():'),
     ('lockDraw();fuBadge();rsmDraw();', 'lockDraw();fuBadge();rsmDraw();brGo();'),

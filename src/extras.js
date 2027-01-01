@@ -70,7 +70,7 @@ const vTempo=()=>{const sp=swingPace(),b=S.bpm||bpmFor(sp);
 
 const vInsights=()=>`<div class="bar"><h2>Your <em>insights</em></h2><span class="sm mute">${sesList().length} session${sesList().length===1?"":"s"} logged</span></div>${vWeek()}${vProg()}${vWeigh()}${vTempo()}`;
 
-// ---- Rest cues: flash the rest timer at 15 s and 30 s (sound and vibration come from beep) ----
+// ---- Rest cues: flash the rest timer every 15 s of the rest (sound and vibration come from beep) ----
 const cue=n=>{const x=document.querySelector(".xt");if(!x)return;x.classList.remove("cue1","cue2");void x.offsetWidth;x.classList.add("cue"+(n>1?2:1));document.body.classList.remove("restcue");void document.body.offsetWidth;document.body.classList.add("restcue");setTimeout(()=>document.body.classList.remove("restcue"),1300)};
 
 Object.assign(acts,{
