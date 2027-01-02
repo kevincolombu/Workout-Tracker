@@ -98,7 +98,7 @@ const roundBreak=a=>`<div class="card now rbc ${S.anim==="now"?"slide":""}">${rb
 .rbn{display:flex;align-items:baseline;gap:10px}.rbn span,.rbn em{font-size:20px;font-style:normal;color:var(--mute)}.rbn b{font-size:88px;line-height:.9;color:#fff}
 .rbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
 .rbs>div{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 6px}.rbs b{display:block;font-size:20px}.rbs small{font-size:11px;color:var(--mute)}
-.rbr{display:flex;flex-direction:column;align-items:center}.rbk .rbr .brd{width:112px;height:112px;margin:6px 0 8px}.rbr .brw{color:#fff;font-size:14px}.rbr small{font-size:12px;color:var(--mute)}.rbr b{font-size:44px;line-height:1.05}
+.rbr{display:flex;flex-direction:column;align-items:center}.rbk .rbr .brd{width:min(46vw,22svh,190px);height:min(46vw,22svh,190px);margin:6px 0 8px}.rbr .brw{color:#fff;font-size:14px}.rbr small{font-size:12px;color:var(--mute)}.rbr b{font-size:44px;line-height:1.05}
 .rbu{display:flex;flex-direction:column;gap:2px;width:100%;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}.rbu small{font-size:12px;color:var(--mute)}.rbu strong{font-size:22px;font-weight:500}.rbu span{color:var(--mute);font-size:14px}
 .rbgo{width:100%}
 .lktap .rbk{padding:12px 4px;gap:10px}.lktap .rbn b{font-size:96px}

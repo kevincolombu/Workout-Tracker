@@ -3,6 +3,11 @@
 // triangle, a square and on to an octagon on the in-breath, and folds back on the out-breath. The edges of the screen glow red in a set and blue at rest.
 // The breath runs off the rest's own start time, so a redraw never makes it jump.
 
+// A rest is a minute: a beep every 15 s and a double one when it's up. It's a guide, so the timer keeps counting after that.
+const REST=60000,RESTN=15000;
+const restCue=(a,t)=>{if(S.rb!==a.restSince){S.rb=a.restSince;S.rbs=0}
+  const k=Math.floor(Math.min(t,REST)/RESTN);if(k>S.rbs){S.rbs=k;beep(k*RESTN>=REST?2:1)}};
+
 // n: name, s: seconds [in, hold, out, hold], d: one line for the picker. "sigh" takes a second, shorter sip of air on top.
 const BRP={
   even:{n:"Slow and even",s:[5,0,5,0],d:"Six breaths a minute, no holding."},
@@ -42,7 +47,9 @@ const brState=()=>{const a=S.act;if(!a||S.v!=="train"||S.away||!a.run)return "";
 let brRaf=0;
 const brTick=()=>{brRaf=0;const st=brState(),b=document.body,pick=S.sheet?.k==="br";
   b.classList.toggle("st-set",st==="set");b.classList.toggle("st-rest",st==="rest");
-  if(document.hidden||BR==="off"&&!pick||st!=="rest"&&!pick){b.style.removeProperty("--br");return}
+  if(document.hidden||BR==="off"&&!pick||st!=="rest"&&!pick){return}
+  // how much of the minute has gone, in hundredths: the outline goes from pale to dark with it
+  const q=st==="rest"?(Math.min(1,restT(S.act)/REST)).toFixed(2):"0";if(b.dataset.brp!==q){b.dataset.brp=q;b.style.setProperty("--brp",q)}
   const now=Date.now(),p=BRP[BR];
   if(p){const x=brAt(p,pick?now-S.sheet.at:restT(S.act)),f=RM?1:x.f,g=brShape(f);
     document.querySelectorAll(".brd").forEach(e=>{const c=e.children;for(let i=0;i<c.length-1;i++)c[i].style.opacity=i+2<=g.n?1:0;c[c.length-1].setAttribute("d",g.d)});
@@ -68,8 +75,8 @@ Object.assign(acts,{
 body.st-set #edge{opacity:1;box-shadow:inset 0 0 14px 2px rgba(255,64,72,.95),inset 0 0 60px 6px rgba(226,56,63,.55)}
 body.st-rest #edge{opacity:.8;transition:none;box-shadow:inset 0 0 14px 2px rgba(80,152,255,.95),inset 0 0 60px 6px rgba(61,139,255,.5)}
 .brd{display:block;flex:none;width:150px;height:150px;overflow:visible;stroke-linejoin:round;pointer-events:none}
-.brd path{vector-effect:non-scaling-stroke}.brn{fill:none;stroke:rgba(var(--restc,61,139,255),.45);stroke-width:1.5}
-.brm{fill:rgba(var(--restc,61,139,255),.3);stroke:var(--rest2);stroke-width:4;filter:drop-shadow(0 0 7px rgba(var(--restc,61,139,255),.6))}
+.brd path{vector-effect:non-scaling-stroke}.brn{fill:none;stroke:rgba(var(--restc,61,139,255),.35);stroke-width:1.5}
+.brm{fill:rgba(var(--restc,61,139,255),.16);stroke:color-mix(in srgb,color-mix(in srgb,var(--rest) 58%,#000) clamp(0%,calc(var(--brp,0)*200% - 100%),100%),color-mix(in srgb,var(--rest) clamp(0%,calc(var(--brp,0)*200%),100%),var(--rest2)));stroke-width:calc(4px + 4px*var(--brp,0));filter:drop-shadow(0 0 7px rgba(var(--restc,61,139,255),.6))}
 .brw{color:var(--rest2);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .brch{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;padding:0 10px;white-space:nowrap}
 .brch i{width:10px;height:10px;border-radius:50%;background:var(--rest)}
@@ -83,9 +90,10 @@ body.st-rest #edge{opacity:.8;transition:none;box-shadow:inset 0 0 14px 2px rgba
 {const st=document.createElement("style");st.textContent=`
 /* .xt is also the small exercise tile (library), so the timer undoes its box */
 .now .nowg>.xt{width:auto;height:auto;border-radius:0;background:none;display:block}
-.now .nowg>.xt.brx{width:116px;display:flex;flex-direction:column;align-items:center;text-align:center}
-.now .xt.brx .brd{width:84px;height:84px;max-width:none;max-height:none;margin:0 0 6px}.xt.brx b,.xt.brx .brw{color:#fff}.xt.brx .brw{animation:none;font-size:12.5px}
-.nowg:has(.brx){min-height:152px}.xt.rest span{color:var(--rest2)}
+.now .nowg>.xt.brx{width:132px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.now .xt.brx .brd{width:112px;height:112px;max-width:none;max-height:none;margin:0 0 6px}.xt.brx b,.xt.brx .brw{color:#fff}.xt.brx .brw{animation:none;font-size:12.5px}
+.brm{filter:drop-shadow(0 0 7px rgba(var(--restc,61,139,255),calc(.6 - .5*var(--brp,0))))}
+.nowg:has(.xt){min-height:176px;align-items:center}.xt.rest span{color:var(--rest2)}
 .now .brch{margin:4px 0 -10px;padding:0}.brf h2 em{color:var(--rest2)!important}
 body:not(.dk) .brf h2 em,body:not(.dk) .brl em{color:color-mix(in srgb,var(--rest) 72%,#000)!important}body:not(.dk) .brdemo .brm{stroke:var(--rest)}
 `;document.head.appendChild(st)}
