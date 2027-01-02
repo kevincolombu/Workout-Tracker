@@ -391,8 +391,8 @@
 .kbmini .tt{min-width:0}.kbmini .tt b{display:block;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kbmini .tt span{display:block;color:#a39b9b;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kbmini .cx{display:flex;gap:2px;align-items:center}.kbmini .cx button{width:42px;height:42px;border-radius:999px;border:0;background:transparent;color:#f4efee;display:grid;place-items:center;cursor:pointer;padding:0}
-.kbmini .cx button.pp{width:48px;height:48px;background:#d83036;color:#fff}.kbmini .cx svg{width:22px;height:22px}.kbmini .cx button.kbc{width:auto;height:36px;padding:0 16px;background:#d83036;color:#fff;font:inherit;font-weight:600;font-size:14px}
-.kbmini .pr{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:3px;background:rgba(255,255,255,.12)}.kbmini .pr i{display:block;height:100%;border-radius:3px;background:#e2383f;width:0}`;
+.kbmini .cx button.pp{width:48px;height:48px;background:var(--act);color:#fff}.kbmini .cx svg{width:22px;height:22px}.kbmini .cx button.kbc{width:auto;height:36px;padding:0 16px;background:var(--act);color:#fff;font:inherit;font-weight:600;font-size:14px}
+.kbmini .pr{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:3px;background:rgba(255,255,255,.12)}.kbmini .pr i{display:block;height:100%;border-radius:3px;background:var(--act2);width:0}`;
   const IC = {
     prev: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
     next: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
@@ -471,11 +471,11 @@
   }, true);
 
   // ---- Self-contained exercise library cards (tap to expand) ----
-  const xcCss = `.xc{--kt:color-mix(in srgb,var(--kc) 13%,#151213);--kt2:color-mix(in srgb,var(--kc) 22%,#151213);--ka:color-mix(in srgb,var(--kc) 55%,#fff);--kb:color-mix(in srgb,var(--kc) 55%,#b3141f);background:var(--kt);border:1px solid color-mix(in srgb,var(--kc) 18%,transparent);border-radius:18px;overflow:hidden;margin-bottom:8px;transition:background .35s ease,transform .25s cubic-bezier(.2,.9,.3,1)}
+  const xcCss = `.xc{--kt:color-mix(in srgb,var(--kc) 13%,var(--xk,#151213));--kt2:color-mix(in srgb,var(--kc) 22%,var(--xk,#151213));--ka:color-mix(in srgb,var(--kc) 55%,var(--xi,#fff));--kb:color-mix(in srgb,var(--kc) 55%,var(--act2));background:var(--kt);border:1px solid color-mix(in srgb,var(--kc) 18%,transparent);border-radius:18px;overflow:hidden;margin-bottom:8px;transition:background .35s ease,transform .25s cubic-bezier(.2,.9,.3,1)}
 .xc.open{background:var(--kt2)}
 .xc:has(.xh:active){transform:scale(.985)}
 .xh{display:flex;gap:12px;align-items:center;padding:10px 10px 10px 10px;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
-.xt{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--kc) 26%,#151213)}
+.xt{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--kc) 26%,var(--xk,#151213))}
 .xt svg{max-width:28px;max-height:30px}
 .xh .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .xh .t strong{font-weight:600;font-size:15px;line-height:1.2;color:var(--ka);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -498,7 +498,7 @@
 .xv .dot{font-size:34px}
 .xv small{font-size:12px;color:color-mix(in srgb,var(--ka) 60%,var(--mute))}
 .xs .xmi{margin-left:auto;display:flex;gap:2px}
-.xin{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--kc) 30%,#151213);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.xin{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--kc) 30%,var(--xk,#151213));border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .xin span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ka)}
 .xin b{font-size:20px;color:var(--ka)}
 .xbi .mus{padding:2px 2px 4px}
@@ -588,7 +588,7 @@
   const pickCss = `.kbpick{margin-top:12px}.kbpick input[type=search]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:inherit;font:inherit;margin:6px 0}
 .kbpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:260px;overflow:auto;padding:2px}
 .kbpl button{display:grid;gap:4px;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:6px;color:inherit;font:inherit;font-size:12px;line-height:1.25;cursor:pointer}
-.kbpl button.on{border-color:#e2383f;background:rgba(226,56,63,.15)}.kbpl img,.kbpl .ph{width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;background:#2a2222}
+.kbpl button.on{border-color:var(--act2);background:rgba(var(--actc),.15)}.kbpl img,.kbpl .ph{width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;background:#2a2222}
 .kbpl b{font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.kbauto{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}`;
   const setVal = (el, v) => { if (!el) return; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
   async function mountPicker(urlEl, nameEl, withAuto) {
@@ -688,7 +688,7 @@
     return _signed(id);
   };
   const pillCss = `#kbsync{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,-12px);z-index:9000;display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;background:rgba(28,24,25,.92);border:1px solid rgba(255,255,255,.1);color:#f4efee;font:500 12.5px/1.2 "Inter Tight",system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-#kbsync.on{opacity:1;transform:translate(-50%,0)}#kbsync i{width:7px;height:7px;border-radius:50%;background:#a6a6a6}#kbsync.off i{background:#e2383f;box-shadow:0 0 8px #e2383f}`;
+#kbsync.on{opacity:1;transform:translate(-50%,0)}#kbsync i{width:7px;height:7px;border-radius:50%;background:#a6a6a6}#kbsync.off i{background:var(--act2);box-shadow:0 0 8px var(--act2)}`;
   let pillShownAt = 0;
   function paintPill() {
     let el = document.getElementById("kbsync");

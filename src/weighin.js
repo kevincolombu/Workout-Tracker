@@ -346,5 +346,5 @@ document.addEventListener("change",e=>{if(e.target.closest?.("[data-wf]")&&S.act
 .wbm{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .wbh{display:flex;align-items:center;justify-content:space-between}
 .wbc{display:flex;gap:6px;flex-wrap:wrap}.wbc .nch{min-width:52px}
-.wbm input[type=range]{width:100%;accent-color:#d83036}
+.wbm input[type=range]{width:100%;accent-color:var(--act)}
 .wbm b.dot{font-size:16px;margin-left:6px;color:var(--ink)}`;document.head.appendChild(st)})();

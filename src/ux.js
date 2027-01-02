@@ -1,6 +1,6 @@
 // ===== UX review, 31 Dec 2026 =====
 // Injected last by build.py. Leaving a workout without ending it, a Resume bar, going back into Lock in after a weigh-in,
-// fairer numbers, and the styles for the reordered workout screen, named tabs and larger tap areas.
+// fairer numbers, and the styles for the reordered workout screen and larger tap areas.
 
 // ---- Leave a workout running: S.away shows Home and the other tabs while the session clock carries on ----
 const inSess=()=>!!S.act&&!S.away;
@@ -14,7 +14,8 @@ Object.assign(acts,{
 });
 const RSM=document.createElement("button");RSM.id="rsm";RSM.type="button";RSM.dataset.a="sresume";RSM.hidden=true;document.body.appendChild(RSM);
 const rsmState=a=>{const st=lkState(normAct(a));return st==="set"?["In set",fmtEl(setT(a))]:st==="rest"?["Resting",fmtEl(restT(a))]:st==="paused"?["Paused",fmtEl(clk(a))]:st==="done"?["Warm-down",fmtEl(clk(a))]:st==="ready"?["Ready",fmtEl(clk(a))]:["Warm-up",fmtEl(clk(a))]};
-const rsmDraw=()=>{const a=S.act,on=!!a&&!(S.v==="train"&&!S.away);document.body.classList.toggle("hasrsm",on);RSM.hidden=!on;if(!on)return;
+// Not on Home: the workout card there has its own Resume button.
+const rsmDraw=()=>{const a=S.act,on=!!a&&S.v!=="train";document.body.classList.toggle("hasrsm",on);RSM.hidden=!on;if(!on)return;
   const [l,t]=rsmState(a),h=`<span class="t"><b>${esc(a.name)}</b><small>${l} · ${t} · round ${curRound(a)} of ${a.rounds}</small></span><span class="rsmb">Resume</span>`;if(RSM.innerHTML!==h)RSM.innerHTML=h};
 setInterval(()=>{if(S.act&&!RSM.hidden)rsmDraw()},1000);
 
@@ -43,11 +44,6 @@ body.kbup #rsm,body.locked #rsm{visibility:hidden}
 .cfin{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));margin:0 -16px;padding:12px 16px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(30,28,28,.97);display:grid;gap:4px}
 .cfin .big{width:100%}.cfin>div{display:flex;justify-content:space-between}.cfin .btn.d{background:transparent;color:#ff9a9d}
 body:has(.cfin) #toast{display:none}
-/* named tabs */
-#nav{border-radius:26px;padding:5px;gap:2px}
-#nav a,body.dk #nav a{flex-direction:column;gap:2px;width:64px;height:54px;border-radius:21px;background:transparent;font-size:12px;font-weight:500;letter-spacing:-.01em;color:#cfc8c8}
-#nav a svg{width:22px;height:22px}#nav a.on{color:#161616!important}#nav .pl{border-radius:21px}
-#nav .fubg{left:calc(50% + 5px);right:auto;top:1px}
 /* tap areas */
 .cdots{gap:0}.cdots i,.cdots i.on{width:32px;height:44px;border-radius:0;background:none!important;display:grid;place-items:center}
 .cdots i::before{content:"";width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.3);transition:width .3s,background .3s}.cdots i.on::before{width:22px;background:#fff}
@@ -55,7 +51,4 @@ body:has(.cfin) #toast{display:none}
 .ca::after{content:"";position:absolute;inset:-6px}
 .bseg button,.nch{min-height:44px}.ckb{padding:10px;margin:-10px}
 .wc .step button{width:46px}
-/* library filters: search across the full width, tags on one line */
-#libv .chips.ftags,.sheet .chips.ftags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:calc(-1*max(4vw,16px));margin-right:calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}
-.chips.ftags::-webkit-scrollbar{display:none}.chips.ftags .chip{flex:none}
 `;document.head.appendChild(st)}

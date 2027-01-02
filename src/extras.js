@@ -70,7 +70,7 @@ const vTempo=()=>{const sp=swingPace(),b=S.bpm||bpmFor(sp);
 
 const vInsights=()=>`<div class="bar"><h2>Your <em>insights</em></h2><span class="sm mute">${sesList().length} session${sesList().length===1?"":"s"} logged</span></div>${vWeek()}${vProg()}${vWeigh()}${vTempo()}`;
 
-// ---- Rest cues: flash the rest timer at 15 s and 30 s (sound and vibration come from beep) ----
+// ---- Rest cues: flash the rest timer every 15 s of the rest (sound and vibration come from beep) ----
 const cue=n=>{const x=document.querySelector(".xt");if(!x)return;x.classList.remove("cue1","cue2");void x.offsetWidth;x.classList.add("cue"+(n>1?2:1));document.body.classList.remove("restcue");void document.body.offsetWidth;document.body.classList.add("restcue");setTimeout(()=>document.body.classList.remove("restcue"),1300)};
 
 Object.assign(acts,{
@@ -85,7 +85,7 @@ Object.assign(acts,{
 .wkd{display:flex;gap:6px;justify-content:space-between;margin-bottom:14px}
 .wkd span{flex:1;display:grid;justify-items:center;gap:5px;font-size:11px;color:var(--mute)}
 .wkd i{width:100%;max-width:34px;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line)}
-.wkd .we i{opacity:.5}.wkd .on i{background:radial-gradient(circle at 50% 35%,#ef4b52,#b3141f);box-shadow:0 0 14px rgba(216,48,54,.45)}
+.wkd .we i{opacity:.5}.wkd .on i{background:radial-gradient(circle at 50% 35%,var(--act2),var(--act));box-shadow:0 0 14px rgba(216,48,54,.45)}
 .wkd .td{color:var(--ink);font-weight:600}.wkd .td i{box-shadow:inset 0 0 0 1.5px #fff}
 .wkg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .wkg>div{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 12px;display:grid;gap:4px}
@@ -97,7 +97,7 @@ Object.assign(acts,{
 .wkb{position:relative;display:flex;gap:6px;align-items:flex-end;height:90px;margin-top:8px}
 .wkb>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
 .wkb>div i{width:100%;border-radius:6px 6px 3px 3px;background:#3d3d3d;min-height:3px}
-.wkb>div.hit i{background:linear-gradient(180deg,#e2383f,#8f1018)}.wkb>div.cw i{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7)}
+.wkb>div.hit i{background:linear-gradient(180deg,var(--act2),color-mix(in srgb,var(--act) 60%,#000))}.wkb>div.cw i{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7)}
 .wkb>div span{font-size:11px;color:var(--mute)}
 .wkb>b{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.25);margin-bottom:19px}
 .mbal,.pgr{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
@@ -109,13 +109,13 @@ Object.assign(acts,{
 .nch.on{background:rgba(216,48,54,.2);color:#ff8a8e;box-shadow:inset 0 0 0 1px rgba(216,48,54,.5)}
 .flagp{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(216,48,54,.1);font-size:13.5px}
 .xt2{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.05)}.xt2 svg{max-width:26px;max-height:28px}
-.wtl{width:100%;height:80px;display:block;margin-top:6px}.wtl polyline{fill:none;stroke:#e2383f;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.wtl circle{fill:#fff}
+.wtl{width:100%;height:80px;display:block;margin-top:6px}.wtl polyline{fill:none;stroke:var(--act2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.wtl circle{fill:#fff}
 .bpm{display:flex;align-items:center;justify-content:center;gap:14px}.bpm b{font-size:48px}.bpm small{color:var(--mute);margin-left:-8px}
 .kbtempo{margin-top:12px}
 .nudge{margin:6px 0 4px;display:grid;gap:4px}.nudge>span{font-size:12.5px;color:#ff8a8e}.nudge>div{display:flex;gap:6px;flex-wrap:wrap}.nudge .hvyb{margin:0}
 .xt.cue1 b,.xt.cue2 b{animation:cuep .9s ease}
-@keyframes cuep{0%{color:#fff;text-shadow:0 0 0 #3d8bff}30%{color:#8fbcff;text-shadow:0 0 18px #3d8bff}100%{text-shadow:0 0 0 transparent}}
-body.restcue::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 0 4px #8fbcff,inset 0 0 90px rgba(61,139,255,.75);animation:rcue 1.3s ease forwards}
+@keyframes cuep{0%{color:#fff;text-shadow:0 0 0 var(--rest)}30%{color:var(--rest2);text-shadow:0 0 18px var(--rest)}100%{text-shadow:0 0 0 transparent}}
+body.restcue::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 0 4px var(--rest2),inset 0 0 90px rgba(61,139,255,.75);animation:rcue 1.3s ease forwards}
 @keyframes rcue{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){body.restcue::after{animation:none;opacity:.6}}
 `;document.head.appendChild(st)}

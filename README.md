@@ -11,11 +11,13 @@ Home-screen web app version of the claude.ai "Kettlebell routines" artifact.
 ## Supplements + nutrition
 
 - `src/nav.js` – keeps the tab bar pinned to the bottom of the screen, including after the iPhone keyboard closes.
+- `src/home.js` – the Start a session section on Home: swipeable dark workout cards, each with its own Start button, or one Resume card while a workout runs. The rest of Home is in `src/artifact.html`.
+- `src/look.js` – name and initials, light or dark mode, primary and secondary colours (`prefs/look`, copy in localStorage `kb-look`). Workouts always run dark.
 - `src/ux.js` – UX review changes: leaving a workout running with a Resume bar, going back to Lock in after a weigh-in, fairer numbers, named tabs and larger tap areas.
-- `src/breathe.js` – the breathing guide at rest (patterns, blue circle) and the edge glow: red in a set, blue at rest. The choice stays on the phone (localStorage `kb-breathe`).
+- `src/breathe.js` – the one-minute rest (a beep every 15 s, a double one at the minute), the breathing shape whose outline darkens over that minute, and the edge glow: red in a set, blue at rest. The pattern stays on the phone (localStorage `kb-breathe`).
 - `src/gymlog.js` – the weight after the steam room, and the time the gym pass was opened, matched to a session (`gymlog/{id}`).
 - `src/account.js`, `api/product.js` – the Account screen and gym gear, filled in from a product link (`gear/{slot}`).
-- `src/library.js` – the Library tab: routines, modules and exercises behind one sliding pill.
+- `src/library.js` – the Workouts tab: routines, modules, My Exercises and the full Library behind one sliding pill. A star or a swipe adds or removes; removing sets `off: true` and keeps the exercise.
 - `src/modules.js` – modules: groups of 3 or 4 exercises for one or two muscle groups, trained alone or combined. Saved as `modules/{id}`.
 - `src/standard.js` – 34 standard kettlebell moves to browse and add, plus form guides with sources.
 - `src/fuel.js` – the Nutrition tab. The plan and log stay on the phone (localStorage `kb-fuel`).
